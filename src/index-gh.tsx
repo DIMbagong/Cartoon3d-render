@@ -9,11 +9,13 @@ import { KappaKonon, KONON_FRAMES } from "./konon/KappaKonon";
 import { CicakKonon, CICAK_FRAMES } from "./konon/CicakKonon";
 import { KitsuneAnime, ANIME_FRAMES } from "./anime/KitsuneAnime";
 import { PlanesShort, PLANES_FRAMES } from "./videos/planes/Planes";
+import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
 const KitsuneSilent: React.FC = () => <KitsuneAnime silent />;
 const PlanesSilent: React.FC = () => <PlanesShort silent />;
+const JamSilent: React.FC = () => <JamShort silent />;
 
 const Root: React.FC = () => (
   <>
@@ -45,6 +47,14 @@ const Root: React.FC = () => (
       id="PlanesIso1080"
       component={PlanesSilent}
       durationInFrames={PLANES_FRAMES}
+      fps={30}
+      width={1280}
+      height={720}
+    />
+    <Composition
+      id="JamIso1080"
+      component={JamSilent}
+      durationInFrames={JAM_FRAMES}
       fps={30}
       width={1280}
       height={720}

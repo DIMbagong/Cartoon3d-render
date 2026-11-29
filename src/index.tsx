@@ -10,6 +10,7 @@ import { MoonShort, MOON_FRAMES } from "./videos/moon/Moon";
 import { Phone45Short, PHONE45_FRAMES } from "./videos/phone45/Phone45";
 import { BlackoutShort, BLACKOUT_FRAMES } from "./videos/blackout/Blackout";
 import { PlanesShort, PLANES_FRAMES } from "./videos/planes/Planes";
+import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
 import { LibraryShowcase, SHOWCASE_FRAMES } from "./library/Showcase";
 import { CastLineup } from "./library/Lineup";
 import { CityView } from "./library/CityView";
@@ -176,6 +177,14 @@ const Root: React.FC = () => (
       id="PlanesIso1080"
       component={PlanesShort}
       durationInFrames={PLANES_FRAMES}
+      fps={30}
+      width={1280}
+      height={720}
+    />
+    <Composition
+      id="JamIso1080"
+      component={JamShort}
+      durationInFrames={JAM_FRAMES}
       fps={30}
       width={1280}
       height={720}
