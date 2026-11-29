@@ -183,14 +183,14 @@ export const stageBlackout = (id: number, t: number, cam: CamInfo): Stage => {
       break;
     }
     case 9: { // strangers in the dark, the mascot backlit in his doorway
-      stand(out, cam, MASCOT_WHO, DOOR_AT[0], 0.32, DOOR_AT[2], { expr: "nervous", blink: lidAt(t, 3), look: 0 });
+      stand(out, cam, MASCOT_WHO, DOOR_AT[0], 0.32, -6.0, { expr: "nervous", blink: lidAt(t, 3), look: 0 });
       stand(out, cam, ASING[0], -0.72, 0, -5.2, { expr: "stern", blink: lidAt(t, 31), look: 1 }, 1.02);
       stand(out, cam, ASING[1], 0.78, 0, -5.5, { expr: "dazed", blink: lidAt(t, 33), look: -1 }, 0.98);
       break;
     }
     case 10: { // the sleepless night: slumped against the door, head nodding
       const nod = f > 2260 ? Math.max(0, Math.sin((f - 2260) * 0.05)) * 0.14 : 0;
-      sit(out, cam, MASCOT_WHO, 0.25, 0.32, -6.35, { expr: f > 2260 ? "dazed" : "nervous", blink: lidAt(t, 3), look: 0, headTilt: 0.1 + nod });
+      sit(out, cam, MASCOT_WHO, 0.25, 0.32, -5.85, { expr: f > 2260 ? "dazed" : "nervous", blink: lidAt(t, 3), look: 0, headTilt: 0.1 + nod });
       break;
     }
     case 11: { // day 7: the officer, the mascot, and the cut cable

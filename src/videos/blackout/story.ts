@@ -100,11 +100,11 @@ const KEYS: Record<number, Key[]> = {
   // S9: inside the door — mascot in warm light, dark figures beyond the glass
   9: [{ f: 1991, s: (f) => ({ pos: [0, 1.6, -1.2], look: [0, 1.35, -6.9], fov: 40 }) }],
   // S10: mascot slumped by the door, static with a breath of push
-  10: [{ f: 2170, s: (f) => ({ pos: [1.3, 1.35, -4.4 - (f - 2170) * 0.0008], look: [0, 1.0, -6.6], fov: 40 }) }],
+  10: [{ f: 2170, s: (f) => ({ pos: [1.45, 1.3, -3.9 - (f - 2170) * 0.0008], look: [0.1, 0.85, -6.2], fov: 40 }) }],
   // S11: morning — street relights; CUT at 2720 to the officer + cut cable close-up
   11: [
     { f: 2476, s: (f) => ({ pos: [3.2, 2.2, 1.4], look: [0, 1.4, -8], fov: 44 }) },
-    { f: 2720, cut: true, s: (f) => ({ pos: [0, 1.8, -2.9], look: [1.0, 2.4, -8.6], fov: 40 }) },
+    { f: 2720, cut: true, s: (f) => ({ pos: [1.4, 1.9, 4.4], look: [1.55, 1.8, -7.0], fov: 40 }) },
   ],
   // S12: golden pull-back, the whole street lit again, hero house warm at centre
   12: [{ f: 2913, s: (f) => ({ pos: [1.8 + (f - 2913) * 0.004, 2.4 + (f - 2913) * 0.003, 1.2 + (f - 2913) * 0.006], look: [0, 1.3, -8.5], fov: 44 }) }],
@@ -122,9 +122,9 @@ export const dofAt = (id: number, f: number): { focus: V3; cInf: number } => {
     case 6: return { focus: [-0.2, 1.25, -4.4], cInf: 22 };
     case 7: return { focus: [-0.6, 1.2, -6], cInf: 26 };
     case 8: return { focus: [0, 1.2, -9], cInf: 34 };
-    case 9: return { focus: [0, 1.3, -6.8], cInf: 20 };
-    case 10: return { focus: [0, 1.0, -6.4], cInf: 20 };
-    case 11: return f < 2720 ? { focus: [0, 1.4, -8], cInf: 30 } : { focus: [1.2, 2.2, -8.4], cInf: 20 };
+    case 9: return { focus: [0, 1.3, -6.0], cInf: 20 };
+    case 10: return { focus: [0.25, 0.9, -5.85], cInf: 20 };
+    case 11: return f < 2720 ? { focus: [0, 1.4, -8], cInf: 30 } : { focus: [1.2, 1.8, -6.6], cInf: 24 };
     default: return { focus: [0, 1.3, -8.5], cInf: 30 };
   }
 };
