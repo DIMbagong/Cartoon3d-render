@@ -128,7 +128,7 @@ export const stage45 = (id: number, t: number, cam: CamInfo): Stage => {
     }
     case 3: { // no signal: phone held high to the empty sky
       stand(out, cam, MASCOT_WHO, M[0], 0, M[2], { expr: "nervous", blink: lidAt(t, 3), look: Math.round(Math.sin(t * 0.9)) });
-      phoneFx(out, cam, M[0], 2.02, M[2], pct, on);
+      phoneFx(out, cam, M[0], 1.88, M[2], pct, on);
       break;
     }
     case 4: { // the flashlight march: mascot leads, the squad follows his light
@@ -154,7 +154,7 @@ export const stage45 = (id: number, t: number, cam: CamInfo): Stage => {
     case 6: { // the communal kitchen: he helps with the calculator and the stored map
       stand(out, cam, MASCOT_WHO, DAPUR_AT[0] + 1.7, 0, DAPUR_AT[2] + 1.2, { expr: "smile", blink: lidAt(t, 3), look: -1 });
       phoneFx(out, cam, DAPUR_AT[0] + 1.7, 1.08, DAPUR_AT[2] + 1.2, pct, on);
-      crowdAt(out, cam, t, [[-6.4, -5.4], [-3.1, -5.8], [-5.9, -2.0], [-2.6, -2.2], [-5.4, -6.8]], ["smile", "neutral", "smile_closed", "smile", "neutral"]);
+      crowdAt(out, cam, t, [[-6.3, -5.2], [-3.2, -6.0], [-6.6, -1.6], [-1.8, -5.4], [-7.0, -3.6]], ["smile", "neutral", "smile_closed", "smile", "neutral"]);
       break;
     }
     case 7: { // 25%: he stares at the phone, daring not to open the gallery
@@ -175,7 +175,7 @@ export const stage45 = (id: number, t: number, cam: CamInfo): Stage => {
       stand(out, cam, MASCOT_WHO, 2.6, 0, -3.5, { expr: f >= FLASH_F && f < DIE_F ? "grin" : "smile", blink: lidAt(t, 3), look: -1 });
       phoneFx(out, cam, 2.6, phoneY(f), -3.5, pct, on, 1 + 0.25 * raise);
       if (f >= FLASH_F && f < FLASH_F + 16) {
-        out.fx.push({ key: "burst9", cw: 300, ch: 300, draw: (p) => fxBurst(p, 0.5), x: 2.6 + cam.right.x * 0.5, y: phoneY(f), z: -3.6, w: 2.2, h: 2.2 });
+        out.fx.push({ key: "burst9", cw: 300, ch: 300, draw: (p) => fxBurst(p, 0.5), x: 2.6 + cam.right.x * 0.5, y: phoneY(f), z: -3.6, w: 1.35, h: 1.35 });
       }
       crowdAt(out, cam, t, [[-3.4, -7.5], [-4.6, -4.6], [4.9, -3.4], [-2.2, -3.2], [2.1, -9.6], [-4.4, -8.2], [5.6, -7.8]], ["stern", "smile", "neutral", "smile_closed", "stern", "neutral", "smile"], 0.5);
       stand(out, cam, PEJUANG_WHO, -1.9, 0, -5.2, { expr: "smile", blink: lidAt(t, 7), look: 1 });

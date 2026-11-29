@@ -217,24 +217,28 @@ export class World {
     lamp2.position.set(3.1, 2.2, -12.4); lamp2.layers.set(NOINK); R.add(lamp2); this.lampGlows.push(lamp2);
 
     // ---- the communal kitchen: two great pots over a fire ----
-    const potM = lam("pot45", () => ({ color: "#3c3f45" }));
+    const potM = lam("pot45", () => ({ color: "#2e2a26" }));
     for (const [px, pz] of [[DAPUR_AT[0], DAPUR_AT[2]], [DAPUR_AT[0] - 1.7, DAPUR_AT[2] - 0.8]] as const) {
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.72, 14), potM);
-      pot.position.set(px, 0.52, pz); pot.castShadow = true; R.add(pot);
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.6, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), potM);
-      lid.position.set(px, 0.86, pz); R.add(lid);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.44, 0.62, 14), potM);
+      pot.position.set(px, 0.47, pz); pot.castShadow = true; R.add(pot);
+      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), potM);
+      lid.position.set(px, 0.76, pz); R.add(lid);
       const fire = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.9, 0.25) }));
       fire.position.set(px, 0.22, pz); fire.layers.set(NOINK); R.add(fire);
     }
     const ktable = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.1), woodM);
     ktable.position.set(DAPUR_AT[0] + 0.4, 0.78, DAPUR_AT[2] + 2.2); ktable.castShadow = true; R.add(ktable);
+    for (const [lx, lz] of [[-1.15, -0.4], [1.15, -0.4], [-1.15, 0.4], [1.15, 0.4]] as const) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.74, 0.12), woodM);
+      leg.position.set(DAPUR_AT[0] + 0.4 + lx, 0.37, DAPUR_AT[2] + 2.2 + lz); R.add(leg);
+    }
 
     // ---- the phone's flashlight beam (shot 4) + its pool of light ----
-    const beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 0.9), transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 0.9), transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
     const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 1.35, 4.6, 18, 1, true), beamMat);
     cone.position.set(0.42, 0.82, -2.2); cone.rotation.x = Math.PI / 2 - 0.32;
     cone.layers.set(NOINK);
-    const poolDisc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.95, 0.55), transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    const poolDisc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.95, 0.55), transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     poolDisc.rotation.x = -Math.PI / 2; poolDisc.position.set(0.42, 0.04, -4.3); poolDisc.layers.set(NOINK);
     this.beam.add(cone, poolDisc);
     this.beam.visible = false;
