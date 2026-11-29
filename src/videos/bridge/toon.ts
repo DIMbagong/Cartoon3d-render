@@ -465,6 +465,26 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.ell(bx, by + 2.5 * u, rw, 8 * u, "#bfcdd4", 2.6 * u, 0, 180);
     p.ell(bx, by, rw, 8.5 * u, "#e6edf0", 3 * u);
     if (dish > 0.02) p.ell(bx, by - 0.5 * u, rw * (0.45 + 0.5 * dish), 6.5 * u, "#79c7e3", 0);
+  } else if (o.hat === "peci") {
+    // the songkok: a black flat-topped cap sitting low on the crown, a touch wider at the top than at the base
+    const yb = crown + 0.3 * HH, ht = 0.34 * HH, wb = (side ? 37 : 41) * u, wt = (side ? 40 : 44) * u, col = "#1b1b20";
+    const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht], [cx + wt, yb - ht]]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, wt, 0.4);
+    p.poly(body, null, ow);
+    const [tx, ty] = R([[cx, yb - ht]])[0]; // the flat top, read as a shallow ellipse
+    p.ell(tx, ty, wt, 0.035 * HH, shade(col, 1.35), ow, 0, 360, (a * 180) / Math.PI);
+  } else if (o.hat === "helm") {
+    // a safety helmet in o.cap: a rounded dome with a centre ridge and a small all-round brim
+    const yb = crown + 0.32 * HH, wb = (side ? 46 : 50) * u, ht = 0.44 * HH, col = o.cap ?? "#e8a91c";
+    const dome: P2[] = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14, th = Math.PI * (1 - t); dome.push([cx + wb * Math.cos(th), yb - ht * Math.sin(th)]); }
+    dome.push(...sag(yb, wb).reverse().slice(1));
+    const body = R(dome);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, wb, 0.35);
+    p.poly(body, null, ow);
+    p.stroke(R([[cx, yb - ht - 1 * u], [cx, yb - ht * 0.55]]), 3 * u, shade(col, 0.78)); // ridge
+    const [bx, by] = R([[cx, yb + 1 * u]])[0];
+    p.ell(bx, by, 0.54 * W, 0.045 * HH, shade(col, 0.85), ow, 0, 360, (a * 180) / Math.PI); // brim
   }
 };
 

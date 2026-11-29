@@ -1,0 +1,64 @@
+name: render-planes
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/videos/planes/**"
+      - "src/videos/bridge/**"
+      - "src/library/**"
+      - "src/index.tsx"
+      - "src/index-gh.tsx"
+      - "scripts/render.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-planes.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 307 }
+          - { seg: 1, from: 308, to: 615 }
+          - { seg: 2, from: 616, to: 923 }
+          - { seg: 3, from: 924, to: 1231 }
+          - { seg: 4, from: 1232, to: 1539 }
+          - { seg: 5, from: 1540, to: 1847 }
+          - { seg: 6, from: 1848, to: 2155 }
+          - { seg: 7, from: 2156, to: 2463 }
+          - { seg: 8, from: 2464, to: 2771 }
+          - { seg: 9, from: 2772, to: 3071 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: PlanesIso1080
+          ENTRY: src/index-gh.tsx
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1 out/segpl-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segpl-${{ matrix.seg }}.mp4 /tmp/segpl-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segpl-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segpl-${{ matrix.seg }}.mp4 ./segpl-${{ matrix.seg }}.mp4
+          git add segpl-${{ matrix.seg }}.mp4
+          git commit -m "segpl-${{ matrix.seg }}"
+          git push -f origin segpl-${{ matrix.seg }}

@@ -9,6 +9,13 @@ import { ParadeShort, PARADE_FRAMES } from "./videos/parade/Parade";
 import { MoonShort, MOON_FRAMES } from "./videos/moon/Moon";
 import { Phone45Short, PHONE45_FRAMES } from "./videos/phone45/Phone45";
 import { BlackoutShort, BLACKOUT_FRAMES } from "./videos/blackout/Blackout";
+import { PlanesShort, PLANES_FRAMES } from "./videos/planes/Planes";
+import { LibraryShowcase, SHOWCASE_FRAMES } from "./library/Showcase";
+import { CastLineup } from "./library/Lineup";
+import { CityView } from "./library/CityView";
+import { SoloMascot } from "./library/Solo";
+import { IsoView } from "./library/IsoView";
+import { Char3DStage, CHAR3D_FRAMES } from "./library/Char3D";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -161,6 +168,62 @@ const Root: React.FC = () => (
       id="BlackoutFinal720"
       component={BlackoutWithAudio}
       durationInFrames={BLACKOUT_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="PlanesIso1080"
+      component={PlanesShort}
+      durationInFrames={PLANES_FRAMES}
+      fps={30}
+      width={1280}
+      height={720}
+    />
+    <Composition
+      id="LibraryShowcase720"
+      component={LibraryShowcase}
+      durationInFrames={SHOWCASE_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="CastLineup1080"
+      component={CastLineup}
+      durationInFrames={30}
+      fps={30}
+      width={1280}
+      height={720}
+    />
+    <Composition
+      id="CityView1080"
+      component={CityView}
+      durationInFrames={30}
+      fps={30}
+      width={1280}
+      height={720}
+    />
+    <Composition
+      id="SoloMascot720"
+      component={SoloMascot}
+      durationInFrames={30}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="IsoView1080"
+      component={IsoView}
+      durationInFrames={30}
+      fps={30}
+      width={1280}
+      height={720}
+    />
+    <Composition
+      id="Char3D720"
+      component={Char3DStage}
+      durationInFrames={CHAR3D_FRAMES}
       fps={30}
       width={720}
       height={1280}
