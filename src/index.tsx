@@ -8,6 +8,7 @@ import { KitsuneAnime, ANIME_FRAMES } from "./anime/KitsuneAnime";
 import { ParadeShort, PARADE_FRAMES } from "./videos/parade/Parade";
 import { MoonShort, MOON_FRAMES } from "./videos/moon/Moon";
 import { Phone45Short, PHONE45_FRAMES } from "./videos/phone45/Phone45";
+import { BlackoutShort, BLACKOUT_FRAMES } from "./videos/blackout/Blackout";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -37,6 +38,12 @@ const MoonWithAudio: React.FC = () => (
   </AbsoluteFill>
 );
 
+const BlackoutWithAudio: React.FC = () => (
+  <AbsoluteFill>
+    <BlackoutShort />
+    <Audio src={staticFile("blackout-mix.wav")} />
+  </AbsoluteFill>
+);
 const Phone45WithAudio: React.FC = () => (
   <AbsoluteFill>
     <Phone45Short />
@@ -138,6 +145,22 @@ const Root: React.FC = () => (
       id="Phone45Final720"
       component={Phone45WithAudio}
       durationInFrames={PHONE45_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="BlackoutShort720"
+      component={BlackoutShort}
+      durationInFrames={BLACKOUT_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="BlackoutFinal720"
+      component={BlackoutWithAudio}
+      durationInFrames={BLACKOUT_FRAMES}
       fps={30}
       width={720}
       height={1280}
