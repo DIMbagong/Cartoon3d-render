@@ -18,7 +18,7 @@ export const PEJUANG_AT: V3 = [1.7, 0, 0.7];     // the young pejuang beside him
 export const PORCH_AT: V3 = [0, 0, -6];          // a house beranda: night talks (S5, S8)
 export const DAPUR_AT: V3 = [-4.6, 0, -4.2];     // the communal kitchen (S6)
 export const PROK_AT: V3 = [0, 0, -13.2];        // the proclamation house porch (S9)
-export const FLAG_AT: V3 = [-2.6, 0, -12.6];     // the flag pole by the proclamation house
+export const FLAG_AT: V3 = [-4.4, 0, -12.6];     // the flag pole by the proclamation house
 
 // ---------------- key events (frames) ----------------
 export const RAISE_A = 2540, RAISE_B = 2620;     // mascot lifts the phone during L11
@@ -57,11 +57,11 @@ export const layersAt = (f: number): { id: number; alpha: number }[] => {
 export interface LabelDef { text: string; a: number; b: number; pos: V3; w: number; accent?: boolean }
 export const LABELS: LabelDef[] = [
   { text: "BATERAI 100%", a: 40,   b: 400,  pos: [0, 4.3, -6],    w: 4.4, accent: true },
-  { text: "BATERAI 95%",  a: 460,  b: 660,  pos: [1.5, 3.4, -4],  w: 4.0 },
+  { text: "BATERAI 95%",  a: 460,  b: 660,  pos: [0.1, 3.3, -4],  w: 4.0 },
   { text: "BATERAI 75%",  a: 1150, b: 1320, pos: [0, 3.8, -6],    w: 4.0 },
-  { text: "BATERAI 58%",  a: 1360, b: 1620, pos: [0, 2.6, -4.2],  w: 2.8 },
-  { text: "BATERAI 25%",  a: 1920, b: 2050, pos: [0, 3.2, -3.5],  w: 3.4, accent: true },
-  { text: "BATERAI 1%",   a: 2240, b: 2500, pos: [-3.8, 4.4, -9], w: 4.2, accent: true },
+  { text: "BATERAI 58%",  a: 1360, b: 1620, pos: [0, 2.3, -5.6],  w: 2.7 },
+  { text: "BATERAI 25%",  a: 1920, b: 2050, pos: [-0.4, 2.9, -3], w: 3.0, accent: true },
+  { text: "BATERAI 1%",   a: 2240, b: 2500, pos: [3.6, 4.6, -9],  w: 4.2, accent: true },
   { text: "BATERAI 0%",   a: 2820, b: 2980, pos: [0, 4.4, -5],    w: 4.0 },
 ];
 
@@ -120,7 +120,7 @@ export const dofAt = (f: number): { focus: (f: number) => V3; cInf: number } => 
     case 6: return { focus: () => [-4.2, 0.9, -4], cInf: 22 };
     case 7: return { focus: () => [0, 1.15, 0], cInf: 15 };
     case 8: return { focus: () => [-0.2, 0.95, -6], cInf: 16 };
-    case 9: return f < 2518 ? { focus: () => [0, 1.6, -13], cInf: 26 } : { focus: () => [2.6, 1.3, -3.5], cInf: 13 };
+    case 9: return f < 2518 ? { focus: () => [0, 1.6, -13], cInf: 34 } : { focus: () => [2.6, 1.3, -3.5], cInf: 13 };
     default: return { focus: () => [0, 1.2, -2], cInf: 22 };
   }
 };
