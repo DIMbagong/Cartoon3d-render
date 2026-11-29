@@ -59,11 +59,11 @@ export const LABELS: LabelDef[] = [
   { text: "BATERAI 100%", a: 40,   b: 400,  pos: [0, 4.3, -6],    w: 4.4, accent: true },
   { text: "BATERAI 95%",  a: 460,  b: 660,  pos: [0.1, 3.3, -4],  w: 4.0 },
   { text: "BATERAI 75%",  a: 1150, b: 1320, pos: [0, 3.8, -6],    w: 4.0 },
-  { text: "BATERAI 58%",  a: 1360, b: 1620, pos: [0, 2.3, -5.6],  w: 2.7 },
-  { text: "BATERAI 25%",  a: 1920, b: 2050, pos: [-0.4, 2.9, -3], w: 3.0, accent: true },
-  { text: "BATERAI 1%",   a: 2240, b: 2500, pos: [3.6, 4.6, -9],  w: 4.2, accent: true },
   { text: "BATERAI 0%",   a: 2820, b: 2980, pos: [0, 4.4, -5],    w: 4.0 },
 ];
+// The 58% / 25% / 1% beats play in CLOSE shots whose narrow 9:16 frustum kept
+// clipping world-space labels at the frame edges (v2/v3 QA). Those three are
+// rendered as overlay badges in Phone45.tsx instead — pixel-exact placement.
 
 // ---------------- camera ----------------
 export type Cam = { pos: V3; look: V3; fov: number; roll: number };

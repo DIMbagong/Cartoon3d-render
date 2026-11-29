@@ -109,16 +109,33 @@ const useFont = () => {
   return ready;
 };
 
+// Battery badges for the close-shot beats (58/25/1%) — overlay-rendered so
+// they can never clip at the frame edge the way world-space labels did.
+const BADGES: { text: string; a: number; b: number; accent?: boolean }[] = [
+  { text: "BATERAI 58%", a: 1360, b: 1620 },
+  { text: "BATERAI 25%", a: 1920, b: 2050, accent: true },
+  { text: "BATERAI 1%", a: 2240, b: 2500, accent: true },
+];
+
 export const Phone45Short: React.FC = () => {
   const f = useCurrentFrame();
   const kit = useKit();
   const fontReady = useFont();
   if (!kit || !fontReady) return null;
+  const badge = BADGES.find((x) => f >= x.a && f <= x.b);
+  const badgeO = badge ? interpolate(f, [badge.a, badge.a + 8, badge.b - 8, badge.b], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
   const titleO = interpolate(f, [10, 26, 96, 112], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const endO = interpolate(f, [2985, 3025], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: "#241a12" }}>
       {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} kit={kit} alpha={l.alpha} />)}
+      {badge && badgeO > 0 ? (
+        <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", padding: "118px 40px 0", opacity: badgeO }}>
+          <div style={{ fontFamily: "Baloo2, sans-serif", fontSize: 42, letterSpacing: 1, color: badge.accent ? "#ffd93b" : "#ffffff", background: "rgba(16,24,40,0.92)", border: `3px solid ${badge.accent ? "#ff5a4e" : "#ffd93b"}`, borderRadius: 999, padding: "8px 36px 12px", boxShadow: "0 6px 24px rgba(0,0,0,0.45)" }}>
+            {badge.text}
+          </div>
+        </AbsoluteFill>
+      ) : null}
       {titleO > 0 ? (
         <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", padding: "92px 40px 0", opacity: titleO }}>
           <div style={{ textAlign: "center", fontFamily: "Baloo2, sans-serif", fontSize: 56, lineHeight: 1.04, color: "#ffffff", textShadow: "0 3px 0 #3a2415, 0 6px 22px rgba(0,0,0,0.55)" }}>
