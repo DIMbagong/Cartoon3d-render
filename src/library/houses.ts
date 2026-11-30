@@ -17,8 +17,13 @@ export type HouseOpts = {
   roofCol?: string;    // roof colour, default seeded
   seed?: number;       // drives palette + mixed-window choices
   windows?: WindowMode; // default "mixed"
-  door?: boolean;      // front door plane, default true
+  door?: boolean;      // front door, default true (thin box since 2026-11-30)
   doorCol?: string;
+  doorGlow?: boolean;  // lit doorway built into the facade: warm glow panel +
+                       // frame + door panel ajar. Use this instead of adding
+                       // a hand-rolled glow plane over the door — coplanar
+                       // planes at the doorway z-fight into striped moiré
+                       // (proven on the blackout video, shots 9-11).
   porch?: boolean;     // wooden deck + posts + flat porch roof in front
   colonial?: boolean;  // two-storey window rows + porch by default
 };
@@ -62,8 +67,32 @@ export const makeHouse = (opts: HouseOpts = {}): THREE.Group => {
       house.add(win);
     }
   }
-  if (opts.door ?? true) {
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.0), lam("libDoor", () => ({ color: opts.doorCol ?? "#4a3826" })));
+  if (opts.doorGlow) {
+    // Lit doorway with every layer at its own depth (wall face = dep/2,
+    // glow +0.03, frame +0.045, ajar panel +0.07): nothing is coplanar, so
+    // the striped moiré of the old hand-rolled glow planes cannot recur.
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 2.04), litWinMat());
+    glow.position.set(0, 1.02, dep / 2 + 0.03);
+    house.add(glow);
+    const frameM = lam("libDoorFrame", () => ({ color: "#3a2a1a" }));
+    for (const fx of [-0.58, 0.58]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.16, 0.05), frameM);
+      jamb.position.set(fx, 1.08, dep / 2 + 0.045);
+      house.add(jamb);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.12, 0.05), frameM);
+    lintel.position.set(0, 2.16, dep / 2 + 0.045);
+    house.add(lintel);
+    const panelGeo = new THREE.BoxGeometry(0.98, 2.0, 0.05);
+    panelGeo.translate(0.49, 0, 0); // hinge on the left jamb
+    const panel = new THREE.Mesh(panelGeo, lam("libDoor", () => ({ color: opts.doorCol ?? "#4a3826" })));
+    panel.position.set(-0.49, 1.0, dep / 2 + 0.07);
+    panel.rotation.y = -0.65; // ajar, warm light spilling past it
+    house.add(panel);
+  } else if (opts.door ?? true) {
+    // Thin BOX, not a plane (2026-11-30): a coplanar door plane z-fights
+    // with any glow or decal plane a scene layers at the doorway.
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.0, 0.08), lam("libDoor", () => ({ color: opts.doorCol ?? "#4a3826" })));
     door.position.set(0, 1.0, dep / 2 + 0.02);
     house.add(door);
   }

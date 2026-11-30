@@ -21,6 +21,7 @@ import { NOINK } from "../videos/bridge/ink";
 import { Pool, Actor, Fx, Place, Stage, CamInfo } from "../videos/bridge/cast";
 import { bodyFront, fxContact, FrontOpts, Pen } from "../videos/bridge/toon";
 import { buildCity, WorldBuild, CityAnchors } from "./worlds";
+import { QUALITY } from "./quality";
 import { MASCOT_WHO, PETUGAS_PLN_WHO, SISWA_SD_WHO, Who } from "./characters";
 
 export const SHOWCASE_FRAMES = 30;
@@ -104,7 +105,7 @@ class ShowcaseWorld {
     this.hemi = new THREE.HemisphereLight("#aebfdf", "#1a2030", 0.34);
     this.sun = new THREE.DirectionalLight("#cfe0ff", 1.15);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(QUALITY.shadowMapSize, QUALITY.shadowMapSize);
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.2);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
   }
@@ -232,7 +233,7 @@ const Inner: React.FC<{ kit: Kit }> = ({ kit }) => {
   }), [camera, scene]);
   useEffect(() => () => { try { fx.ink.dispose?.(); } catch { /* unmount */ } }, [fx]);
   const post = useMemo(() => (
-    <EffectComposer multisampling={4}>
+    <EffectComposer multisampling={QUALITY.msaa}>
       {on.ink ? <primitive object={fx.ink} dispose={null} /> : null}
       {on.lens && on.pre ? <primitive object={fx.lens.pre} dispose={null} /> : null}
       {on.lens ? <primitive object={fx.lens.main} dispose={null} /> : null}
@@ -269,7 +270,7 @@ export const IsoView: React.FC = () => {
   if (!kit) return null;
   return (
     <AbsoluteFill style={{ background: "#b8d0ec" }}>
-      <ThreeCanvas width={width} height={height} {...(dprOverride() ? { dpr: dprOverride() } : {})} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
+      <ThreeCanvas width={width} height={height} {...(dprOverride() ? { dpr: dprOverride() } : {})} shadows="soft" gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
         camera={{ fov: 40, near: 0.2, far: 1500 }}>
         <Inner kit={kit} />
       </ThreeCanvas>

@@ -16,6 +16,7 @@ import { noInkFallback } from "../bridge/ink";
 import { GradeEffect, GRADES, GRADE_STRENGTH } from "../bridge/grade";
 import { Kit } from "../bridge/build";
 import { TOTAL } from "./story";
+import { QUALITY } from "../../library/quality";
 
 export const WHEEL_FRAMES = TOTAL;
 
@@ -57,7 +58,7 @@ const Inner: React.FC<{ kit: Kit }> = ({ kit }) => {
     grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
   }), []);
   const post = useMemo(() => (
-    <EffectComposer multisampling={4}>
+    <EffectComposer multisampling={QUALITY.msaa}>
       <primitive object={fx.tone} dispose={null} />
       <primitive object={fx.grade} dispose={null} />
     </EffectComposer>
@@ -102,7 +103,7 @@ export const WheelShort: React.FC<{ silent?: boolean }> = ({ silent }) => {
   const endO = interpolate(f, [3520, 3550], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: "#a8cdf0" }}>
-      <ThreeCanvas width={width} height={height} {...(dprOverride() ? { dpr: dprOverride() } : {})} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
+      <ThreeCanvas width={width} height={height} {...(dprOverride() ? { dpr: dprOverride() } : {})} shadows="soft" gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
         camera={{ fov: 40, near: 0.2, far: 1600 }}>
         <Inner kit={kit} />
       </ThreeCanvas>

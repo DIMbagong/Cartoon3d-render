@@ -54,7 +54,7 @@ await renderMedia({
 if (warmup) {
   execFileSync(
     "ffmpeg",
-    ["-y", "-v", "error", "-i", rawOut, "-vf", "trim=start_frame=2,setpts=PTS-STARTPTS", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-r", "30", out],
+    ["-y", "-v", "error", "-i", rawOut, "-vf", "trim=start_frame=2,setpts=PTS-STARTPTS", "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-r", "30", out],
     { stdio: "inherit" }
   );
 } else {
