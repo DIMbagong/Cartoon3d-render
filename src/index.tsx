@@ -24,6 +24,8 @@ import { Char3DCombo, COMBO_FRAMES } from "./library/Char3DCombo";
 import { Char3DCast, CAST_FRAMES } from "./library/Char3DCast";
 import { Char3DExpr, EXPR_FRAMES } from "./library/Char3DExpr";
 import { BrainIso, BRAIN_TOTAL } from "./videos/brain/Brain";
+import { Fredi, FREDI_FRAMES } from "./videos/fredi/Fredi";
+import { TechVideo, TECH_TOTAL } from "./videos/tech/Tech";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -311,6 +313,22 @@ const Root: React.FC = () => (
       id="BrainIso720"
       component={BrainIso}
       durationInFrames={BRAIN_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Fredi720"
+      component={Fredi}
+      durationInFrames={FREDI_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Tech720"
+      component={TechVideo}
+      durationInFrames={TECH_TOTAL}
       fps={30}
       width={720}
       height={1280}

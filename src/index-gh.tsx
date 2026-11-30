@@ -14,6 +14,8 @@ import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
 import { MindreadShort, MINDREAD_FRAMES } from "./videos/mindread/Mindread";
 import { WheelShort, WHEEL_FRAMES } from "./videos/wheel/Wheel";
 import { BrainIso, BRAIN_TOTAL } from "./videos/brain/Brain";
+import { Fredi, FREDI_FRAMES } from "./videos/fredi/Fredi";
+import { TechVideo, TECH_TOTAL } from "./videos/tech/Tech";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -94,6 +96,22 @@ const Root: React.FC = () => (
       id="BrainIso720"
       component={BrainIso}
       durationInFrames={BRAIN_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Fredi720"
+      component={Fredi}
+      durationInFrames={FREDI_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Tech720"
+      component={TechVideo}
+      durationInFrames={TECH_TOTAL}
       fps={30}
       width={720}
       height={1280}

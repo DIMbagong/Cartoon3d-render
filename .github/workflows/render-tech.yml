@@ -1,0 +1,62 @@
+name: render-tech
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/videos/tech/**"
+      - "src/index.tsx"
+      - "src/index-gh.tsx"
+      - "scripts/render.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-tech.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 226 }
+          - { seg: 1, from: 227, to: 453 }
+          - { seg: 2, from: 454, to: 680 }
+          - { seg: 3, from: 681, to: 907 }
+          - { seg: 4, from: 908, to: 1134 }
+          - { seg: 5, from: 1135, to: 1361 }
+          - { seg: 6, from: 1362, to: 1588 }
+          - { seg: 7, from: 1589, to: 1815 }
+          - { seg: 8, from: 1816, to: 2042 }
+          - { seg: 9, from: 2043, to: 2268 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: Tech720
+          ENTRY: src/index-gh.tsx
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segtc-${{ matrix.seg }}.mp4 1
+      - name: Push segment to its own branch
+        run: |
+          cp out/segtc-${{ matrix.seg }}.mp4 /tmp/segtc-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segtc-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segtc-${{ matrix.seg }}.mp4 ./segtc-${{ matrix.seg }}.mp4
+          git add segtc-${{ matrix.seg }}.mp4
+          git commit -m "segtc-${{ matrix.seg }}"
+          git push -f origin segtc-${{ matrix.seg }}
