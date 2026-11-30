@@ -12,6 +12,7 @@ import { PlanesShort, PLANES_FRAMES } from "./videos/planes/Planes";
 import { PlanesVert, PLANES_VERT_FRAMES } from "./videos/planes/PlanesVert";
 import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
 import { MindreadShort, MINDREAD_FRAMES } from "./videos/mindread/Mindread";
+import { WheelShort, WHEEL_FRAMES } from "./videos/wheel/Wheel";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -20,6 +21,7 @@ const PlanesSilent: React.FC = () => <PlanesShort silent />;
 const PlanesVertSilent: React.FC = () => <PlanesVert silent />;
 const JamSilent: React.FC = () => <JamShort silent />;
 const MindreadSilent: React.FC = () => <MindreadShort silent />;
+const WheelSilent: React.FC = () => <WheelShort silent />;
 
 const Root: React.FC = () => (
   <>
@@ -75,6 +77,14 @@ const Root: React.FC = () => (
       id="Mindread720"
       component={MindreadSilent}
       durationInFrames={MINDREAD_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="WheelIso720"
+      component={WheelSilent}
+      durationInFrames={WHEEL_FRAMES}
       fps={30}
       width={720}
       height={1280}

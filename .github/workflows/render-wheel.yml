@@ -1,0 +1,64 @@
+name: render-wheel
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/videos/wheel/**"
+      - "src/videos/bridge/**"
+      - "src/library/**"
+      - "src/index.tsx"
+      - "src/index-gh.tsx"
+      - "scripts/render.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-wheel.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 363 }
+          - { seg: 1, from: 364, to: 726 }
+          - { seg: 2, from: 727, to: 1089 }
+          - { seg: 3, from: 1090, to: 1452 }
+          - { seg: 4, from: 1453, to: 1815 }
+          - { seg: 5, from: 1816, to: 2178 }
+          - { seg: 6, from: 2179, to: 2541 }
+          - { seg: 7, from: 2542, to: 2904 }
+          - { seg: 8, from: 2905, to: 3267 }
+          - { seg: 9, from: 3268, to: 3629 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: WheelIso720
+          ENTRY: src/index-gh.tsx
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1 out/segwl-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segwl-${{ matrix.seg }}.mp4 /tmp/segwl-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segwl-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segwl-${{ matrix.seg }}.mp4 ./segwl-${{ matrix.seg }}.mp4
+          git add segwl-${{ matrix.seg }}.mp4
+          git commit -m "segwl-${{ matrix.seg }}"
+          git push -f origin segwl-${{ matrix.seg }}

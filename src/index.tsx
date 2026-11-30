@@ -11,6 +11,7 @@ import { Phone45Short, PHONE45_FRAMES } from "./videos/phone45/Phone45";
 import { BlackoutShort, BLACKOUT_FRAMES } from "./videos/blackout/Blackout";
 import { PlanesShort, PLANES_FRAMES } from "./videos/planes/Planes";
 import { PlanesVert, PLANES_VERT_FRAMES } from "./videos/planes/PlanesVert";
+import { WheelShort, WHEEL_FRAMES } from "./videos/wheel/Wheel";
 import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
 import { MindreadShort, MINDREAD_FRAMES } from "./videos/mindread/Mindread";
 import { LibraryShowcase, SHOWCASE_FRAMES } from "./library/Showcase";
@@ -210,6 +211,14 @@ const Root: React.FC = () => (
       id="PlanesVert720"
       component={PlanesVert}
       durationInFrames={PLANES_VERT_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="WheelIso720"
+      component={WheelShort}
+      durationInFrames={WHEEL_FRAMES}
       fps={30}
       width={720}
       height={1280}

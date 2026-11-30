@@ -245,3 +245,59 @@ export const posRonda = (opts: { roofCol?: string; col?: string } = {}): THREE.G
   group.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
   return group;
 };
+
+// ---------------- step pyramid (Mesoamerican) ----------------
+export type StepPyramidOpts = {
+  base?: number;       // footprint width/depth of the lowest step, default 16
+  steps?: number;      // number of stacked tiers, default 5
+  stepH?: number;      // height of one tier, default 1.6
+  inset?: number;      // per-side inset per tier, default 1.5
+  stoneCol?: string;   // base stone colour, default warm sandstone
+  seed?: number;       // per-tier tint jitter
+  temple?: boolean;    // small shrine box on the top platform, default true
+};
+/** a stepped pyramid: stacked shrinking tiers, a shrine on top, and a wide
+ *  staircase slab up the +z face. Ground at y=0, centred on the origin. */
+export const stepPyramid = (opts: StepPyramidOpts = {}): THREE.Group => {
+  const group = new THREE.Group();
+  const base = opts.base ?? 16, steps = opts.steps ?? 5, stepH = opts.stepH ?? 1.6;
+  const inset = opts.inset ?? 1.5;
+  const stone = opts.stoneCol ?? "#c9a877";
+  for (let i = 0; i < steps; i++) {
+    const w = base - i * inset * 2;
+    const jitter = (hashRnd(i, (opts.seed ?? 0) * 7 + 3) - 0.5) * 0.05;
+    const m = lam(`libPyr|${stone}|${i}|${opts.seed ?? 0}`, () => {
+      const c = new THREE.Color(stone);
+      c.offsetHSL(0, 0, jitter);
+      return { color: `#${c.getHexString()}` };
+    });
+    const tier = new THREE.Mesh(new THREE.BoxGeometry(w, stepH, w), m);
+    tier.position.y = stepH * (i + 0.5);
+    group.add(tier);
+  }
+  const topW = base - (steps - 1) * inset * 2;
+  const topY = stepH * steps;
+  if (opts.temple ?? true) {
+    const shrine = new THREE.Mesh(new THREE.BoxGeometry(topW * 0.42, stepH * 0.95, topW * 0.42),
+      lam(`libPyrTemple|${stone}`, () => ({ color: stone })));
+    shrine.position.y = topY + stepH * 0.475;
+    group.add(shrine);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(topW * 0.58, 0.28, topW * 0.58),
+      lam("libPyrSlab", () => ({ color: "#a8874f" })));
+    slab.position.y = topY + stepH * 0.95 + 0.14;
+    group.add(slab);
+  }
+  // staircase: a stepped ramp of thin slabs up the +z face
+  const stairM = lam("libPyrStair", () => ({ color: "#b28c58" }));
+  const totalRise = topY;
+  const run = inset * steps + 2.2;
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n;
+    const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, run / n + 0.06), stairM);
+    s.position.set(0, totalRise * u, base / 2 + run * (1 - u) - run / (2 * n));
+    group.add(s);
+  }
+  group.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+  return group;
+};
