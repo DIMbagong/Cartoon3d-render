@@ -11,6 +11,7 @@ import { Phone45Short, PHONE45_FRAMES } from "./videos/phone45/Phone45";
 import { BlackoutShort, BLACKOUT_FRAMES } from "./videos/blackout/Blackout";
 import { PlanesShort, PLANES_FRAMES } from "./videos/planes/Planes";
 import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
+import { MindreadShort, MINDREAD_FRAMES } from "./videos/mindread/Mindread";
 import { LibraryShowcase, SHOWCASE_FRAMES } from "./library/Showcase";
 import { CastLineup } from "./library/Lineup";
 import { CityView } from "./library/CityView";
@@ -56,6 +57,13 @@ const Phone45WithAudio: React.FC = () => (
   <AbsoluteFill>
     <Phone45Short />
     <Audio src={staticFile("phone45-mix.wav")} />
+  </AbsoluteFill>
+);
+
+const MindreadWithAudio: React.FC = () => (
+  <AbsoluteFill>
+    <MindreadShort />
+    <Audio src={staticFile("mindread-mix.wav")} />
   </AbsoluteFill>
 );
 
@@ -169,6 +177,22 @@ const Root: React.FC = () => (
       id="BlackoutFinal720"
       component={BlackoutWithAudio}
       durationInFrames={BLACKOUT_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Mindread720"
+      component={MindreadShort}
+      durationInFrames={MINDREAD_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="MindreadFinal720"
+      component={MindreadWithAudio}
+      durationInFrames={MINDREAD_FRAMES}
       fps={30}
       width={720}
       height={1280}
