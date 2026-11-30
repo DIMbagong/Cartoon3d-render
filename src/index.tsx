@@ -20,6 +20,9 @@ import { CityView } from "./library/CityView";
 import { SoloMascot } from "./library/Solo";
 import { IsoView } from "./library/IsoView";
 import { Char3DStage, CHAR3D_FRAMES } from "./library/Char3D";
+import { Char3DCombo, COMBO_FRAMES } from "./library/Char3DCombo";
+import { Char3DCast, CAST_FRAMES } from "./library/Char3DCast";
+import { Char3DExpr, EXPR_FRAMES } from "./library/Char3DExpr";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -275,6 +278,30 @@ const Root: React.FC = () => (
       id="Char3D720"
       component={Char3DStage}
       durationInFrames={CHAR3D_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Char3DCombo720"
+      component={Char3DCombo}
+      durationInFrames={COMBO_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Char3DCast720"
+      component={Char3DCast}
+      durationInFrames={CAST_FRAMES}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Char3DExpr720"
+      component={Char3DExpr}
+      durationInFrames={EXPR_FRAMES}
       fps={30}
       width={720}
       height={1280}

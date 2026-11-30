@@ -9,6 +9,9 @@
 // blush, folded collar + stitching.
 import * as THREE from "three";
 
+export type CharExpr = "smile" | "grin" | "laugh" | "wow" | "flat" | "stern";
+export type CharAccessory = "none" | "peci" | "cap" | "glasses";
+
 export type StylizedOpts = {
   hairCol?: number;
   jacketCol?: number;
@@ -17,6 +20,11 @@ export type StylizedOpts = {
   eyeR?: number;
   /** character's left eye (screen-right) — his default green 0x4ca626 */
   eyeL?: number;
+  /** face expression (2026-11-30, reference lesson: the face must be able
+   * to CHANGE per story beat — Oh Jadi Gitu Ya's signature) */
+  expr?: CharExpr;
+  /** head accessory (2026-11-30: instant character recognition) */
+  accessory?: CharAccessory;
 };
 
 export type StylizedChar = {
@@ -234,6 +242,8 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
   const skinCol = opts.skinCol ?? 0xffd5bc;
   const eyeR = opts.eyeR ?? 0xc81d11;
   const eyeL = opts.eyeL ?? 0x4ca626;
+  const expr: CharExpr = opts.expr ?? "smile";
+  const accessory: CharAccessory = opts.accessory ?? "none";
 
   const characterGroup = new THREE.Group();
   const leftArmPivot = new THREE.Group();
@@ -262,7 +272,13 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
   const hairMatDark = hairShade(0.92);
   const hairMatLight = hairShade(1.06);
   const hairMatBase = hairShade(0.78); // pengisi di bawah helai
-  const stitchMat = new THREE.MeshStandardMaterial({ color: 0x7fa3d8, roughness: 0.7 });
+  // (v3 fix 2026-11-30: jahitan dulu biru muda 0x7fa3d8 yang melayang di
+  // depan dada — terbaca sebagai tali putih. Sekarang tonal: warna jaket
+  // dicerahkan sedikit, menempel rata mengikuti permukaan badan.)
+  const stitchMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(jacketCol).multiplyScalar(1.45),
+    roughness: 0.7,
+  });
   const jacketMat = new THREE.MeshStandardMaterial({
     color: jacketCol,
     roughness: 0.65,
@@ -355,20 +371,26 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
     torsoGroup.add(flap);
   });
 
-  // Jahitan depan: dua garis tipis terang mengapit deretan kancing
+  // Jahitan depan: dua garis tipis tonal mengapit deretan kancing, duduk
+  // tepat di permukaan elips badan (z permukaan di x=±0.055 ≈ 0.258-0.262
+  // mengikuti taper) — tidak melayang, tidak tenggelam.
   [-1, 1].forEach((s) => {
-    const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.46, 0.004), stitchMat);
-    stitch.position.set(s * 0.055, -0.01, 0.258);
-    stitch.rotation.x = 0.087; // mengikuti taper badan jaket
+    const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.42, 0.003), stitchMat);
+    stitch.position.set(s * 0.055, -0.01, 0.262);
+    stitch.rotation.x = 0.07; // mengikuti taper badan jaket
     torsoGroup.add(stitch);
   });
 
-  // 4 Kancing Emas di bagian depan
+  // 4 Kancing Emas di bagian depan. (v3 fix 2026-11-30: rumus z lama
+  // 0.252-by*0.035 menanam semua kancing DI DALAM badan — hanya 2 yang
+  // menyembul. z sekarang dihitung dari permukaan silinder taper yang
+  // sebenarnya: r(y) = 0.325 - 0.0862y, permukaan depan = r*0.8 (skala z
+  // badan), kancing duduk 0.004 di luar permukaan.)
   const buttonYPositions = [0.22, 0.08, -0.06, -0.2];
   buttonYPositions.forEach((by) => {
     const btn = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 16), goldMat);
     btn.scale.set(1, 1, 0.55);
-    btn.position.set(0, by, 0.252 - by * 0.035);
+    btn.position.set(0, by, (0.325 - 0.0862 * by) * 0.8 + 0.004);
     btn.castShadow = true;
     torsoGroup.add(btn);
   });
@@ -475,17 +497,14 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
   // --- 5. KEPALA & WAJAH CHIBI ---
   headGroup.position.set(0, 1.76, 0.02);
 
-  // Kepala BESAR: bola lebar berpipi penuh, dagu lebih sempit (bola dagu halus)
+  // Kepala BESAR: satu bola lebar berpipi penuh. (v3 fix 2026-11-30: bola
+  // dagu terpisah DIHAPUS — garis potongnya dengan bola kepala terbaca
+  // sebagai dagu dobel. Bola tunggal sedikit lebih lonjong memberi
+  // panjang wajah yang sama tanpa sambungan.)
   const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.51, 36, 36), skinMat);
-  headMesh.scale.set(1.08, 0.94, 0.98);
+  headMesh.scale.set(1.08, 0.99, 0.98);
   headMesh.castShadow = true;
   headGroup.add(headMesh);
-
-  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 24), skinMat);
-  chin.scale.set(0.8, 0.72, 0.78);
-  chin.position.set(0, -0.3, 0.05);
-  chin.castShadow = true;
-  headGroup.add(chin);
 
   // Telinga kiri & kanan
   [-0.545, 0.545].forEach((ex) => {
@@ -517,16 +536,54 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
     headGroup.add(blush);
   });
 
-  // Senyum ramah, sedikit lebih lebar (TubeGeometry melengkung)
-  const smileCurve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(-0.14, -0.2, 0.44),
-    new THREE.Vector3(0, -0.27, 0.465),
-    new THREE.Vector3(0.14, -0.2, 0.44)
-  );
-  const smileGeo = new THREE.TubeGeometry(smileCurve, 20, 0.013, 8, false);
+  // Mulut mengikuti ekspresi (opts.expr). Gaya referensi: wajah BERGANTI
+  // ekspresi mengikuti beat cerita — satu senyum tetap untuk seluruh
+  // video adalah cacat akting.
   const darkBrownMat = new THREE.MeshStandardMaterial({ color: 0x4a2518, roughness: 0.6 });
-  const smileMesh = new THREE.Mesh(smileGeo, darkBrownMat);
-  headGroup.add(smileMesh);
+  const mouthTube = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, r = 0.013) => {
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(x0, y0, 0.44),
+      new THREE.Vector3(cx, cy, 0.465),
+      new THREE.Vector3(x1, y1, 0.44)
+    );
+    return new THREE.Mesh(new THREE.TubeGeometry(curve, 20, r, 8, false), darkBrownMat);
+  };
+  const teethMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+  if (expr === "smile") {
+    headGroup.add(mouthTube(-0.14, -0.2, 0, -0.27, 0.14, -0.2));
+  } else if (expr === "grin") {
+    // senyum lebar + deretan gigi putih
+    headGroup.add(mouthTube(-0.19, -0.18, 0, -0.3, 0.19, -0.18, 0.014));
+    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.055, 0.02), teethMat);
+    teeth.position.set(0, -0.215, 0.448);
+    teeth.rotation.x = -0.12;
+    headGroup.add(teeth);
+  } else if (expr === "laugh") {
+    // mulut terbuka tertawa: rongga gelap + gigi atas
+    const open = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 16),
+      new THREE.MeshStandardMaterial({ color: 0x6e1f16, roughness: 0.6 }));
+    open.scale.set(1.15, 0.85, 0.4);
+    open.position.set(0, -0.26, 0.435);
+    headGroup.add(open);
+    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 0.02), teethMat);
+    teeth.position.set(0, -0.2, 0.46);
+    headGroup.add(teeth);
+  } else if (expr === "wow") {
+    // mulut "O" kecil terkejut
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), darkBrownMat);
+    o.scale.set(1, 1.2, 0.4);
+    o.position.set(0, -0.24, 0.455);
+    headGroup.add(o);
+  } else if (expr === "flat") {
+    // garis lurus datar — datar/kesal halus
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8), darkBrownMat);
+    line.rotation.z = Math.PI / 2;
+    line.position.set(0, -0.22, 0.452);
+    headGroup.add(line);
+  } else {
+    // stern: cemberut — busur terbalik
+    headGroup.add(mouthTube(-0.13, -0.19, 0, -0.125, 0.13, -0.19));
+  }
 
   // --- 6. MATA BESAR HETEROCHROMIA (KANAN MERAH, KIRI HIJAU) ---
   const lidMat = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.55 });
@@ -590,14 +647,21 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
   headGroup.add(createEye(-0.2, eyeR));
   headGroup.add(createEye(0.2, eyeL));
 
-  // Alis biru tua ekspresif
+  // Alis mengikuti ekspresi: terangkat saat senang/terkejut, menurun di
+  // tengah saat tegas/marah, datar saat flat.
+  const browCfg =
+    expr === "laugh" || expr === "grin" ? { y: 0.25, rot: 1.38 } :
+    expr === "wow" ? { y: 0.27, rot: 1.34 } :
+    expr === "stern" ? { y: 0.2, rot: 1.02 } :
+    expr === "flat" ? { y: 0.205, rot: 1.5 } :
+    { y: 0.215, rot: 1.42 };
   [-0.205, 0.205].forEach((bx) => {
     const brow = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.024, 0.14, 6, 12),
       new THREE.MeshStandardMaterial({ color: 0x102a54, roughness: 0.5 })
     );
-    brow.position.set(bx, 0.215, 0.42);
-    brow.rotation.z = bx < 0 ? 1.42 : -1.42;
+    brow.position.set(bx, browCfg.y, 0.42);
+    brow.rotation.z = bx < 0 ? browCfg.rot : -browCfg.rot;
     brow.rotation.y = bx < 0 ? -0.2 : 0.2;
     headGroup.add(brow);
   });
@@ -648,6 +712,10 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
     { p: [0.3, 0.48, 0.02], s: [0.55, 0.22, 0.34], r: [0, 0.15, -0.5], m: hairMatLight },
   ];
   strands.forEach((st) => {
+    // Topi: helaian atas/belakang disembunyikan (hanya poni depan yang
+    // menyembul di bawah tepi topi) — helaian penuh menembus kubah topi
+    // dan terbaca sebagai helm bercak, terbukti di still ekspresi 1-2.
+    if (accessory === "cap" && st.p[2] <= 0.3) return;
     const mesh = new THREE.Mesh(strandGeo, st.m);
     mesh.position.set(...st.p);
     mesh.scale.set(...st.s);
@@ -656,27 +724,31 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
     hairGroup.add(mesh);
   });
 
-  // Ujung lancip sapuan kiri (kerucut meruncing, agak pipih)
-  const leftTip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 16), hairMatLight);
-  leftTip.scale.set(1, 1, 0.75);
-  leftTip.position.set(-0.56, 0.31, 0.14);
-  leftTip.rotation.z = 1.3;
-  leftTip.rotation.y = -0.2;
+  // Ujung sapuan kiri. (v3 fix 2026-11-30: dulu kerucut lancip mencuat
+  // ke kiri — terbaca sebagai tanduk. Sekarang helai elipsoid pipih yang
+  // menyapu searah helaian utama, menempel ke massa rambut.)
+  const leftTip = new THREE.Mesh(strandGeo, hairMatLight);
+  leftTip.position.set(-0.5, 0.35, 0.13);
+  leftTip.scale.set(0.66, 0.2, 0.3);
+  leftTip.rotation.set(0, -0.15, 0.5);
   leftTip.castShadow = true;
   hairGroup.add(leftTip);
 
-  // Jambul kecil (cowlick) di puncak — kerucut tipis melengkung ke atas-belakang
-  const cowlick = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.34, 10), hairMat);
-  cowlick.position.set(0.1, 0.62, -0.04);
-  cowlick.rotation.z = -0.5;
-  cowlick.rotation.x = -0.35;
-  cowlick.castShadow = true;
-  hairGroup.add(cowlick);
-  const cowlick2 = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.2, 10), hairMatDark);
-  cowlick2.position.set(0.17, 0.72, -0.1);
-  cowlick2.rotation.z = -0.95;
-  cowlick2.rotation.x = -0.5;
-  hairGroup.add(cowlick2);
+  // Jambul kecil (cowlick) di puncak — dilewati bila memakai peci/topi
+  // (akan menembus aksesori).
+  if (accessory === "none" || accessory === "glasses") {
+    const cowlick = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.34, 10), hairMat);
+    cowlick.position.set(0.1, 0.62, -0.04);
+    cowlick.rotation.z = -0.5;
+    cowlick.rotation.x = -0.35;
+    cowlick.castShadow = true;
+    hairGroup.add(cowlick);
+    const cowlick2 = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.2, 10), hairMatDark);
+    cowlick2.position.set(0.17, 0.72, -0.1);
+    cowlick2.rotation.z = -0.95;
+    cowlick2.rotation.x = -0.5;
+    hairGroup.add(cowlick2);
+  }
 
   // Helai poni tengah kecil yang turun di dahi
   const centerBang = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 12), hairMat);
@@ -696,18 +768,118 @@ export const buildStylizedCharacter = (opts: StylizedOpts = {}): StylizedChar =>
   });
 
   headGroup.add(hairGroup);
+
+  // --- 8. AKSESORI (pengenal karakter sekejap mata) ---
+  if (accessory === "peci") {
+    const peci = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.3, 0.35, 0.24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.6 })
+    );
+    peci.position.set(0, 0.52, 0.0);
+    peci.rotation.x = -0.04;
+    peci.castShadow = true;
+    headGroup.add(peci);
+  } else if (accessory === "cap") {
+    // (v2 cap fix 2026-11-30: the first dome was a shallow cap whose rim
+    // sat behind the front hair sweep, reading as a headband stripe from
+    // the iso camera. Now a full hemisphere seated forward + a wider brim.)
+    const capMat = new THREE.MeshStandardMaterial({ color: jacketCol, roughness: 0.6 });
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.57, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      capMat
+    );
+    dome.scale.set(1.06, 0.92, 1.02);
+    dome.position.set(0, 0.13, 0.03);
+    dome.castShadow = true;
+    headGroup.add(dome);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.28), capMat);
+    brim.position.set(0, 0.3, 0.55);
+    brim.rotation.x = 0.22;
+    brim.castShadow = true;
+    headGroup.add(brim);
+  } else if (accessory === "glasses") {
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.35, metalness: 0.4 });
+    [-0.2, 0.2].forEach((gx) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 8, 28), glassMat);
+      ring.position.set(gx, -0.02, 0.5);
+      ring.rotation.y = gx < 0 ? -0.2 : 0.2;
+      headGroup.add(ring);
+    });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.016, 0.016), glassMat);
+    bridge.position.set(0, 0.0, 0.5);
+    headGroup.add(bridge);
+  }
+
   characterGroup.add(headGroup);
 
   return { group: characterGroup, leftArmPivot, rightArmPivot, headGroup };
 };
 
-// ---- pose (his animate() loop, as a pure function of time) ----
+// ---- cast presets: colour variants of the same rig (added 2026-11-30
+// for the combination proof — one rig, several readable characters;
+// batch 2 added the same night when deaji locked the isometric style) ----
+export const CHAR3D_PRESETS: Record<string, StylizedOpts> = {
+  // the mascot himself: blue hair, navy jacket, heterochromia eyes
+  mascot: {},
+  // black hair, brick-red jacket, brown eyes
+  warga: { hairCol: 0x23242a, jacketCol: 0x7a2e22, skinCol: 0xe8b48c, eyeR: 0x3a2415, eyeL: 0x3a2415 },
+  // brown hair, deep-green jacket, brown eyes
+  tetangga: { hairCol: 0x4a2c14, jacketCol: 0x2e6e4e, skinCol: 0xf0c09a, eyeR: 0x3a2415, eyeL: 0x3a2415 },
+  // black hair, rose jacket
+  ibu: { hairCol: 0x1f1a17, jacketCol: 0xc25e7a, skinCol: 0xf3c39b, eyeR: 0x3a2415, eyeL: 0x3a2415 },
+  // grey-streaked hair, slate jacket, deeper skin
+  bapak: { hairCol: 0x3a3f46, jacketCol: 0x4a5568, skinCol: 0xd9a066, eyeR: 0x2c1c10, eyeL: 0x2c1c10 },
+  // child (stage with wrap scale ~0.78): black hair, sunny yellow jacket
+  anak: { hairCol: 0x14151a, jacketCol: 0xe0a21a, skinCol: 0xffd9b3, eyeR: 0x3a2415, eyeL: 0x3a2415 },
+  // officer: neat black hair, service blue
+  petugas: { hairCol: 0x23242a, jacketCol: 0x2456a6, skinCol: 0xe8b48c, eyeR: 0x3a2415, eyeL: 0x3a2415 },
+  // doctor: dark brown hair, white coat
+  dokter: { hairCol: 0x2c2118, jacketCol: 0xe8e6df, skinCol: 0xf0c09a, eyeR: 0x3a2415, eyeL: 0x3a2415 },
+  // young man: warm brown hair, charcoal jacket, deep skin tone
+  pemuda: { hairCol: 0x6e4520, jacketCol: 0x30343c, skinCol: 0xc98a54, eyeR: 0x2c1c10, eyeL: 0x2c1c10 },
+};
 
-export const poseStylized = (ch: StylizedChar, t: number): void => {
-  // Animasi lambai tangan kiri yang natural
-  ch.leftArmPivot.rotation.z = Math.sin(t * 4.2) * 0.14;
-  // Gerakan bernapas halus pada tubuh & kepala
+// ---- pose (his animate() loop, as a pure function of time) ----
+// Gesture modes (2026-11-30, reference lesson from rigged-avatar channels:
+// characters must genuinely MOVE and gesture per beat, not stand as
+// statues): wave = his default raised-arm wave; idle = arms down, quiet
+// breathing; talk = both arms gesturing as if speaking; point = right arm
+// extended forward; cheer = both arms raised.
+export type PoseMode = "wave" | "idle" | "talk" | "point" | "cheer";
+
+export const poseStylized = (ch: StylizedChar, t: number, mode: PoseMode = "wave"): void => {
+  // Gerakan bernapas halus pada tubuh & kepala (semua mode)
   ch.group.position.y = Math.sin(t * 2.0) * 0.015;
   ch.headGroup.rotation.z = Math.sin(t * 1.5) * 0.03;
   ch.headGroup.rotation.y = Math.sin(t * 1.1) * 0.04;
+  if (mode === "wave") {
+    ch.leftArmPivot.rotation.z = Math.sin(t * 4.2) * 0.14;
+    ch.leftArmPivot.rotation.x = 0;
+    ch.rightArmPivot.rotation.z = 0;
+    ch.rightArmPivot.rotation.x = 0;
+  } else if (mode === "idle") {
+    ch.leftArmPivot.rotation.z = -2.05 + Math.sin(t * 2.0) * 0.03;
+    ch.leftArmPivot.rotation.x = 0;
+    ch.rightArmPivot.rotation.z = 0;
+    ch.rightArmPivot.rotation.x = 0;
+  } else if (mode === "talk") {
+    ch.leftArmPivot.rotation.z = -1.55 + Math.sin(t * 3.1) * 0.12;
+    ch.leftArmPivot.rotation.x = -0.25 + Math.sin(t * 2.3) * 0.08;
+    ch.rightArmPivot.rotation.z = 0.35 + Math.sin(t * 2.7 + 1.3) * 0.12;
+    ch.rightArmPivot.rotation.x = -0.45 + Math.sin(t * 3.4 + 0.6) * 0.1;
+    ch.headGroup.rotation.y = Math.sin(t * 0.9) * 0.09;
+  } else if (mode === "point") {
+    ch.rightArmPivot.rotation.x = -1.35 + Math.sin(t * 2.0) * 0.04;
+    ch.rightArmPivot.rotation.z = 0.1;
+    ch.leftArmPivot.rotation.z = -2.05;
+    ch.leftArmPivot.rotation.x = 0;
+  } else {
+    // cheer (tanda rotasi lengan kanan harus negatif — positif menyapu
+    // lengan ke seberang badan hingga tersembunyi, terbukti di still 1)
+    ch.leftArmPivot.rotation.z = Math.sin(t * 4.2) * 0.14;
+    ch.leftArmPivot.rotation.x = 0;
+    ch.rightArmPivot.rotation.z = -2.15 + Math.sin(t * 4.2 + 0.8) * 0.12;
+    ch.rightArmPivot.rotation.x = 0;
+    ch.group.position.y = Math.abs(Math.sin(t * 4.2)) * 0.03;
+  }
 };
