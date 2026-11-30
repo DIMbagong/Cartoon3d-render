@@ -13,7 +13,7 @@ import { makePlane, makeAtcTower, makeCloud } from "../../library/planes";
 import { makeHouse } from "../../library/houses";
 import { pineTree } from "../../library/nature";
 import { hashRnd } from "../../library/util";
-import { LEVELS, TOWER_AT, L11_FRAME, LANE_CHANGE_A, LANE_CHANGE_B, smooth } from "./story";
+import { LEVELS, TOWER_AT, L11_FRAME, LANE_CHANGE_A, LANE_CHANGE_B, smooth, CAMKEYS_VERT, camFromKeys } from "./story";
 
 const ISO_DIR = new THREE.Vector3(1, 1, 1).normalize();
 const wrap190 = (v: number) => { const m = (v + 95) % 190; return (m < 0 ? m + 190 : m) - 95; };
@@ -48,6 +48,11 @@ const camAt = (f: number) => {
     hh: a.hh + (b.hh - a.hh) * u,
   };
 };
+// portrait variant: same world, re-targeted keys (see story.ts CAMKEYS_VERT)
+const camAtVert = (f: number) => {
+  const { t, hh } = camFromKeys(CAMKEYS_VERT, f);
+  return { t: new THREE.Vector3(t[0], t[1], t[2]), hh };
+};
 
 // ---------------- traffic agents ----------------
 type Agent = {
@@ -63,6 +68,7 @@ const ACCENTS = ["#1668d6", "#e2453c", "#f2a03c", "#57a639", "#7a4fd0", "#1a9aaa
 
 export class World {
   root = new THREE.Group();
+  private vert: boolean;
   private hemi: THREE.HemisphereLight; private sun: THREE.DirectionalLight; private fill: THREE.DirectionalLight;
   private fog = new THREE.Fog("#a8cdf0", 600, 1600);
   private bg = new THREE.Color();
@@ -82,7 +88,8 @@ export class World {
   private clouds: { g: THREE.Group; baseX: number }[] = [];
   private target = new THREE.Vector3();
 
-  constructor(kit: Kit) {
+  constructor(kit: Kit, vert = false) {
+    this.vert = vert;
     const R = this.root;
     // ---------- ground far below ----------
     const grass = new THREE.Mesh(new THREE.BoxGeometry(200, 1, 160), lam("planesGrass", () => ({ color: "#79a45a" })));
@@ -257,13 +264,13 @@ export class World {
 
   update(f: number, cam: THREE.OrthographicCamera, scene: THREE.Scene) {
     const L = LIGHTS.day, K = LOOK.day;
-    const { t: target, hh } = camAt(f);
+    const { t: target, hh } = this.vert ? camAtVert(f) : camAt(f);
     this.target.copy(target);
     // ---- isometric camera: fixed (1,1,1) direction, sliding target ----
     cam.position.copy(target).addScaledVector(ISO_DIR, 300);
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
-    const aspect = 16 / 9;
+    const aspect = this.vert ? 9 / 16 : 16 / 9;
     cam.left = -hh * aspect; cam.right = hh * aspect; cam.top = hh; cam.bottom = -hh;
     cam.near = 50; cam.far = 800;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();

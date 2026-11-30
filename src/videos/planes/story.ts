@@ -36,3 +36,43 @@ export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? S
 // line start frames (for the world: TCAS divergence begins at L11)
 export const L11_FRAME = 2115;
 export const LANE_CHANGE_A = 551, LANE_CHANGE_B = 736; // L4: hero plane arcs to a parallel lane
+
+// ---------------- vertical (9:16) camera table ----------------
+// PlanesVert720 renders the SAME world/story for portrait. The ortho
+// half-width shrinks to hh * 9/16 (vs hh * 16/9), so every shot re-targets
+// its subject and most shots open the frustum up; shot timing is unchanged.
+// Notes per key live in scripts/project-planesvert.mjs (the analytic check).
+export type CamKey = { f: number; t: V3; hh: number };
+export const CAMKEYS_VERT: CamKey[] = [
+  { f: 0,    t: [-4, 19, 4],    hh: 36 }, // S1 wide: 3 levels stacked, tower just inside
+  { f: 213,  t: [0, 22, 10],    hh: 34 }, // S2: pan A3's column -> A5's column (the two planes on stage this beat)
+  { f: 300,  t: [-24, 21, -14], hh: 34 },
+  { f: 368,  t: [-26, 23, -5],  hh: 31 }, // S3: midpoint of tower <-> hero (near-vertical on screen)
+  { f: 736,  t: [-13, 20, 2],   hh: 27 }, // S3 end / S4 begins
+  { f: 1000, t: [-14, 20, -38], hh: 27 }, // S4: hold on the level-22 lane (A4 centred ~f950), then dive to the tower
+  { f: 1161, t: [-16, 9, 8],    hh: 20 }, // S5 tower close-up
+  { f: 1340, t: [-16, 9, 8],    hh: 20 },
+  { f: 1407, t: [0, 21, 0],     hh: 36 }, // S6 ADS-B pulses
+  { f: 1615, t: [5, 25, -1],    hh: 47 }, // S7: hh 47 + span-centred target so both 28-unit boxes fit at the crossing (f~1755)
+  { f: 1800, t: [5, 24, -1],    hh: 47 },
+  { f: 1893, t: [3, 22, -3],    hh: 24 }, // S8: the pair's convergence point
+  { f: 2115, t: [3, 22, -3],    hh: 22 }, // S8 alert hold
+  { f: 2260, t: [24, 22, -24],  hh: 22 }, // S8: tracked midpoint as the pair separates (vertical split)
+  { f: 2322, t: [0, 21, 0],     hh: 28 }, // S9 sombre beat (badges carry it)
+  { f: 2550, t: [-20, 16, 10],  hh: 38 }, // S10: airport corner + tower + prop lane
+  { f: 3072, t: [-20, 16, 10],  hh: 44 }, // S10 slow zoom-out
+];
+export const camFromKeys = (keys: CamKey[], f: number): { t: V3; hh: number } => {
+  let i = 0;
+  while (i < keys.length - 2 && f >= keys[i + 1].f) i++;
+  const a = keys[i], b = keys[i + 1];
+  const u = smooth((f - a.f) / Math.max(1, b.f - a.f));
+  return {
+    t: [
+      a.t[0] + (b.t[0] - a.t[0]) * u,
+      a.t[1] + (b.t[1] - a.t[1]) * u,
+      a.t[2] + (b.t[2] - a.t[2]) * u,
+    ],
+    hh: a.hh + (b.hh - a.hh) * u,
+  };
+};
