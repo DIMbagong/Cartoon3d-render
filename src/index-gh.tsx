@@ -18,6 +18,7 @@ import { Fredi, FREDI_FRAMES } from "./videos/fredi/Fredi";
 import { TechVideo, TECH_TOTAL } from "./videos/tech/Tech";
 import { DcAcVideo, DCAC_TOTAL } from "./videos/dcac/DcAc";
 import { RobotVideo, ROBOT_TOTAL } from "./videos/robot/Robot";
+import { PressVideo, PRESS_TOTAL } from "./videos/press/Press";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -130,6 +131,14 @@ const Root: React.FC = () => (
       id="Robot720"
       component={RobotVideo}
       durationInFrames={ROBOT_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Press720"
+      component={PressVideo}
+      durationInFrames={PRESS_TOTAL}
       fps={30}
       width={720}
       height={1280}
