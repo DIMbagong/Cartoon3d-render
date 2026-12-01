@@ -567,6 +567,61 @@ frames, silent, registered in both index files) — street-corner
 walk-past + standing worker, a living-room idle conversation, and a
 five-character lineup, all in sets.ts environments.
 
+### Second family — Quaternius UAC everyday people via Poly Pizza (CC0) (2026-12-01)
+
+Deaji picked the style of Poly Pizza's **"Animated Woman"** (normal
+proportions, everyday clothes) from a preview sheet. These are the
+SAME characters as the Drive-blocked Ultimate Animated Character
+Pack, uploaded individually to **Poly Pizza** by Quaternius (**CC0**)
+and downloadable from its CDN (`static.poly.pizza/<uuid>.glb`) —
+no Drive quota involved. Raw downloads are kept in
+`downloads-polypizza/`.
+
+⚠️ **Only 2 of the 8 downloads are usable in three.js.** There are
+three different rig exports, and two of them are broken at the file
+level: the "HumanArmature" family (Man, Woman in Dress, Woman
+Casual, Woman in Tank Top, Woman) and the "Armature" family
+(Animated Woman) have scrambled skinning — even the bind pose spans
+≈4.8 m with body parts smeared along Y (verified by per-vertex
+posed-bounds measurement; rebuilding inverse bind matrices does not
+fix them). Those six GLBs must NOT be copied into `public/models/`
+(they are raw material for a possible future Blender re-export).
+The working family is **"CharacterArmature"** (multi-part skins,
+vertex-colour materials, no external files):
+
+| Library name | File | Source model (Poly Pizza title) | Raw posed height | Height target | Clips |
+|---|---|---|---|---|---|
+| `wanita-b` | `wanita-b.glb` | Animated Woman B — white tee, orange pants, blonde bob | 1.81 m | 1.68 m | 24 (below) |
+| `wanita-gaun-hijau` | `wanita-gaun-hijau.glb` | Animated Woman C — green dress, red hair | 1.80 m | 1.66 m | 24 (below) |
+
+Clips (both, all prefixed `CharacterArmature|`): `Death, Gun_Shoot,
+HitRecieve, HitRecieve_2, Idle, Idle_Gun, Idle_Gun_Pointing,
+Idle_Gun_Shoot, Idle_Neutral, Idle_Sword, Interact, Kick_Left,
+Kick_Right, Punch_Left, Punch_Right, Roll, Run, Run_Back, Run_Left,
+Run_Right, Run_Shoot, Sword_Slash, Walk, Wave`. Use
+`pickClip(rig, "walk" | "idle" | "wave")` instead of hardcoding
+prefixed names. The `Walk` clip is in-place — slide the group for
+travel. Both face +Z after load (verified visually in the proof).
+
+**Loader rule (load-bearing, fixed 2026-12-01):** `loadPerson`
+poses the instance with its initial clip BEFORE measuring the
+bounding box. Measuring a freshly cloned SKINNED rig before its
+skeleton has been evaluated returns garbage bounds (~100× too
+large on these exports) and normalises the person to a few
+centimetres tall. The Kenney models never exposed this (segmented
+hierarchy, not skinned).
+
+New `public/models/` files for the push allowlist:
+`public/models/wanita-b.glb`, `public/models/wanita-gaun-hijau.glb`
+(plus code: `src/library/models.ts`, `src/library/PeopleModelsB.tsx`).
+
+Proof composition: `PeopleModelsB720` (`PeopleModelsB.tsx`, 270
+frames, silent, registered in both index files) — street-corner
+walk-past of the two women + a standing instance, a living-room
+idle pair in a telephoto medium shot (faces readable), and a
+full-body lineup of both models, all in sets.ts environments.
+Stillgate frames 45/135/225 PASS (round 2, after the loader fix).
+
 ## Showcase.tsx — proof composition
 
 `LibraryShowcase720` (720×1280, 90 frames @30fps, silent, registered in

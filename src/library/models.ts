@@ -8,6 +8,17 @@
 // "models.ts" section for the full story (Quaternius UAC was the first
 // pick but its Google Drive folder was quota-blocked from this VM;
 // Quaternius UBC downloaded fine but is unclothed base meshes only).
+//
+// SECOND FAMILY (added later the same day): the Quaternius UAC
+// everyday people after all — deaji picked the style of Poly Pizza's
+// "Animated Woman" (normal proportions, everyday clothes), and the
+// SAME UAC characters are individually downloadable from Poly Pizza's
+// CDN (static.poly.pizza), which is not Drive-blocked. All CC0 by
+// Quaternius. Three rig families with prefixed clip names:
+// "HumanArmature|Man_*" / "HumanArmature|Female_*" (11 clips),
+// "Armature|*" (10 clips, one embedded texture), and
+// "CharacterArmature|*" (24 clips, multi-part skins). All textures
+// are embedded or vertex-colour — no external files needed.
 // Each Mini GLB ships 31 animation clips (idle, walk, sprint, sit,
 // emote-yes, emote-no, interact-*, pick-up, ...) and references ONE
 // shared external atlas, `Textures/colormap.png`, relative to the
@@ -37,14 +48,27 @@ export type PersonModelDef = {
   file: string;          // under public/models/
   targetHeight: number;  // metres after normalisation
   label: string;         // human-readable, for catalogs/captions
+  source?: string;       // asset provenance key (see header comment)
 };
 
 export const PEOPLE_MODELS = {
-  "pria-a": { file: "pria-a.glb", targetHeight: 1.7, label: "Pria kasual A (Kenney male-a)" },
-  "wanita-a": { file: "wanita-a.glb", targetHeight: 1.62, label: "Wanita kasual A (Kenney female-a)" },
-  "pria-c": { file: "pria-c.glb", targetHeight: 1.72, label: "Petugas polisi (Kenney male-c)" },
-  "wanita-c": { file: "wanita-c.glb", targetHeight: 1.64, label: "Wanita kasual C (Kenney female-c)" },
-  "pekerja": { file: "pekerja.glb", targetHeight: 1.7, label: "Pekerja (Kenney worker)" },
+  "pria-a": { file: "pria-a.glb", targetHeight: 1.7, label: "Pria kasual A (Kenney male-a)", source: "kenney" },
+  "wanita-a": { file: "wanita-a.glb", targetHeight: 1.62, label: "Wanita kasual A (Kenney female-a)", source: "kenney" },
+  "pria-c": { file: "pria-c.glb", targetHeight: 1.72, label: "Petugas polisi (Kenney male-c)", source: "kenney" },
+  "wanita-c": { file: "wanita-c.glb", targetHeight: 1.64, label: "Wanita kasual C (Kenney female-c)", source: "kenney" },
+  "pekerja": { file: "pekerja.glb", targetHeight: 1.7, label: "Pekerja (Kenney worker)", source: "kenney" },
+  // Quaternius UAC everyday people via Poly Pizza (CC0) — normal
+  // proportions, everyday clothes; the family deaji approved.
+  // ONLY the "CharacterArmature" exports survive three.js: the
+  // "HumanArmature" / "Armature" uploads (Man, Animated Woman,
+  // Woman in Dress, Woman Casual, Woman in Tank Top, Woman) have
+  // scrambled skinning — even their bind pose spans ~4.8 m with
+  // body parts smeared along Y (verified by per-mesh posed-bounds
+  // measurement 2026-12-01; IBM rebuild does not fix them). Those
+  // six files are kept ONLY in downloads-polypizza/ as raw material
+  // for a future Blender re-export, never in public/models/.
+  "wanita-b": { file: "wanita-b.glb", targetHeight: 1.68, label: "Wanita kaos putih + celana oranye (Quaternius 'Animated Woman B')", source: "quaternius-polypizza" },
+  "wanita-gaun-hijau": { file: "wanita-gaun-hijau.glb", targetHeight: 1.66, label: "Wanita gaun hijau, rambut merah (Quaternius 'Animated Woman C')", source: "quaternius-polypizza" },
 } as const satisfies Record<string, PersonModelDef>;
 
 export type PersonName = keyof typeof PEOPLE_MODELS;
@@ -89,6 +113,42 @@ export const loadPerson = async (
   const src = await loadFile(def.file);
   const inner = cloneSkinned(src.scene) as THREE.Group;
 
+  const mixer = new THREE.AnimationMixer(inner);
+  const clips = src.animations.map((a) => a.name);
+  let action: THREE.AnimationAction | null = null;
+  let clipStart = 0;
+  const startClip = (clipName: string, atTime = 0) => {
+    const clip = src.animations.find((a) => a.name === clipName) ?? src.animations[0];
+    if (!clip) return;
+    mixer.stopAllAction();
+    action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopRepeat, Infinity);
+    action.enabled = true;
+    action.play();
+    clipStart = atTime;
+  };
+
+  // POSE BEFORE MEASURING — load-bearing order for SKINNED models:
+  // measuring a freshly cloned skinned rig before its skeleton has
+  // been evaluated returns a garbage bounds (~100x too large on the
+  // Quaternius exports, verified 2026-12-01), which normalises the
+  // person to a few centimetres tall. So: start the initial clip
+  // (requested clip, else an idle clip — exact "idle" for Kenney,
+  // first name containing "idle" for the prefixed Quaternius
+  // names), evaluate it once, and only then measure.
+  const initialClip = opts.clip
+    ?? clips.find((c) => c === "idle")
+    ?? clips.find((c) => c.toLowerCase().includes("idle"))
+    ?? clips[0];
+  if (initialClip) {
+    startClip(initialClip, 0);
+    if (action) {
+      action.time = 0;
+      mixer.update(0);
+    }
+  }
+  inner.updateMatrixWorld(true);
+
   // measure, then normalise: uniform scale to target height, feet at y=0
   const bbox = new THREE.Box3().setFromObject(inner);
   const rawH = Math.max(0.01, bbox.max.y - bbox.min.y);
@@ -113,25 +173,11 @@ export const loadPerson = async (
     }
   });
 
-  const mixer = new THREE.AnimationMixer(inner);
-  const clips = src.animations.map((a) => a.name);
-  let action: THREE.AnimationAction | null = null;
-  let clipStart = 0;
-
   const rig: PersonRig = {
     group,
     clips,
     height: target,
-    setClip: (clipName: string, atTime = 0) => {
-      const clip = src.animations.find((a) => a.name === clipName) ?? src.animations[0];
-      if (!clip) return;
-      mixer.stopAllAction();
-      action = mixer.clipAction(clip);
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      action.enabled = true;
-      action.play();
-      clipStart = atTime;
-    },
+    setClip: startClip,
     update: (t: number) => {
       if (!action) return;
       const dur = action.getClip().duration || 1;
@@ -152,11 +198,21 @@ export const loadPerson = async (
     },
   };
   if (opts.tint !== undefined) rig.setTint(opts.tint);
-  if (opts.clip) rig.setClip(opts.clip, 0);
-  else if (clips.includes("idle")) rig.setClip("idle", 0);
   return rig;
 };
 
 /** Load several people at once (files are cached, instances are not). */
 export const loadPeople = (names: PersonName[]): Promise<PersonRig[]> =>
   Promise.all(names.map((n) => loadPerson(n)));
+
+/** Find a clip on a rig by case-insensitive substring — the rig
+ * families prefix their clip names differently ("Man_Walk",
+ * "Walking", "CharacterArmature|Walk"), so callers ask by role:
+ * pickClip(rig, "walk"), pickClip(rig, "idle"), pickClip(rig, "wave"). */
+export const pickClip = (rig: PersonRig, ...words: string[]): string | undefined => {
+  for (const w of words) {
+    const hit = rig.clips.find((c) => c.toLowerCase().includes(w.toLowerCase()));
+    if (hit) return hit;
+  }
+  return undefined;
+};

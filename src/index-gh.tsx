@@ -22,6 +22,7 @@ import { PressVideo, PRESS_TOTAL } from "./videos/press/Press";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
 import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 import { PeopleModelsVideo, PEOPLE_MODELS_TOTAL } from "./library/PeopleModels";
+import { PeopleModelsBVideo, PEOPLE_MODELS_B_TOTAL } from "./library/PeopleModelsB";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -166,6 +167,14 @@ const Root: React.FC = () => (
       id="PeopleModels720"
       component={PeopleModelsVideo}
       durationInFrames={PEOPLE_MODELS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="PeopleModelsB720"
+      component={PeopleModelsBVideo}
+      durationInFrames={PEOPLE_MODELS_B_TOTAL}
       fps={30}
       width={720}
       height={1280}
