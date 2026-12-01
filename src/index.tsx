@@ -30,6 +30,7 @@ import { DcAcVideo, DCAC_TOTAL } from "./videos/dcac/DcAc";
 import { RobotVideo, ROBOT_TOTAL } from "./videos/robot/Robot";
 import { PressVideo, PRESS_TOTAL } from "./videos/press/Press";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
+import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -365,6 +366,14 @@ const Root: React.FC = () => (
       id="LibrarySets720"
       component={LibrarySetsVideo}
       durationInFrames={LIBRARY_SETS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="HumanCast720"
+      component={HumanCastVideo}
+      durationInFrames={HUMAN_CAST_TOTAL}
       fps={30}
       width={720}
       height={1280}

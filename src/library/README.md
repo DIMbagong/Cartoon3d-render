@@ -444,6 +444,52 @@ const lib = setLibraryRoom(); root.add(lib.group);
 const dyn = makeDynamo({}); dyn.group.position.copy(lib.anchors.TABLE_TOP); root.add(dyn.group);
 ```
 
+## human.ts — NORMAL human characters (2026-12-01)
+
+The third character system, built on deaji's order "karakter yang
+normal dan tidak aneh": stylised but normal-proportioned people
+(~1.72 m at scale 1, head ≈ 1/7.2 of height — NOT chibi like
+`char3d.ts`, NOT faceless like `figures.ts`). Two matching dark-brown
+eyes (sclera + iris + pupil + glint), brows, nose, and an expression
+mouth; hair `short` (neat cap + fringe, no stray strands), `long`
+(cap + back/side panels to the shoulders) or `bald`; accessories
+`peci` / `cap` / `glasses`. Face features are placed with an ellipsoid
+`faceZ()` so they sit exactly on the head surface.
+
+### `buildHuman(opts?: HumanOpts): HumanChar`
+Origin at the floor, facing **+z**. Options: `skinCol`, `shirtCol`,
+`pantsCol`, `hairCol`, `shoeCol`, `hair`, `expr`
+(`smile|grin|laugh|wow|flat|stern`), `accessory`, `scale`.
+Returns pivots: `headGroup`, `left/rightArmPivot` (shoulder),
+`left/rightForePivot` (elbow), `left/rightLegPivot` (hip),
+`left/rightKneePivot`.
+
+### `poseHuman(ch, t, mode?)`
+Modes: `"idle"` (arms down, breathing) · `"talk"` (both forearms
+gesturing) · `"wave"` (right arm up) · `"point"` (right arm forward)
+· `"walk"` (arms/legs swing opposite, knees bend, slight bob) ·
+`"cheer"` (both arms up + hop). Writes `group.position.y` — stage
+inside a wrapper group for placement, like char3d.
+
+### `HUMAN_PRESETS`
+`pria` (light-blue shirt) · `wanita` (cream blouse, long hair) ·
+`bapak` (grey shirt, grey short hair, flat) · `ibu` (green blouse,
+long hair, grin) · `anak` (yellow tee, scale 0.72, grin) ·
+`petugas` (service blue + cap, stern) · `dokter` (white coat +
+glasses). All presets: matching brown/dark eyes, natural varied skin
+tones — no heterochromia, no gimmicks. The heterochromia mascot stays
+in `char3d.ts` for branding only.
+
+Proof composition: `HumanCast720` (`HumanCast.tsx`, 270 frames,
+silent, registered in both index files) — cast lineup, a medium
+talk/listen/wave shot with readable faces, and a walk-across shot on
+`setStreetCorner`.
+
+```ts
+const ayah = buildHuman(HUMAN_PRESETS.bapak);
+wrap.add(ayah.group); poseHuman(ayah, t, "talk");
+```
+
 ## LibrarySets.tsx — proof composition for machines/figures/sets
 
 `LibrarySets720` (720×1280, 270 frames @30fps, silent, registered in
