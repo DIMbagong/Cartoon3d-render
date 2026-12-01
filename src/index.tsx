@@ -26,6 +26,7 @@ import { Char3DExpr, EXPR_FRAMES } from "./library/Char3DExpr";
 import { BrainIso, BRAIN_TOTAL } from "./videos/brain/Brain";
 import { Fredi, FREDI_FRAMES } from "./videos/fredi/Fredi";
 import { TechVideo, TECH_TOTAL } from "./videos/tech/Tech";
+import { DcAcVideo, DCAC_TOTAL } from "./videos/dcac/DcAc";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -329,6 +330,14 @@ const Root: React.FC = () => (
       id="Tech720"
       component={TechVideo}
       durationInFrames={TECH_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="DcAc720"
+      component={DcAcVideo}
+      durationInFrames={DCAC_TOTAL}
       fps={30}
       width={720}
       height={1280}

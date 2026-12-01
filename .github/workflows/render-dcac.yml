@@ -1,0 +1,62 @@
+name: render-dcac
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/videos/dcac/**"
+      - "src/index.tsx"
+      - "src/index-gh.tsx"
+      - "scripts/render.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-dcac.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 346 }
+          - { seg: 1, from: 347, to: 693 }
+          - { seg: 2, from: 694, to: 1040 }
+          - { seg: 3, from: 1041, to: 1387 }
+          - { seg: 4, from: 1388, to: 1734 }
+          - { seg: 5, from: 1735, to: 2081 }
+          - { seg: 6, from: 2082, to: 2428 }
+          - { seg: 7, from: 2429, to: 2775 }
+          - { seg: 8, from: 2776, to: 3122 }
+          - { seg: 9, from: 3123, to: 3460 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: DcAc720
+          ENTRY: src/index-gh.tsx
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segdc-${{ matrix.seg }}.mp4 1
+      - name: Push segment to its own branch
+        run: |
+          cp out/segdc-${{ matrix.seg }}.mp4 /tmp/segdc-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segdc-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segdc-${{ matrix.seg }}.mp4 ./segdc-${{ matrix.seg }}.mp4
+          git add segdc-${{ matrix.seg }}.mp4
+          git commit -m "segdc-${{ matrix.seg }}"
+          git push -f origin segdc-${{ matrix.seg }}
