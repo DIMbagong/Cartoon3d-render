@@ -17,6 +17,7 @@ import { BrainIso, BRAIN_TOTAL } from "./videos/brain/Brain";
 import { Fredi, FREDI_FRAMES } from "./videos/fredi/Fredi";
 import { TechVideo, TECH_TOTAL } from "./videos/tech/Tech";
 import { DcAcVideo, DCAC_TOTAL } from "./videos/dcac/DcAc";
+import { RobotVideo, ROBOT_TOTAL } from "./videos/robot/Robot";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -121,6 +122,14 @@ const Root: React.FC = () => (
       id="DcAc720"
       component={DcAcVideo}
       durationInFrames={DCAC_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Robot720"
+      component={RobotVideo}
+      durationInFrames={ROBOT_TOTAL}
       fps={30}
       width={720}
       height={1280}
