@@ -19,6 +19,7 @@ import { TechVideo, TECH_TOTAL } from "./videos/tech/Tech";
 import { DcAcVideo, DCAC_TOTAL } from "./videos/dcac/DcAc";
 import { RobotVideo, ROBOT_TOTAL } from "./videos/robot/Robot";
 import { PressVideo, PRESS_TOTAL } from "./videos/press/Press";
+import { ImmortalVideo, IMMORTAL_TOTAL } from "./videos/immortal/Immortal";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
 import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 import { PeopleModelsVideo, PEOPLE_MODELS_TOTAL } from "./library/PeopleModels";
@@ -143,6 +144,14 @@ const Root: React.FC = () => (
       id="Press720"
       component={PressVideo}
       durationInFrames={PRESS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Immortal720"
+      component={ImmortalVideo}
+      durationInFrames={IMMORTAL_TOTAL}
       fps={30}
       width={720}
       height={1280}
