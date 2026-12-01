@@ -15,3 +15,6 @@ export * from "./interiors";
 export * from "./worlds";
 export * from "./characters";
 export * from "./planes";
+export * from "./machines";
+export * from "./figures";
+export * from "./sets";

@@ -351,6 +351,110 @@ const room = ruangTamuSet({}); root.add(room);
 stand(out, cam, MASCOT_WHO, RUANGTAMU_ANCHORS.SOFA_AT[0], RUANGTAMU_ANCHORS.SOFA_SEAT_Y, RUANGTAMU_ANCHORS.SOFA_AT[2], { expr: "smile" });
 ```
 
+## machines.ts — promoted machine builders (2026-12-01)
+
+The good objects from the tech / dcac / robot / press worlds, promoted
+and parameterized. Each builder is self-contained (own materials, Mesh
+Standard, shadows on) and returns its animation rig where the original
+had moving parts. Ground at y=0 unless noted.
+
+| Function | Signature | Rig / notes |
+|---|---|---|
+| `makeThermostat` | `() => ThermostatRig` | The rice cooker's bimetal thermostat, standalone: lever pivot + spring coil + status lamp. `setSnap(p)` 0→1 = held → snapped (lamp flips red → amber). ~0.85 m tall. |
+| `makeRiceCooker` | `({bodyCol?, seed?}) => RiceCookerRig` | Cutaway cooker: swelled rice + bubbles + steam, glowing coil, thermostat on a plinth beside it (local z +2.75). Drive with `update(t, state?)` — `CookerState` = `{water, boil, swell, heat, snapped, lidOpen, steam, coilGlow}`, all optional 0..1 (defaults = mid-cooking). The story-timing coupling of the original is gone; the caller decides the state. |
+| `makeDynamo` | `({glowCol?}) => {group, glowMat, rotor}` | DC machine (~1.5 m): copper coil barrel, commutator end (local +x), base glow slot. Spin `rotor.rotation.x`; pulse `glowMat.emissiveIntensity`. |
+| `makeAlternator` | `({glowCol?}) => {group, glowMat, rotor}` | AC machine, same grammar (cyan by default). Constants `DC_HEX 0xffb340` / `AC_HEX 0x59d7ff`. |
+| `makeKnifeSwitch` | `() => {group, lever, capMatAC, capMatDC, setThrow(p)}` | The DC↔AC knife switch on its board; `setThrow(p)` swings the lever (0 = DC side, 1 = AC side) and cross-fades the cap glows. |
+| `makeTransformer` | `() => {group}` | Pole transformer: core box + two copper coils + 3 bushings, on a plinth. |
+| `makePylon` | `({height?}) => {group, topY, armHalf}` | Lattice transmission tower (default 10 m); insulators on the crossarm ends at `±armHalf`, wire height `topY`. |
+| `makeRobotArm` | `({mainCol?, jointCol?}) => RobotArmRig` | Industrial arm: `slew / shoulder / elbow / wrist` pivots; pose with `poseRobotArm(rig, slew, shoulder, elbow, wrist)`. ~2.6 m reach. |
+| `makeTableRobot` | `({bodyCol?, accentCol?, eyeCol?, bulk?, darkCol?}) => TableRobotRig` | The tabletop humanoid (~1.8 m): head / armL / armR / foreL / foreR pivots, `eyeMatL/R` + `chestMat` to light. |
+| `makePrintingPress` | `({woodCol?, darkWoodCol?}) => {group, screw}` | Wooden screw press (~3.4 m); animate with `workPrintingPress(rig, t, speed?, amp?)` (screw turns, platen pumps). |
+| `makeBook` | `({w?, h?, d?, coverCol?}) => Group` | A bound book: cover + page block + spine band. Used by the press world, figures' read pose and the library set. |
+| `makeBalanceScale` | `() => {group, beam, pans, balance(t)}` | Brass balance: two chain-hung pans (parent loads to `pans[i]` at local y ≈ −0.45); `balance(t)` applies the gentle beam sway. |
+
+```ts
+const cooker = makeRiceCooker({});
+cooker.group.position.set(0, 0, 0); root.add(cooker.group);
+// per frame: cooker.update(t, { boil: 0.8, steam: 0.6, snapped: snapP });
+const press = makePrintingPress({}); root.add(press.group);
+workPrintingPress(press, t);
+```
+
+## figures.ts — low-poly human figures (2026-12-01)
+
+Set-dressing PEOPLE for Gaya B explainer scenes — built properly
+(tapered torso, two-segment arms/legs with elbow/knee pivots, shoes,
+head + hair cap), NOT the press video's capsules. The hero character
+system remains `char3d.ts`; these are the listeners, readers and
+passers-by around the machines.
+
+### `makeFigure(opts?: FigureOpts): FigureRig`
+Origin at the floor under the figure, facing **+z**, built at 1.75 m
+and scaled by `height`. Options: `height` (1.75), `shirt` / `pants` /
+`skin` / `hair` (colour strings), `pose`, `seed` (tiny stance jitter).
+
+Poses: `"stand"` · `"listen"` (arms loosely folded, head tilted) ·
+`"walk"` (mid-stride, arms swung opposite) · `"sit"` (hips dropped to
+a 0.46 m seat — put a chair/bench under it) · `"point"` (right arm out)
+· `"read"` (holds a `makeBook`, head down).
+
+Returns the pivots (`head, armL/R, foreL/R, legL/R, shinL/R`) for custom
+animation on top of the static pose.
+
+### `makeCrowd(n, seed?, palette?): THREE.Group`
+`n` figures in rows facing +z, colours/heights/poses varied by seed
+(mostly stand/listen, one pointer when n ≥ 5). `palette` can override
+the shirt/pants/skin/hair colour lists.
+
+```ts
+const guru = makeFigure({ pose: "point", shirt: "#2e6e4e" });
+const murid = makeCrowd(6, 3); murid.position.set(0, 0, 2.4); murid.rotation.y = Math.PI;
+```
+
+## sets.ts — environment sets (2026-12-01)
+
+Real PLACES for scenes instead of a void stage. Every set returns
+`SetBuild = { group, anchors }` with named `THREE.Vector3` staging
+points. Space convention matches interiors.ts: floor centred on the
+origin, back wall at z = −depth/2, opening toward +z.
+
+### `makeRoom(opts?: RoomOpts): RoomBuild`
+The parameterised interior shell: floor (`floorKind: "wood"` planks or
+`"tile"` grid, `floorCol`), back wall with an optional `window`
+opening + bright light panel + frame/mullions, side walls per
+`walls: "back" | "back-left" | "back-right" | "all"`, skirting, and an
+optional `door` opening (panel ajar into the room) on `doorWall`.
+Sized by `w` / `d` / `h`. Anchors: `CENTRE`, `WINDOW_AT`, `DOOR_AT`,
+`BACK_AT`.
+
+### Furnished presets
+
+| Function | Room | Anchors |
+|---|---|---|
+| `setWorkshop()` | `makeRoom` 10×7.5 + workbench (vice, planks, jars, toolbox), tool shelf with hanging tools, stool, crates | `CENTRE`, `BENCH_AT`, `BENCH_TOP` (y 0.94), `SHELF_AT`, `WINDOW_AT`, `DOOR_AT` |
+| `setLibraryRoom()` | `makeRoom` 10×7.5 + 4 bookshelf units full of seeded books + reading table with chairs, a book and a lit oil lamp | `CENTRE`, `TABLE_AT`, `TABLE_TOP` (y = `LIBRARY_TABLE_TOP_Y` 0.78 — put machines here), `SHELF_AT`, `WINDOW_AT`, `DOOR_AT` |
+| `setClassroom()` | wraps interiors.ts `kelasSet` | `CENTRE`, `BOARD_AT`, `TEACHER_AT`, `DESK_1`…`DESK_6` |
+| `setKitchenRoom()` | wraps interiors.ts `dapurSet` | `CENTRE`, `COUNTER_AT`, `STOVE_AT`, `SINK_AT`, `FRIDGE_AT` |
+| `setLivingRoom()` | wraps interiors.ts `ruangTamuSet` | `CENTRE`, `SOFA_AT`, `TV_AT`, `TABLE_AT` |
+| `setStreetCorner()` | exterior: grass base, asphalt road with centre dashes (z ≈ +4.6), concrete sidewalk, two `makeHouse` fronts, lit `streetLamp`, pines, bench | `CENTRE`, `SIDEWALK_AT`, `ROAD_AT`, `LAMP_AT`, `HOUSE_A_AT`, `HOUSE_B_AT` |
+
+```ts
+const lib = setLibraryRoom(); root.add(lib.group);
+const dyn = makeDynamo({}); dyn.group.position.copy(lib.anchors.TABLE_TOP); root.add(dyn.group);
+```
+
+## LibrarySets.tsx — proof composition for machines/figures/sets
+
+`LibrarySets720` (720×1280, 270 frames @30fps, silent, registered in
+BOTH `src/index.tsx` and `src/index-gh.tsx`): three 90-frame shots
+built **only** from the 2026-12-01 modules — (a) `setWorkshop` +
+`makePrintingPress` working + `makeBalanceScale` on the bench + a
+reading and a pointing figure; (b) `setLibraryRoom` + `makeDynamo`
+spinning on the reading table + a `makeCrowd(3)` listening; (c)
+`setStreetCorner` + walk/stand/listen figures + the char3d mascot
+waving. Shell follows the Robot.tsx pattern (PMREM, ACES, PCFSoft).
+
 ## Showcase.tsx — proof composition
 
 `LibraryShowcase720` (720×1280, 90 frames @30fps, silent, registered in
