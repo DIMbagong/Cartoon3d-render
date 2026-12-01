@@ -19,3 +19,4 @@ export * from "./machines";
 export * from "./figures";
 export * from "./sets";
 export * from "./human";
+export * from "./models";

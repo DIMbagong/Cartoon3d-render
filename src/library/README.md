@@ -501,6 +501,72 @@ spinning on the reading table + a `makeCrowd(3)` listening; (c)
 `setStreetCorner` + walk/stand/listen figures + the char3d mascot
 waving. Shell follows the Robot.tsx pattern (PMREM, ACES, PCFSoft).
 
+## models.ts — REAL .glb people (Kenney Mini Characters, CC0) (2026-12-01)
+
+Model-file people, loaded with GLTFLoader (bridge/world.ts pattern:
+shared promise cache + `staticFile`). Deaji's pick order was
+Quaternius first ("gunakan salah satu lalu modifikasi dan
+sesuaikan"): the **Ultimate Animated Character Pack** could not be
+downloaded — its Google Drive folder returns "Quota exceeded" from
+this VM on every endpoint, after repeated attempts — and **Universal
+Base Characters** (downloaded fine via itch.io, 122 MB) contains only
+unclothed superhero base meshes (skin + painted underwear, no
+animations), not everyday people. The working source is therefore
+**Kenney — Mini Characters** (kenney.nl, **CC0**, direct ZIP), whose
+GLBs carry 31 embedded clips each. Note the GLBs are NOT fully
+self-contained: all of them reference one shared external atlas,
+`Textures/colormap.png`, relative to the .glb file — it lives at
+`public/models/Textures/colormap.png` and must travel with them.
+
+Files in `public/models/` (⚠️ `public/` is NOT pushed by the render
+pipeline except the Baloo font — the push script's allowlist must be
+extended with these six files — 5 GLBs + the shared atlas — before
+any GitHub render can load them):
+
+| Library name | File | Source model | Height target |
+|---|---|---|---|
+| `pria-a` | `pria-a.glb` | character-male-a (green shirt, glasses) | 1.70 m |
+| `wanita-a` | `wanita-a.glb` | character-female-a (purple top) | 1.62 m |
+| `pria-c` | `pria-c.glb` | character-male-c (**police officer**) | 1.72 m |
+| `wanita-c` | `wanita-c.glb` | character-female-c (purple cap) | 1.64 m |
+| `pekerja` | `pekerja.glb` | character-worker (overalls + hard hat) | 1.70 m |
+
+Raw heights in the files are 0.66–0.82 units; `loadPerson` measures
+the bounding box and scales to the target height, drops the origin
+to the feet (y = 0), and the model faces +Z — so instances drop
+straight into sets.ts staging coordinates.
+
+### `loadPerson(name, opts?): Promise<PersonRig>`
+
+`opts`: `{ height?, clip?, tint? }`. Returns a fresh, independently
+animatable instance (the file itself is cached; materials are cloned
+per instance):
+
+- `group` — place this; origin at feet, faces +Z
+- `clips: string[]` — all 31: `static, idle, walk, sprint, jump,
+  fall, crouch, sit, drive, die, pick-up, emote-yes, emote-no,
+  holding-right/left/both (+ -shoot variants), attack-melee-right/
+  left, attack-kick-right/left, interact-right/left, wheelchair-*`
+- `setClip(name, atTime = 0)` — start a looping clip at a timeline
+  time (seconds)
+- `update(t)` — pose deterministically at timeline time `t` (sets the
+  action's local time, evaluates the mixer at delta 0 — a pure
+  function of the frame, Remotion-safe; never wall-clock)
+- `setTint(hex | null)` — whole-body colour multiply. The models use
+  ONE colormap atlas texture, so per-part recolouring (shirt vs
+  pants) is **not** possible; tint affects the whole body.
+- `loadPeople(names)` — batch convenience wrapper.
+
+The `walk`/`sprint` clips are in-place (root only bobs) — slide
+`group.position` yourself for travel, like the proof does.
+Compositions must gate on the load with `delayRender` /
+`continueRender` (Bridge.tsx `useKit` pattern).
+
+Proof composition: `PeopleModels720` (`PeopleModels.tsx`, 270
+frames, silent, registered in both index files) — street-corner
+walk-past + standing worker, a living-room idle conversation, and a
+five-character lineup, all in sets.ts environments.
+
 ## Showcase.tsx — proof composition
 
 `LibraryShowcase720` (720×1280, 90 frames @30fps, silent, registered in
