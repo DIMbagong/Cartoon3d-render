@@ -32,10 +32,12 @@ import { PressVideo, PRESS_TOTAL } from "./videos/press/Press";
 import { ImmortalVideo, IMMORTAL_TOTAL } from "./videos/immortal/Immortal";
 import { GlassVideo, GLASS_TOTAL } from "./videos/glass/Glass";
 import { EiffelVideo, EIFFEL_TOTAL } from "./videos/eiffel/Eiffel";
+import { ZeroVideo, ZERO_TOTAL } from "./videos/zero/Zero";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
 import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 import { PeopleModelsVideo, PEOPLE_MODELS_TOTAL } from "./library/PeopleModels";
 import { PeopleModelsBVideo, PEOPLE_MODELS_B_TOTAL } from "./library/PeopleModelsB";
+import { PeopleRepairVideo, PEOPLE_REPAIR_TOTAL } from "./library/PeopleRepair";
 
 const BridgeWithAudio: React.FC = () => (
   <AbsoluteFill>
@@ -392,6 +394,14 @@ const Root: React.FC = () => (
       height={1280}
     />
     <Composition
+      id="Zero720"
+      component={ZeroVideo}
+      durationInFrames={ZERO_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
       id="LibrarySets720"
       component={LibrarySetsVideo}
       durationInFrames={LIBRARY_SETS_TOTAL}
@@ -411,6 +421,14 @@ const Root: React.FC = () => (
       id="PeopleModels720"
       component={PeopleModelsVideo}
       durationInFrames={PEOPLE_MODELS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="PeopleRepair720"
+      component={PeopleRepairVideo}
+      durationInFrames={PEOPLE_REPAIR_TOTAL}
       fps={30}
       width={720}
       height={1280}

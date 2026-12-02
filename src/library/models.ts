@@ -67,8 +67,34 @@ export const PEOPLE_MODELS = {
   // measurement 2026-12-01; IBM rebuild does not fix them). Those
   // six files are kept ONLY in downloads-polypizza/ as raw material
   // for a future Blender re-export, never in public/models/.
+  //
+  // UPDATE 2026-12-02 (Method v4 Blender workshop): the first of
+  // the six HAS been repaired — downloads-polypizza/906a0cbe…
+  // (black top, red jacket sleeves, magenta hair). Diagnosis: the
+  // geometry, weights and animations were always intact (Blender
+  // renders + animates the raw file perfectly); the export's
+  // bind data is inconsistent in a way strict glTF consumers
+  // (three.js) smear on, and the character is authored at 4.62 m.
+  // Repair = Blender 4.2.16 headless import → root rescale to
+  // 1.70 m → clean GLB re-export (all 11 clips kept, clip names
+  // back to "HumanArmature|Female_*") PLUS one surgical fix: the
+  // Blender exporter corrupted exactly one animation channel —
+  // Idle's UpperArm.R (its 2-key constant channel came back with
+  // the arm pointing sideways in strict glTF math, verified by a
+  // numpy glTF evaluator calibrated on wanita-b) — so that
+  // channel's TRS keys were transplanted back from the original
+  // file's world-space motion (~/workspace/tools/blender/work/
+  // transplant.py). After the transplant, ALL 11 clips' arm/leg
+  // bone directions match the original file's evaluated values.
+  // Verified by Blender re-import (1.70 m, walk/sitting sane),
+  // the numpy evaluator, and the PeopleRepair720 stillgate
+  // proof. The other five broken files can follow the same route
+  // (~/workspace/tools/blender/work/repair_export.py + evaluator
+  // check per clip; transplant only if a channel comes back
+  // corrupted).
   "wanita-b": { file: "wanita-b.glb", targetHeight: 1.68, label: "Wanita kaos putih + celana oranye (Quaternius 'Animated Woman B')", source: "quaternius-polypizza" },
   "wanita-gaun-hijau": { file: "wanita-gaun-hijau.glb", targetHeight: 1.66, label: "Wanita gaun hijau, rambut merah (Quaternius 'Animated Woman C')", source: "quaternius-polypizza" },
+  "wanita-merah": { file: "wanita-merah.glb", targetHeight: 1.68, label: "Wanita lengan merah, rambut magenta (Quaternius 'Animated Woman' — DIPERBAIKI via Blender)", source: "quaternius-polypizza-blender-repaired" },
 } as const satisfies Record<string, PersonModelDef>;
 
 export type PersonName = keyof typeof PEOPLE_MODELS;
