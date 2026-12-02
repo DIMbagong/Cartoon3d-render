@@ -1,0 +1,57 @@
+name: render-glass
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 366 }
+          - { seg: 1, from: 367, to: 733 }
+          - { seg: 2, from: 734, to: 1100 }
+          - { seg: 3, from: 1101, to: 1467 }
+          - { seg: 4, from: 1468, to: 1834 }
+          - { seg: 5, from: 1835, to: 2201 }
+          - { seg: 6, from: 2202, to: 2568 }
+          - { seg: 7, from: 2569, to: 2935 }
+          - { seg: 8, from: 2936, to: 3302 }
+          - { seg: 9, from: 3303, to: 3668 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: Glass720
+          ENTRY: src/index-gh.tsx
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/seggl-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/seggl-${{ matrix.seg }}.mp4 /tmp/seggl-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan seggl-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/seggl-${{ matrix.seg }}.mp4 ./seggl-${{ matrix.seg }}.mp4
+          git add seggl-${{ matrix.seg }}.mp4
+          git commit -m "seggl-${{ matrix.seg }}"
+          git push -f origin seggl-${{ matrix.seg }}
