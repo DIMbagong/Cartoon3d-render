@@ -140,6 +140,16 @@ const RED = "#ff8a7a";
 const GREEN = "#8affc9";
 const PINK = "#ffb3c8";
 
+// Two-chip STACK geometry (defect fix 2026-12-02): a 34px chip
+// starting at top 104 measures ~70px tall (f1114 probe: fill rows
+// 106–171 + borders), so a second chip at the old top 172 TOUCHED
+// its bottom border — the same clipped-border defect Glass and
+// Eiffel shipped. Second chips in a stack now sit at STACK2_TOP:
+// 104 + 70 + 26 = a 26px clear gap, which stays ≥19px even at the
+// easeOutBack pop's peak overshoot (~7px of growth across both
+// chips). Never place a stacked chip by eye again — use this.
+const STACK2_TOP = 200;
+
 const chipOp = (f: number, delay = 0) => {
   const s = shotAt(f);
   return Math.min(clamp01((f - s.from - delay) / 10), clamp01((s.to - f) / 10));
@@ -207,7 +217,7 @@ const Overlays: React.FC<{ f: number }> = ({ f }) => {
       <Chip f={f} shotId={3} top={104} accent={GOLD}>Bindu — titik penjaga tempat kosong</Chip>
       {/* S4 628: the turning point lands, then its name */}
       <Chip f={f} shotId={4} top={104} accent={GOLD}>628 — nol menjadi angka</Chip>
-      <Chip f={f} shotId={4} top={172} delay={150} accent={PINK} fontSize={31}>Shunya: kehampaan</Chip>
+      <Chip f={f} shotId={4} top={STACK2_TOP} delay={150} accent={PINK} fontSize={31}>Shunya: kehampaan</Chip>
       {/* S5 debts & fortunes */}
       <Chip f={f} shotId={5} top={104} accent={TEAL}>Utang &amp; harta, satu aturan</Chip>
       {/* S6 Baghdad: the place first, then the word he gave us —
@@ -216,7 +226,7 @@ const Overlays: React.FC<{ f: number }> = ({ f }) => {
       <Chip f={f} shotId={6} top={104} delay={140} accent={GREEN} fontSize={37}>Dari namanya: ALGORITMA</Chip>
       {/* S7 the market */}
       <Chip f={f} shotId={7} top={104} accent={GOLD}>1202 — Liber Abaci</Chip>
-      <Chip f={f} shotId={7} top={172} delay={160} accent={GREEN} fontSize={30}>Pedagang membuang angka Romawi</Chip>
+      <Chip f={f} shotId={7} top={STACK2_TOP} delay={160} accent={GREEN} fontSize={30}>Pedagang membuang angka Romawi</Chip>
       {/* S8 the hypothetical */}
       <Chip f={f} shotId={8} top={104} accent={RED}>Andaikan: nol tak pernah jadi angka</Chip>
       {/* S9 no origin */}
@@ -225,7 +235,7 @@ const Overlays: React.FC<{ f: number }> = ({ f }) => {
       <Chip f={f} shotId={10} top={104} accent={CYAN}>Tanpa 0, tak ada biner</Chip>
       {/* S11 today */}
       <Chip f={f} shotId={11} top={104} delay={12} accent={GOLD}>0 di semua harga, semua koordinat</Chip>
-      <Chip f={f} shotId={11} top={172} delay={185} accent={TEAL} fontSize={30}>Kehampaan paling berkuasa</Chip>
+      <Chip f={f} shotId={11} top={STACK2_TOP} delay={185} accent={TEAL} fontSize={30}>Kehampaan paling berkuasa</Chip>
       {/* S12 the choice + the end line */}
       {shot.id === 12 && choiceOp > 0 && (
         <div style={{
