@@ -21,6 +21,7 @@ import { RobotVideo, ROBOT_TOTAL } from "./videos/robot/Robot";
 import { PressVideo, PRESS_TOTAL } from "./videos/press/Press";
 import { ImmortalVideo, IMMORTAL_TOTAL } from "./videos/immortal/Immortal";
 import { GlassVideo, GLASS_TOTAL } from "./videos/glass/Glass";
+import { EiffelVideo, EIFFEL_TOTAL } from "./videos/eiffel/Eiffel";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
 import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 import { PeopleModelsVideo, PEOPLE_MODELS_TOTAL } from "./library/PeopleModels";
@@ -161,6 +162,14 @@ const Root: React.FC = () => (
       id="Glass720"
       component={GlassVideo}
       durationInFrames={GLASS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Eiffel720"
+      component={EiffelVideo}
+      durationInFrames={EIFFEL_TOTAL}
       fps={30}
       width={720}
       height={1280}
