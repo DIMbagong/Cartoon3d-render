@@ -23,6 +23,7 @@ import { ImmortalVideo, IMMORTAL_TOTAL } from "./videos/immortal/Immortal";
 import { GlassVideo, GLASS_TOTAL } from "./videos/glass/Glass";
 import { EiffelVideo, EIFFEL_TOTAL } from "./videos/eiffel/Eiffel";
 import { ZeroVideo, ZERO_TOTAL } from "./videos/zero/Zero";
+import { Zero25DVideo, ZERO25D_TOTAL } from "./videos/zero/Zero25D";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
 import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 import { PeopleModelsVideo, PEOPLE_MODELS_TOTAL } from "./library/PeopleModels";
@@ -179,6 +180,14 @@ const Root: React.FC = () => (
       id="Zero720"
       component={ZeroVideo}
       durationInFrames={ZERO_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Zero25D720"
+      component={Zero25DVideo}
+      durationInFrames={ZERO25D_TOTAL}
       fps={30}
       width={720}
       height={1280}
