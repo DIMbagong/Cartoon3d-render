@@ -2,17 +2,10 @@ name: render-wheel
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/videos/wheel/**"
-      - "src/videos/bridge/**"
-      - "src/library/**"
-      - "src/index.tsx"
-      - "src/index-gh.tsx"
-      - "scripts/render.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/render-wheel.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

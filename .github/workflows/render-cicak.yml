@@ -2,16 +2,10 @@ name: render-cicak
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/konon/**"
-      - "src/index.tsx"
-      - "src/index-gh.tsx"
-      - "scripts/render.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - "public/fonts/**"
-      - ".github/workflows/render-cicak.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

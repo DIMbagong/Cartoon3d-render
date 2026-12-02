@@ -2,15 +2,10 @@ name: render-robot
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/videos/robot/**"
-      - "src/index.tsx"
-      - "src/index-gh.tsx"
-      - "scripts/render.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/render-robot.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

@@ -2,15 +2,10 @@ name: render-dcac
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/videos/dcac/**"
-      - "src/index.tsx"
-      - "src/index-gh.tsx"
-      - "scripts/render.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/render-dcac.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

@@ -2,15 +2,10 @@ name: render-mindread
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/videos/mindread/**"
-      - "src/videos/bridge/**"
-      - "src/index.tsx"
-      - "scripts/render.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/render-mindread.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

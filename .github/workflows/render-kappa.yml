@@ -2,15 +2,10 @@ name: render-kappa
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/videos/kappa/**"
-      - "src/videos/bridge/toon.ts"
-      - "src/index.tsx"
-      - "scripts/render.mjs"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/render-kappa.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
