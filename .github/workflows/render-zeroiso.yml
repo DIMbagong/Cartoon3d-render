@@ -1,0 +1,48 @@
+name: render-zeroiso
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: ZeroIso720
+          ENTRY: src/index-gh.tsx
+          # three.js scene: keep the DEFAULT warm-up behaviour
+          # (render.mjs drops the first 2 frames). The composition
+          # is authored at 340 frames with 0-1 a held duplicate of
+          # the opening state, so the segment lands as exactly the
+          # 338 content frames. Do NOT set WARMUP=0 here.
+        run: node scripts/render.mjs 0 339 1.5 out/segiso-0.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segiso-0.mp4 /tmp/segiso-0.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segiso-0
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segiso-0.mp4 ./segiso-0.mp4
+          git add segiso-0.mp4
+          git commit -m "segiso-0"
+          git push -f origin segiso-0
