@@ -1,0 +1,82 @@
+name: render-takrawfull
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 29 }
+          - { seg: 1, from: 30, to: 59 }
+          - { seg: 2, from: 60, to: 89 }
+          - { seg: 3, from: 90, to: 119 }
+          - { seg: 4, from: 120, to: 149 }
+          - { seg: 5, from: 150, to: 179 }
+          - { seg: 6, from: 180, to: 209 }
+          - { seg: 7, from: 210, to: 239 }
+          - { seg: 8, from: 240, to: 269 }
+          - { seg: 9, from: 270, to: 299 }
+          - { seg: 10, from: 300, to: 329 }
+          - { seg: 11, from: 330, to: 359 }
+          - { seg: 12, from: 360, to: 389 }
+          - { seg: 13, from: 390, to: 419 }
+          - { seg: 14, from: 420, to: 449 }
+          - { seg: 15, from: 450, to: 479 }
+          - { seg: 16, from: 480, to: 509 }
+          - { seg: 17, from: 510, to: 539 }
+          - { seg: 18, from: 540, to: 569 }
+          - { seg: 19, from: 570, to: 599 }
+          - { seg: 20, from: 600, to: 629 }
+          - { seg: 21, from: 630, to: 659 }
+          - { seg: 22, from: 660, to: 689 }
+          - { seg: 23, from: 690, to: 719 }
+          - { seg: 24, from: 720, to: 749 }
+          - { seg: 25, from: 750, to: 779 }
+          - { seg: 26, from: 780, to: 809 }
+          - { seg: 27, from: 810, to: 839 }
+          - { seg: 28, from: 840, to: 869 }
+          - { seg: 29, from: 870, to: 899 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: TakrawFull
+          ENTRY: src/index-gh.tsx
+          # Pure 2D composition: no warm-up defect, keep all 900
+          # frames. No <Audio> in the comp; SILENT keeps the
+          # renderer props path identical.
+          WARMUP: "0"
+          SILENT: "1"
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segf-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segf-${{ matrix.seg }}.mp4 /tmp/segf-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segf-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segf-${{ matrix.seg }}.mp4 ./segf-${{ matrix.seg }}.mp4
+          git add segf-${{ matrix.seg }}.mp4
+          git commit -m "segf-${{ matrix.seg }}"
+          git push -f origin segf-${{ matrix.seg }}
