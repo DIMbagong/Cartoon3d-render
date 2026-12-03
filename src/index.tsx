@@ -48,6 +48,8 @@ import { TakrawV6Video } from "./videos/takraw6/TakrawV6";
 import { TOTAL as TAKRAW6_TOTAL } from "./videos/takraw6/story";
 import { TakrawV7Video } from "./videos/takraw7/TakrawV7";
 import { TOTAL as TAKRAW7_TOTAL } from "./videos/takraw7/story";
+import { TakrawV8Video } from "./videos/takraw8/TakrawV8";
+import { TOTAL as TAKRAW8_TOTAL } from "./videos/takraw8/story";
 import { Zero25DVideo, ZERO25D_TOTAL } from "./videos/zero/Zero25D";
 import { ZeroIsoVideo, ZEROISO_TOTAL } from "./videos/zero/ZeroIso";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
@@ -486,6 +488,14 @@ const Root: React.FC = () => (
       id="TakrawV7"
       component={TakrawV7Video}
       durationInFrames={TAKRAW7_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="TakrawV8"
+      component={TakrawV8Video}
+      durationInFrames={TAKRAW8_TOTAL}
       fps={30}
       width={720}
       height={1280}
