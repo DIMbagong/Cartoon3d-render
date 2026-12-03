@@ -806,3 +806,8 @@ export const buildWorld = (cast: PersonRig | null = null) => {
   };
   return { group, update };
 };
+
+// Single-stage export for the style-test compositions
+// (ZeroStat720 reuses the S4 India stage — buildIndia(true) —
+// verbatim: same scholar, same dust-board rig, same beats).
+export { buildIndia };

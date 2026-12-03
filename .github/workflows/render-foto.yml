@@ -1,0 +1,57 @@
+name: render-foto
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 267 }
+          - { seg: 1, from: 268, to: 535 }
+          - { seg: 2, from: 536, to: 803 }
+          - { seg: 3, from: 804, to: 1071 }
+          - { seg: 4, from: 1072, to: 1339 }
+          - { seg: 5, from: 1340, to: 1607 }
+          - { seg: 6, from: 1608, to: 1875 }
+          - { seg: 7, from: 1876, to: 2143 }
+          - { seg: 8, from: 2144, to: 2411 }
+          - { seg: 9, from: 2412, to: 2671 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: Foto720
+          ENTRY: src/index-gh.tsx
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segf-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segf-${{ matrix.seg }}.mp4 /tmp/segf-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segf-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segf-${{ matrix.seg }}.mp4 ./segf-${{ matrix.seg }}.mp4
+          git add segf-${{ matrix.seg }}.mp4
+          git commit -m "segf-${{ matrix.seg }}"
+          git push -f origin segf-${{ matrix.seg }}
