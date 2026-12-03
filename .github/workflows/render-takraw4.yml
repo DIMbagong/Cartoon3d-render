@@ -1,0 +1,62 @@
+name: render-takraw4
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 29 }
+          - { seg: 1, from: 30, to: 59 }
+          - { seg: 2, from: 60, to: 89 }
+          - { seg: 3, from: 90, to: 119 }
+          - { seg: 4, from: 120, to: 149 }
+          - { seg: 5, from: 150, to: 179 }
+          - { seg: 6, from: 180, to: 209 }
+          - { seg: 7, from: 210, to: 239 }
+          - { seg: 8, from: 240, to: 269 }
+          - { seg: 9, from: 270, to: 299 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: TakrawV4
+          ENTRY: src/index-gh.tsx
+          # Pure 2D composition: no warm-up defect, keep all 300
+          # frames. No <Audio> in the comp; SILENT keeps the
+          # renderer props path identical.
+          WARMUP: "0"
+          SILENT: "1"
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segx-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segx-${{ matrix.seg }}.mp4 /tmp/segx-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segx-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segx-${{ matrix.seg }}.mp4 ./segx-${{ matrix.seg }}.mp4
+          git add segx-${{ matrix.seg }}.mp4
+          git commit -m "segx-${{ matrix.seg }}"
+          git push -f origin segx-${{ matrix.seg }}
