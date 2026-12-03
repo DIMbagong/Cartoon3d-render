@@ -188,6 +188,69 @@ export const PaperDefs: React.FC = () => (
       <stop offset="0%" stopColor="#2a3a68" />
       <stop offset="100%" stopColor="#1a2749" />
     </linearGradient>
+    {/* ---- DIORAMA EXTENSION (2026-12-03, produksi "Kertas") ----
+        Palet hangat terang kategori Sejarah + glow dalam adegan. */}
+    <linearGradient id="pcKraftGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#e8cf9f" />
+      <stop offset="55%" stopColor="#d9b98a" />
+      <stop offset="100%" stopColor="#bd9264" />
+    </linearGradient>
+    <linearGradient id="pcWarmSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#fbeecb" />
+      <stop offset="60%" stopColor="#f3ddb0" />
+      <stop offset="100%" stopColor="#e8c88f" />
+    </linearGradient>
+    <radialGradient id="pcLanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#ffe9b0" stopOpacity="0.95" />
+      <stop offset="35%" stopColor="#ffc95e" stopOpacity="0.6" />
+      <stop offset="70%" stopColor="#f5b942" stopOpacity="0.18" />
+      <stop offset="100%" stopColor="#f5b942" stopOpacity="0" />
+    </radialGradient>
+    <radialGradient id="pcCandleGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#ffe6a8" stopOpacity="0.95" />
+      <stop offset="40%" stopColor="#ffbf5e" stopOpacity="0.5" />
+      <stop offset="100%" stopColor="#ffbf5e" stopOpacity="0" />
+    </radialGradient>
+    <radialGradient id="pcWarmWash" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#ffcf7d" stopOpacity="0.35" />
+      <stop offset="100%" stopColor="#ffcf7d" stopOpacity="0" />
+    </radialGradient>
+    {/* serat kraft kasar: displacement anisotropik (serat memanjang)
+        + mottle kasar yang lebih terlihat dari pcPaper */}
+    <filter id="pcKraft" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.09" numOctaves="3" seed="5" result="fiber" />
+      <feDisplacementMap in="SourceGraphic" in2="fiber" scale="9" result="disp" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="17" result="gn" />
+      <feColorMatrix in="gn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.8 0.8 0.8 0 -0.75" result="ga" />
+      <feComposite in="ga" in2="disp" operator="in" result="grain" />
+      <feMerge>
+        <feMergeNode in="disp" />
+        <feMergeNode in="grain" />
+      </feMerge>
+    </filter>
+    {/* sobekan kasar: displacement lebih besar untuk tepi robek */}
+    <filter id="pcTorn" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="2" seed="9" result="dn" />
+      <feDisplacementMap in="SourceGraphic" in2="dn" scale="14" result="disp" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" seed="13" result="gn" />
+      <feColorMatrix in="gn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.7 0.7 0.7 0 -0.9" result="ga" />
+      <feComposite in="ga" in2="disp" operator="in" result="grain" />
+      <feMerge>
+        <feMergeNode in="disp" />
+        <feMergeNode in="grain" />
+      </feMerge>
+    </filter>
+    {/* ubin kertas bermotif (lantai ref 2): wajik slate + bunga terakota */}
+    <pattern id="pcTiles" width="76" height="76" patternUnits="userSpaceOnUse">
+      <rect width="76" height="76" fill="#e9d6ae" />
+      <rect x="2" y="2" width="72" height="72" fill="none" stroke="#b98d5e" strokeWidth="1.6" opacity="0.55" />
+      <path d="M38,16 L54,38 L38,60 L22,38 Z" fill="#8b9bb0" opacity="0.5" />
+      <circle cx="38" cy="38" r="7" fill="#b4552d" opacity="0.55" />
+      <circle cx="38" cy="16" r="3.4" fill="#b4552d" opacity="0.45" />
+      <circle cx="38" cy="60" r="3.4" fill="#b4552d" opacity="0.45" />
+      <circle cx="16" cy="38" r="3.4" fill="#b4552d" opacity="0.45" />
+      <circle cx="60" cy="38" r="3.4" fill="#b4552d" opacity="0.45" />
+    </pattern>
   </defs>
 );
 
@@ -652,3 +715,616 @@ export const RopeHands: React.FC<{ cx: number; gripY: number; sway: number }> = 
     </g>
   );
 };
+
+// ====================================================================
+// DIORAMA EXTENSION — 2026-12-03 (produksi "Kertas", era PAPER
+// MOTION GRAPHIC DIORAMA, keputusan deaji 21:56). Semua di bawah ini
+// ADDITIVE: tidak ada komponen lama yang diubah atau dihapus —
+// produksi Sumur Tua tetap memakai API lama apa adanya.
+// Target visual: diorama kertas FISIK — lapisan tebal bertumpuk,
+// bayangan antar-lapisan KUAT, serat kraft kasar, tepi sobek
+// tangan, cahaya hangat dari sumber DALAM adegan (lampion/lilin/
+// api), palet tanah hangat TERANG untuk kategori Sejarah.
+// Aturan yang sama berlaku: semua animasi fungsi murni frame
+// (seeded rng saja, tanpa Math.random saat render).
+// ====================================================================
+
+// ---------------- palet hangat terang (kategori Sejarah) ----------------
+export const PAPER_PALETTE = {
+  kraft: "#d9b98a",
+  kraftLight: "#e8cf9f",
+  kraftDark: "#b98d5e",
+  kraftDeep: "#8a6a45",
+  cream: "#f2e6c9",
+  creamWarm: "#f7ead0",
+  paperWhite: "#fbf3df",
+  wall: "#e6d3a8",
+  brown: "#6b4a2f",
+  brownDark: "#4a3524",
+  ink: "#2e2015",
+  slate: "#5b6b7f",
+  slateDark: "#3d4a5c",
+  slateLight: "#8b9bb0",
+  accentYellow: "#f5b942",
+  accentAmber: "#e8963c",
+  accentRed: "#b4552d",
+  leaf: "#7d8b5a",
+  leafLight: "#a8b878",
+  skin: "#e8b98a",
+  skinDeep: "#cf9459",
+} as const;
+
+// Jarak vertikal antar chip info yang bertumpuk (aturan
+// chip-overlap: chip ~34px di kanvas 720, tinggi ~70px → +96).
+export const CHIP_STACK_GAP = 96;
+
+// ---------------- tepi sobek tangan ----------------
+// Persegi dengan tepi robek: titik-titik rapat di sepanjang
+// keliling, jitter besar (amp ~7) + serat lewat filter pcTorn.
+// Dipakai untuk lembaran, pita judul, dan foto sobek.
+export const tornRectPath = (x: number, y: number, w: number, h: number, seed: number, amp = 7, step = 22): string => {
+  const rnd = pcRng(seed);
+  const pts: Pt[] = [];
+  const jx = () => (rnd() * 2 - 1) * amp;
+  const jy = () => (rnd() * 2 - 1) * amp;
+  for (let px = x; px <= x + w; px += step) pts.push([px + jx() * 0.4, y + jy()]);
+  for (let py = y; py <= y + h; py += step) pts.push([x + w + jx(), py + jy() * 0.4]);
+  for (let px = x + w; px >= x; px -= step) pts.push([px + jx() * 0.4, y + h + jy()]);
+  for (let py = y + h; py >= y; py -= step) pts.push([x + jx(), py + jy() * 0.4]);
+  return smoothPath(pts);
+};
+
+// Pita sobek horizontal — pemisah adegan / alas judul pendek.
+export const TornStrip: React.FC<{
+  x: number; y: number; w: number; h?: number; seed?: number; fill?: string; shadow?: number;
+}> = ({ x, y, w, h = 46, seed = 61, fill = PAPER_PALETTE.slateDark, shadow = 10 }) => (
+  <PaperShape d={tornRectPath(x, y, w, h, seed, 8)} fill={fill} shadow={shadow} />
+);
+
+// Smoother untuk path TERBUKA (uap, tali) — smoothPath lama
+// membungkus ujung ke awal (path tertutup), jadi tidak cocok.
+const smoothOpenPath = (pts: Pt[]): string => {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+};
+
+// ---------------- lapis diorama ----------------
+// Satu lapis diorama: seluruh isi lapis melempar SATU bayangan
+// lembut ke lapis di belakangnya. Bayangan MEMBESAR dan
+// MENGGELAP seiring depth (0 = paling belakang … 4 = depan) —
+// jauh lebih kuat dari PaperShape lama (shadow 4–10px, alpha
+// 0.6): ini yang membuat tumpukan terbaca sebagai KERTAS TEBAL,
+// bukan vektor datar.
+export const DioramaLayer: React.FC<{
+  depth: number; // 0..4
+  f?: number;
+  speed?: number; // px parallax per frame (0 = diam)
+  children: React.ReactNode;
+}> = ({ depth, f = 0, speed = 0, children }) => {
+  const dy = depth * 6;
+  const blur = 6 + depth * 5;
+  const alpha = Math.min(0.85, 0.34 + depth * 0.11);
+  return (
+    <g
+      transform={`translate(${(f * speed).toFixed(1)} 0)`}
+      style={{ filter: `drop-shadow(0 ${dy}px ${blur}px rgba(26,16,6,${alpha.toFixed(2)}))` }}
+    >
+      {children}
+    </g>
+  );
+};
+
+// Latar berlapis 4–5 lapis: tiap lapis bergerak dengan speed
+// berbeda (parallax) — lapis depan lebih cepat dari belakang.
+export const LayeredBackdrop: React.FC<{
+  f: number;
+  layers: { speed: number; content: React.ReactNode }[];
+}> = ({ f, layers }) => (
+  <g>
+    {layers.map((l, i) => (
+      <DioramaLayer key={i} depth={i} f={f} speed={l.speed}>{l.content}</DioramaLayer>
+    ))}
+  </g>
+);
+
+// Bingkai diorama: bingkai kraft tebal + clip isi ke dalam
+// rect. clipId WAJIB unik per pemakaian di satu SVG.
+export const DioramaFrame: React.FC<{
+  x: number; y: number; w: number; h: number; seed?: number;
+  frame?: number; fill?: string; clipId: string; children?: React.ReactNode;
+}> = ({ x, y, w, h, seed = 51, frame = 26, fill = PAPER_PALETTE.kraftDark, clipId, children }) => (
+  <g>
+    <defs>
+      <clipPath id={clipId}>
+        <rect x={x} y={y} width={w} height={h} />
+      </clipPath>
+    </defs>
+    <g clipPath={`url(#${clipId})`}>{children}</g>
+    <path
+      d={`${roughRectPath(x - frame, y - frame, w + frame * 2, h + frame * 2, seed, 2.5)} ${roughRectPath(x, y, w, h, seed + 1, 2.5)}`}
+      fillRule="evenodd" fill={fill}
+      style={{ filter: "drop-shadow(0 10px 16px rgba(26,16,6,0.5))" }}
+    />
+    {/* bayangan dalam di tepi bingkai */}
+    <rect x={x} y={y} width={w} height={h} fill="none" stroke="rgba(26,16,6,0.35)" strokeWidth={10} />
+  </g>
+);
+
+// ---------------- tekstur kertas ----------------
+// Lembar kraft bergradasi + filter serat kasar (pcKraft).
+export const KraftTexture: React.FC<{
+  x: number; y: number; w: number; h: number; fill?: string; seed?: number;
+}> = ({ x, y, w, h, fill = "url(#pcKraftGrad)", seed = 5 }) => (
+  <path d={roughRectPath(x, y, w, h, seed, 3)} fill={fill} filter="url(#pcKraft)" />
+);
+
+// Lantai/dinding ubin kertas bermotif (pola pcTiles di PaperDefs).
+export const PaperTiles: React.FC<{
+  x: number; y: number; w: number; h: number; seed?: number; opacity?: number;
+}> = ({ x, y, w, h, seed = 9, opacity = 1 }) => (
+  <g opacity={opacity}>
+    <path d={roughRectPath(x, y, w, h, seed, 2.5)} fill="url(#pcTiles)" filter="url(#pcPaperSoft)" />
+  </g>
+);
+
+// ---------------- cahaya dalam adegan ----------------
+// Pantulan hangat lembut di permukaan dekat sumber cahaya.
+export const WarmWash: React.FC<{
+  cx: number; cy: number; rx: number; ry: number; opacity?: number;
+}> = ({ cx, cy, rx, ry, opacity = 1 }) => (
+  <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#pcWarmWash)" opacity={opacity} />
+);
+
+// Sumber cahaya DALAM adegan: lampion kertas / lilin / api.
+// Selalu merender: halo radial berpendar (flicker fungsi frame)
+// + bendanya sendiri, supaya cahaya terasa berasal dari objek.
+export type GlowKind = "lantern" | "candle" | "fire";
+export const GlowSource: React.FC<{
+  cx: number; cy: number; r: number; f: number;
+  kind?: GlowKind; seed?: number; hang?: number; // lantern: panjang tali gantung
+}> = ({ cx, cy, r, f, kind = "lantern", seed = 21, hang = 0 }) => {
+  const flick = 0.86 + 0.14 * Math.sin(f * 0.11 + seed) * Math.sin(f * 0.043 + seed * 2);
+  const glowR = kind === "lantern" ? r * 3.4 : kind === "candle" ? r * 2.8 : r * 3.0;
+  const glowUrl = kind === "lantern" ? "url(#pcLanternGlow)" : "url(#pcCandleGlow)";
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={glowR} fill={glowUrl} opacity={flick} />
+      {kind === "lantern" && (
+        <g>
+          {hang > 0 && <line x1={cx} y1={cy - r - hang} x2={cx} y2={cy - r * 0.82} stroke={PAPER_PALETTE.brownDark} strokeWidth={3} />}
+          <g style={{ filter: `drop-shadow(0 ${Math.max(4, r * 0.12).toFixed(1)}px ${(r * 0.2).toFixed(1)}px rgba(26,16,6,0.5))` }}>
+            <path d={roughCirclePath(cx, cy, r, seed, 0.02)} fill={PAPER_PALETTE.creamWarm} filter="url(#pcPaperSoft)" />
+            {/* rusuk lampion: oval-oval vertikal konsentris */}
+            {[-0.55, -0.28, 0, 0.28, 0.55].map((k, i) => (
+              <ellipse key={i} cx={cx} cy={cy} rx={Math.abs(k) * r * 1.35 + r * 0.12} ry={r * 0.96}
+                fill="none" stroke="#b98d5e" strokeWidth={1.8} opacity={0.55} />
+            ))}
+            <rect x={cx - r * 0.3} y={cy - r - 7} width={r * 0.6} height={12} rx={3} fill={PAPER_PALETTE.brownDark} />
+            <rect x={cx - r * 0.3} y={cy + r - 5} width={r * 0.6} height={12} rx={3} fill={PAPER_PALETTE.brownDark} />
+          </g>
+        </g>
+      )}
+      {kind === "candle" && (
+        <g>
+          {/* api menyala (flicker skala) */}
+          <g transform={`translate(${cx} ${cy - r * 0.28}) scale(${(1 + 0.09 * Math.sin(f * 0.22 + seed)).toFixed(3)})`}>
+            <path d="M0,-16 C7,-7 8,3 0,8 C-8,3 -7,-7 0,-16 Z" fill="#ffdf8a" />
+            <path d="M0,-9 C4,-3 4.5,3 0,5.5 C-4.5,3 -4,-3 0,-9 Z" fill="#ff9d2e" />
+          </g>
+          {/* badan lilin + lelehan */}
+          <PaperShape d={roughRectPath(cx - r * 0.42, cy - r * 0.2, r * 0.84, r * 1.7, seed + 2, 1.6)} fill="#f3ddb0" shadow={6} />
+          <circle cx={cx - r * 0.2} cy={cy - r * 0.2} r={r * 0.12} fill="#e8cf9f" />
+          <circle cx={cx + r * 0.22} cy={cy - r * 0.1} r={r * 0.09} fill="#e8cf9f" />
+          <ellipse cx={cx} cy={cy + r * 1.55} rx={r * 0.85} ry={r * 0.22} fill={PAPER_PALETTE.brownDark} opacity={0.85} />
+        </g>
+      )}
+      {kind === "fire" && (
+        <g>
+          {/* kayu bakar bersilang */}
+          <rect x={cx - r * 0.9} y={cy + r * 0.45} width={r * 1.8} height={r * 0.22} rx={r * 0.1} fill="url(#pcWood)" transform={`rotate(-8 ${cx} ${cy + r * 0.5})`} />
+          <rect x={cx - r * 0.9} y={cy + r * 0.45} width={r * 1.8} height={r * 0.22} rx={r * 0.1} fill="#4a3524" transform={`rotate(8 ${cx} ${cy + r * 0.5})`} />
+          {/* lidah api 3 lapis */}
+          <g transform={`translate(${cx} ${cy + r * 0.4}) scale(${(1 + 0.07 * Math.sin(f * 0.18 + seed)).toFixed(3)})`}>
+            <path d="M0,-52 C16,-30 18,-8 0,0 C-18,-8 -16,-30 0,-52 Z" fill="#e8963c" />
+            <path d="M0,-40 C11,-22 12,-6 0,0 C-12,-6 -11,-22 0,-40 Z" fill="#f5b942" />
+            <path d="M0,-26 C7,-14 7,-4 0,0 C-7,-4 -7,-14 0,-26 Z" fill="#ffe9b0" />
+          </g>
+        </g>
+      )}
+    </g>
+  );
+};
+
+// ---------------- uap berpilin ----------------
+// Jalur uap: meliuk naik + pusaran kecil di ujung (seperti
+// uap panci/cangkir di ref 2). Tiap pilin naik (u 0→1) sambil
+// memudar — semua fungsi murni frame.
+const steamPath = (h: number, seed: number): string => {
+  const rnd = pcRng(seed);
+  const pts: Pt[] = [];
+  const n = 14;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n; // 0 bawah → 1 atas
+    const sway = Math.sin(t * Math.PI * 2.2 + seed) * (6 + t * 10);
+    pts.push([sway + (rnd() * 2 - 1) * 1.5, -t * h]);
+  }
+  // pusaran kecil di ujung atas
+  const top = pts[pts.length - 1];
+  for (let k = 1; k <= 4; k++) {
+    const a = (k / 4) * Math.PI * 1.5;
+    const rr = 10 - k * 2;
+    pts.push([top[0] + Math.cos(a) * rr, top[1] - 4 - Math.sin(a) * rr * 0.7]);
+  }
+  return smoothOpenPath(pts);
+};
+
+export const SteamCurl: React.FC<{
+  x: number; y: number; f: number; scale?: number; seed?: number;
+  tone?: string; count?: number; rise?: number;
+}> = ({ x, y, f, scale = 1, seed = 3, tone = "#f7ead0", count = 2, rise = 90 }) => {
+  const curls = Array.from({ length: count }, (_, i) => {
+    const ph = i / count;
+    const u = (((f * 0.006 + ph) % 1) + 1) % 1; // 0..1 naik
+    return { u, dx: (i - (count - 1) / 2) * 26, s: 0.75 + u * 0.45, op: Math.sin(u * Math.PI) * 0.75 };
+  });
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      {curls.map((c, i) => (
+        <path key={i} d={steamPath(70, seed + i * 13)}
+          transform={`translate(${c.dx.toFixed(1)} ${(-c.u * rise).toFixed(1)}) scale(${c.s.toFixed(2)})`}
+          fill="none" stroke={tone} strokeWidth={7} strokeLinecap="round" opacity={c.op.toFixed(2)} />
+      ))}
+    </g>
+  );
+};
+
+// ---------------- origami bangau ----------------
+// Bangau origami kertas: badan layang-layang berlipat, sayap
+// terangkat, leher + paruh, ekor. Bob + tilt halus fungsi frame.
+export const OrigamiCrane: React.FC<{
+  x: number; y: number; scale?: number; f: number; seed?: number;
+  tone?: string; shadow?: number;
+}> = ({ x, y, scale = 1, f, seed = 8, tone = PAPER_PALETTE.paperWhite, shadow = 5 }) => {
+  const bob = Math.sin(f * 0.05 + seed) * 2;
+  const tilt = Math.sin(f * 0.04 + seed) * 2.5;
+  return (
+    <g transform={`translate(${x} ${(y + bob).toFixed(1)}) scale(${scale}) rotate(${tilt.toFixed(1)})`}>
+      <g style={{ filter: `drop-shadow(0 ${shadow}px ${shadow}px rgba(26,16,6,0.45))` }}>
+        {/* badan: layang-layang lipat */}
+        <path d="M-34,6 L0,-14 L34,6 L0,26 Z" fill={tone} filter="url(#pcPaperSoft)" stroke="rgba(46,32,21,0.25)" strokeWidth={1.5} />
+        <path d="M0,-14 L0,26" stroke="rgba(46,32,21,0.28)" strokeWidth={1.6} />
+        {/* sayap terangkat */}
+        <path d="M-6,-8 L-30,-52 L-2,-18 Z" fill={tone} filter="url(#pcPaperSoft)" stroke="rgba(46,32,21,0.2)" strokeWidth={1.2} />
+        <path d="M6,-8 L30,-52 L2,-18 Z" fill={tone} filter="url(#pcPaperSoft)" stroke="rgba(46,32,21,0.2)" strokeWidth={1.2} />
+        {/* leher + kepala + paruh */}
+        <path d="M22,-4 L44,-34 L50,-30 L34,2 Z" fill={tone} filter="url(#pcPaperSoft)" />
+        <path d="M44,-34 L56,-38 L50,-30 Z" fill={tone} />
+        {/* ekor */}
+        <path d="M-30,2 L-58,-8 L-34,12 Z" fill={tone} filter="url(#pcPaperSoft)" />
+      </g>
+    </g>
+  );
+};
+
+// ---------------- foto sobek berselotip ----------------
+// Lembar miring (tepi sobek) + isi foto (children, di-clip ke
+// dalam bingkai sobek) + dua strip selotip semi-transparan di
+// sudut atas — seperti foto keluarga di ref 1. clipId WAJIB
+// unik per pemakaian di satu SVG.
+export const TornPhoto: React.FC<{
+  x: number; y: number; w: number; h: number; rotate?: number; seed?: number;
+  photo?: string; clipId: string; children?: React.ReactNode;
+}> = ({ x, y, w, h, rotate = -4, seed = 17, photo = "#cbb287", clipId, children }) => (
+  <g transform={`translate(${x} ${y}) rotate(${rotate})`}>
+    <defs>
+      <clipPath id={clipId}>
+        <path d={tornRectPath(6, 6, w - 12, h - 12, seed + 1, 5)} />
+      </clipPath>
+    </defs>
+    {/* lembar belakang (lebih besar, alas krem) */}
+    <PaperShape d={tornRectPath(-8, -6, w + 16, h + 12, seed, 7)} fill={PAPER_PALETTE.cream} shadow={10} />
+    <g clipPath={`url(#${clipId})`}>
+      <rect x={0} y={0} width={w} height={h} fill={photo} />
+      {children}
+    </g>
+    {/* selotip: dua strip semi-transparan di sudut atas */}
+    <path d={roughRectPath(w * 0.08, -12, w * 0.34, 26, seed + 5, 2)} fill="#efe6c8" opacity={0.6} transform={`rotate(-8 ${w * 0.25} 0)`} />
+    <path d={roughRectPath(w * 0.58, -12, w * 0.34, 26, seed + 6, 2)} fill="#efe6c8" opacity={0.6} transform={`rotate(7 ${w * 0.75} 0)`} />
+  </g>
+);
+
+// ---------------- gulungan kertas + bilah bambu ----------------
+// Gulungan kertas horizontal: badan sobek + garis "tulisan" +
+// dua rol kayu di ujung. rotate untuk posisi miring/vertikal.
+export const PaperScroll: React.FC<{
+  x: number; y: number; w?: number; h?: number; seed?: number; rotate?: number; lines?: number;
+}> = ({ x, y, w = 260, h = 120, seed = 27, rotate = 0, lines = 4 }) => {
+  const rnd = pcRng(seed);
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate})`}>
+      <PaperShape d={tornRectPath(-w / 2, -h / 2, w, h, seed, 5)} fill={PAPER_PALETTE.paperWhite} shadow={8} />
+      {Array.from({ length: lines }, (_, i) => {
+        const yy = -h / 2 + 24 + i * ((h - 44) / Math.max(1, lines - 1));
+        const lw = w * (0.62 + rnd() * 0.22);
+        return <rect key={i} x={-lw / 2} y={yy} width={lw} height={4.5} rx={2.2} fill="#8a6a45" opacity={0.6} />;
+      })}
+      {[-1, 1].map((s) => (
+        <g key={s}>
+          <rect x={s * (w / 2) - 9} y={-h / 2 - 8} width={18} height={h + 16} rx={8} fill="url(#pcWood)" filter="url(#pcPaperSoft)" />
+          <circle cx={s * (w / 2)} cy={-h / 2 - 8} r={9} fill="#3c2a1e" />
+          <circle cx={s * (w / 2)} cy={h / 2 + 8} r={9} fill="#3c2a1e" />
+        </g>
+      ))}
+    </g>
+  );
+};
+
+// Bilah bambu bertumpuk, diikat dua tali melintang — media
+// tulis sebelum kertas. rows > 1 menumpuk ikatan kedua di bawah.
+export const BambooSlips: React.FC<{
+  x: number; y: number; w?: number; h?: number; count?: number; rows?: number; seed?: number; rotate?: number;
+}> = ({ x, y, w = 200, h = 150, count = 8, rows = 1, seed = 33, rotate = 0 }) => {
+  const rnd = pcRng(seed);
+  const sw = w / count;
+  const tones = ["#d9b98a", "#cfa878", "#e2c69a"];
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rotate})`}>
+      {Array.from({ length: rows }, (_, r) => (
+        <g key={r} transform={`translate(${r * 7} ${r * (h + 10)})`}>
+          {Array.from({ length: count }, (_, i) => {
+            const tilt = (rnd() * 2 - 1) * 2.2;
+            const tone = tones[i % tones.length];
+            return (
+              <g key={i} transform={`rotate(${tilt.toFixed(1)} ${(i * sw + sw / 2).toFixed(1)} ${(h / 2).toFixed(1)})`}>
+                <path d={roughRectPath(i * sw + 1.5, 0, sw - 3, h, seed + i * 3, 1.2)} fill={tone} filter="url(#pcPaperSoft)" />
+                <rect x={i * sw + sw / 2 - 1} y={h * 0.18} width={2} height={h * 0.64} fill="#8a6a45" opacity={0.5} />
+              </g>
+            );
+          })}
+          {/* tali pengikat melintang */}
+          <rect x={-4} y={h * 0.16} width={w + 8} height={6} rx={3} fill={PAPER_PALETTE.brownDark} opacity={0.85} />
+          <rect x={-4} y={h * 0.78} width={w + 8} height={6} rx={3} fill={PAPER_PALETTE.brownDark} opacity={0.85} />
+        </g>
+      ))}
+    </g>
+  );
+};
+
+// ---------------- figur kertas terang ----------------
+export type PaperPose = "stand" | "point" | "read" | "walk";
+export type PaperExpression = "smile" | "serious" | "surprised" | "think";
+
+// Figur kertas generik VERSI TERANG (bukan siluet malam):
+// tunik krem/kraft, kulit hangat, wajah sederhana berekspresi.
+// Origin di kaki, ~300 tinggi. prop "slips" diselipkan di
+// lengan kiri; "scroll" dipegang dua tangan saat pose read;
+// "brush" di tangan kanan.
+export const PaperFigure: React.FC<{
+  x: number; y: number; scale?: number; f: number; seed?: number;
+  tunic?: string; pants?: string; skin?: string; hair?: string;
+  pose?: PaperPose; expression?: PaperExpression;
+  prop?: "none" | "scroll" | "brush" | "slips";
+  shadow?: number;
+}> = ({ x, y, scale = 1, f, seed = 12, tunic = PAPER_PALETTE.cream, pants = PAPER_PALETTE.brown, skin = PAPER_PALETTE.skin, hair = "#2e2015", pose = "stand", expression = "smile", prop = "none", shadow = 8 }) => {
+  const walking = pose === "walk";
+  const swing = walking ? Math.sin(f * 0.09) * 12 : 0;
+  const bob = walking ? Math.abs(Math.sin(f * 0.09)) * -4 : Math.sin(f * 0.05) * 1.4;
+  const pointing = pose === "point";
+  const reading = pose === "read";
+  return (
+    <g transform={`translate(${x} ${(y + bob).toFixed(1)}) scale(${scale})`}>
+      {/* kaki */}
+      <g transform={`rotate(${swing.toFixed(1)} -9 -150)`}>
+        <rect x={-17} y={-150} width={16} height={144} rx={7} fill={pants} filter="url(#pcPaperSoft)" />
+        <ellipse cx={-10} cy={-3} rx={12} ry={5} fill="#241a12" />
+      </g>
+      <g transform={`rotate(${(-swing).toFixed(1)} 10 -150)`}>
+        <rect x={2} y={-150} width={16} height={144} rx={7} fill={pants} filter="url(#pcPaperSoft)" />
+        <ellipse cx={10} cy={-3} rx={12} ry={5} fill="#241a12" />
+      </g>
+      {/* tunik + ikat pinggang */}
+      <PaperShape
+        d={`M-34,-268 C-38,-212 -36,-182 -30,-148 L30,-148 C36,-182 38,-212 34,-268 C18,-280 -18,-280 -34,-268 Z`}
+        fill={tunic} shadow={shadow} />
+      <path d="M-31,-184 L31,-184" stroke="rgba(46,32,21,0.25)" strokeWidth={5} />
+      {/* lengan kiri */}
+      <g transform={`rotate(${reading ? -38 : 8} -32 -256)`}>
+        <rect x={-42} y={-258} width={17} height={100} rx={8} fill={tunic} filter="url(#pcPaperSoft)" />
+        <circle cx={-33} cy={-150} r={9.5} fill={skin} />
+      </g>
+      {/* lengan kanan (+ kuas bila prop brush) */}
+      <g transform={`rotate(${pointing ? -84 : reading ? -52 : walking ? -swing * 0.7 : 6} 32 -256)`}>
+        <rect x={24} y={-258} width={17} height={100} rx={8} fill={tunic} filter="url(#pcPaperSoft)" />
+        <circle cx={33} cy={-150} r={9.5} fill={skin} />
+        {prop === "brush" && (
+          <g transform="translate(33 -150)">
+            <rect x={-2} y={-52} width={4.5} height={52} rx={2} fill="#4a3524" />
+            <path d="M-4,-52 L4,-52 L2,-66 L-2,-66 Z" fill="#2e2015" />
+          </g>
+        )}
+      </g>
+      {/* gulungan dipegang dua tangan saat membaca */}
+      {reading && prop === "scroll" && (
+        <g transform="translate(0 -176)">
+          <PaperShape d={roughRectPath(-52, -26, 104, 52, seed + 3, 1.6)} fill={PAPER_PALETTE.paperWhite} shadow={4} />
+          {[-12, 0, 12].map((yy, i) => (
+            <rect key={i} x={-42} y={yy - 2} width={84} height={4} rx={2} fill="#8a6a45" opacity={0.55} />
+          ))}
+        </g>
+      )}
+      {/* kepala + wajah berekspresi */}
+      <g transform="translate(0 -292)">
+        <circle cx={0} cy={0} r={26} fill={skin} filter="url(#pcPaperSoft)" />
+        <path d="M-26,-3 A26,26 0 0 1 26,-3 L26,-9 C13,-23 -13,-23 -26,-9 Z" fill={hair} />
+        {expression === "smile" && (
+          <>
+            <circle cx={-9} cy={2} r={2.5} fill="#241a20" />
+            <circle cx={9} cy={2} r={2.5} fill="#241a20" />
+            <path d="M-4,13 q5,5 11,0" stroke="#8a5a30" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+          </>
+        )}
+        {expression === "serious" && (
+          <>
+            <path d="M-14,-6 L-4,-4 M4,-4 L14,-6" stroke="#241a20" strokeWidth={2.2} strokeLinecap="round" />
+            <circle cx={-9} cy={3} r={2.3} fill="#241a20" />
+            <circle cx={9} cy={3} r={2.3} fill="#241a20" />
+            <path d="M-5,14 L6,14" stroke="#8a5a30" strokeWidth={2.4} strokeLinecap="round" />
+          </>
+        )}
+        {expression === "surprised" && (
+          <>
+            <circle cx={-9} cy={2} r={3.4} fill="#241a20" />
+            <circle cx={9} cy={2} r={3.4} fill="#241a20" />
+            <ellipse cx={2} cy={14} rx={4.5} ry={5.5} fill="#7a3b22" />
+          </>
+        )}
+        {expression === "think" && (
+          <>
+            <path d="M-14,-7 q5,-3 10,0" stroke="#241a20" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+            <circle cx={-9} cy={3} r={2.3} fill="#241a20" />
+            <circle cx={9} cy={3} r={2.3} fill="#241a20" />
+            <path d="M-2,14 q4,2 8,-1" stroke="#8a5a30" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+          </>
+        )}
+      </g>
+      {/* bilah bambu diselipkan di lengan kiri */}
+      {prop === "slips" && (
+        <g transform="translate(-46 -196) rotate(-8)">
+          <BambooSlips x={0} y={0} w={46} h={64} count={5} seed={seed + 9} />
+        </g>
+      )}
+    </g>
+  );
+};
+
+// Cai Lun (105 M): pejabat Dinasti Han — topi futou bersayap
+// hitam, jubah merah bata berlengan lebar, ikat pinggang kuning,
+// gulungan kertas di tangan kanan. Origin di kaki, ~300 tinggi.
+export const PaperCaiLun: React.FC<{
+  x: number; y: number; scale?: number; f: number; seed?: number;
+  robe?: string; shadow?: number;
+}> = ({ x, y, scale = 1, f, seed = 105, robe = "#7a3b2e", shadow = 9 }) => {
+  const breathe = Math.sin(f * 0.045) * 1.4;
+  return (
+    <g transform={`translate(${x} ${(y + breathe).toFixed(1)}) scale(${scale})`}>
+      {/* jubah lebar */}
+      <PaperShape
+        d={`M-46,-252 C-56,-170 -62,-84 -66,0 L66,0 C62,-84 56,-170 46,-252 C24,-266 -24,-266 -46,-252 Z`}
+        fill={robe} shadow={shadow} />
+      {/* kerah silang + ikat pinggang */}
+      <path d="M-20,-252 L0,-196 L20,-252" fill="none" stroke={PAPER_PALETTE.cream} strokeWidth={4} opacity={0.8} />
+      <path d="M-58,-96 L58,-96" stroke={PAPER_PALETTE.accentYellow} strokeWidth={7} />
+      <rect x={-12} y={-106} width={24} height={20} rx={3} fill={PAPER_PALETTE.accentYellow} />
+      {/* lengan lebar kiri */}
+      <g transform="rotate(10 -44 -240)">
+        <PaperShape d={roughRectPath(-72, -246, 34, 110, seed + 2, 1.8)} fill={robe} shadow={4} />
+        <circle cx={-55} cy={-128} r={10} fill={PAPER_PALETTE.skin} />
+      </g>
+      {/* lengan lebar kanan + gulungan di tangan */}
+      <g transform="rotate(-14 44 -240)">
+        <PaperShape d={roughRectPath(38, -246, 34, 110, seed + 3, 1.8)} fill={robe} shadow={4} />
+        <circle cx={55} cy={-128} r={10} fill={PAPER_PALETTE.skin} />
+        <g transform="translate(55 -118) rotate(24)">
+          <PaperShape d={roughRectPath(-8, -34, 16, 68, seed + 4, 1.2)} fill={PAPER_PALETTE.paperWhite} shadow={3} />
+        </g>
+      </g>
+      {/* kepala + topi futou bersayap */}
+      <g transform="translate(0 -286)">
+        <circle cx={0} cy={0} r={26} fill={PAPER_PALETTE.skin} filter="url(#pcPaperSoft)" />
+        <path d="M-24,-14 L-64,-26 L-62,-12 L-24,-4 Z" fill="#1c1410" />
+        <path d="M24,-14 L64,-26 L62,-12 L24,-4 Z" fill="#1c1410" />
+        <path d="M-26,-6 A26,26 0 0 1 26,-6 L26,-12 C13,-26 -13,-26 -26,-12 Z" fill="#1c1410" />
+        <rect x={-26} y={-12} width={52} height={7} rx={3} fill="#1c1410" />
+        {/* wajah serius + kumis tipis */}
+        <path d="M-14,-7 L-4,-5 M4,-5 L14,-7" stroke="#241a20" strokeWidth={2.2} strokeLinecap="round" />
+        <circle cx={-9} cy={2} r={2.3} fill="#241a20" />
+        <circle cx={9} cy={2} r={2.3} fill="#241a20" />
+        <path d="M-5,13 L6,13" stroke="#8a5a30" strokeWidth={2.4} strokeLinecap="round" />
+        <path d="M-8,17 q8,4 16,0" stroke="#241a20" strokeWidth={2} fill="none" opacity={0.7} />
+      </g>
+    </g>
+  );
+};
+
+// ---------------- judul kertas sobek (frame 1) ----------------
+// Huruf BESAR per huruf di atas pita kertas sobek gelap —
+// seperti "KAMU HILANG?" di ref 1. Tiap huruf sedikit miring +
+// naik-turun (seeded), bayangan tebal di bawah huruf. reveal:
+// bila true, huruf muncul berurutan (stagger per huruf/baris);
+// default false = semua huruf langsung terlihat (aman untuk
+// stillgate frame 0). Lebar huruf diestimasi 0.62em — pita dan
+// huruf memakai metrik yang sama sehingga selalu sejajar.
+export const TornTitle: React.FC<{
+  text: string; x: number; y: number; size?: number; f?: number;
+  color?: string; band?: string; seed?: number; maxWidth?: number; reveal?: boolean;
+}> = ({ text, x, y, size = 120, f = 0, color = PAPER_PALETTE.accentYellow, band = PAPER_PALETTE.slateDark, seed = 31, maxWidth = 660, reveal = false }) => {
+  const cw = size * 0.62;
+  const words = text.split(" ");
+  const lines: string[][] = [[]];
+  let cur = 0;
+  words.forEach((w) => {
+    const wl = w.length * cw + size * 0.3;
+    if (cur + wl > maxWidth && lines[lines.length - 1].length > 0) { lines.push([w]); cur = wl; }
+    else { lines[lines.length - 1].push(w); cur += wl; }
+  });
+  const lineH = size * 1.12;
+  const rnd = pcRng(seed);
+  return (
+    <g>
+      {lines.map((line, li) => {
+        const lineText = line.join(" ");
+        const lw = lineText.length * cw;
+        const bx = x + (maxWidth - lw) / 2;
+        const by = y + li * lineH;
+        return (
+          <g key={li}>
+            <PaperShape d={tornRectPath(bx - size * 0.18, by - size * 0.28, lw + size * 0.36, size * 1.05, seed + li * 7, 8)} fill={band} shadow={14} />
+            {lineText.split("").map((ch, ci) => {
+              const cxp = bx + ci * cw + cw / 2;
+              const rot = (rnd() * 2 - 1) * 3;
+              const dy = (rnd() * 2 - 1) * 4;
+              const appear = f - ci * 1.5 - li * 6;
+              const pop = !reveal ? 1 : appear <= 0 ? 0 : Math.min(1, appear / 4);
+              const ty = (1 - pop) * 26;
+              return (
+                <text key={ci} x={cxp} y={by + size * 0.62 + dy + ty} textAnchor="middle"
+                  fontFamily="'Baloo 2','Arial Black',sans-serif" fontWeight={800} fontSize={size}
+                  fill={color} opacity={pop}
+                  transform={`rotate(${rot.toFixed(1)} ${cxp.toFixed(1)} ${(by + size * 0.5).toFixed(1)})`}
+                  style={{ filter: "drop-shadow(0 4px 0 rgba(20,12,4,0.55))" }}>
+                  {ch === " " ? "\u00A0" : ch}
+                </text>
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+// ---------------- chip info kertas ----------------
+// Chip angka/fakta: lembar krem + bilah aksen kiri + angka besar
+// + label kecil. ATURAN CHIP-OVERLAP: chip yang bertumpuk WAJIB
+// berjarak vertikal CHIP_STACK_GAP (96px di kanvas 720) — jangan
+// menumpuk chip dengan offset lebih kecil, chip bawah akan
+// tertutup bayangan chip atas.
+export const PaperChip: React.FC<{
+  x: number; y: number; w?: number; h?: number;
+  value: string; label: string; seed?: number;
+  accent?: string; fill?: string;
+}> = ({ x, y, w = 300, h = 76, value, label, seed = 41, accent = PAPER_PALETTE.accentRed, fill = PAPER_PALETTE.paperWhite }) => (
+  <g>
+    <PaperShape d={roughRectPath(x, y, w, h, seed, 2)} fill={fill} shadow={10} />
+    <rect x={x + 10} y={y + 12} width={7} height={h - 24} rx={3.5} fill={accent} />
+    <text x={x + 30} y={y + 34} fontFamily="'Baloo 2',sans-serif" fontWeight={800} fontSize={30} fill={PAPER_PALETTE.ink}>{value}</text>
+    <text x={x + 30} y={y + 60} fontFamily="'Baloo 2',sans-serif" fontWeight={600} fontSize={19} fill={PAPER_PALETTE.brown}>{label}</text>
+  </g>
+);
