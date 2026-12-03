@@ -25,6 +25,7 @@ import { EiffelVideo, EIFFEL_TOTAL } from "./videos/eiffel/Eiffel";
 import { ZeroVideo, ZERO_TOTAL } from "./videos/zero/Zero";
 import { FotoVideo, FOTO_TOTAL } from "./videos/foto/Foto";
 import { PapercutVideo, PAPERCUT_TOTAL } from "./videos/papercut/Papercut";
+import { TakrawVideo, TAKRAW_TOTAL } from "./videos/takraw/Takraw";
 import { Zero25DVideo, ZERO25D_TOTAL } from "./videos/zero/Zero25D";
 import { ZeroIsoVideo, ZEROISO_TOTAL } from "./videos/zero/ZeroIso";
 import { LibrarySetsVideo, LIBRARY_SETS_TOTAL } from "./library/LibrarySets";
@@ -199,6 +200,14 @@ const Root: React.FC = () => (
       id="Papercut720"
       component={PapercutVideo}
       durationInFrames={PAPERCUT_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Takraw720"
+      component={TakrawVideo}
+      durationInFrames={TAKRAW_TOTAL}
       fps={30}
       width={720}
       height={1280}
