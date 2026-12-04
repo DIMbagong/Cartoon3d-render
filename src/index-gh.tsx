@@ -27,6 +27,7 @@ import { FotoVideo, FOTO_TOTAL } from "./videos/foto/Foto";
 import { PapercutVideo, PAPERCUT_TOTAL } from "./videos/papercut/Papercut";
 import { KertasVideo, KERTAS_TOTAL } from "./videos/kertas/Kertas";
 import { KompasVideo, KOMPAS_TOTAL } from "./videos/kompas/Kompas";
+import { ApiVideo, API_TOTAL } from "./videos/api/Api";
 import { MingTestVideo, MINGTEST_TOTAL } from "./videos/mingtest/MingTest";
 import { TakrawVideo, TAKRAW_TOTAL } from "./videos/takraw/Takraw";
 import { TakrawV2Video } from "./videos/takraw2/TakrawV2";
@@ -227,6 +228,14 @@ const Root: React.FC = () => (
       id="Kompas720"
       component={KompasVideo}
       durationInFrames={KOMPAS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Api720"
+      component={ApiVideo}
+      durationInFrames={API_TOTAL}
       fps={30}
       width={720}
       height={1280}
