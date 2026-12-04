@@ -31,7 +31,9 @@ import { ApiVideo, API_TOTAL } from "./videos/api/Api";
 import { SyukurVideo, SYUKUR_TOTAL } from "./videos/syukur/Syukur";
 import { HidupTestVideo, HIDUPTEST_TOTAL } from "./videos/hiduptest/HidupTest";
 import { HidupTest2Video, HIDUPTEST2_TOTAL } from "./videos/hiduptest2/HidupTest2";
+import { HidupTest3Video, HIDUPTEST3_TOTAL } from "./videos/hiduptest3/HidupTest3";
 import { MingTestVideo, MINGTEST_TOTAL } from "./videos/mingtest/MingTest";
+import { CoinDropVideo, COINDROP_TOTAL } from "./videos/coindrop/CoinDrop";
 import { TakrawVideo, TAKRAW_TOTAL } from "./videos/takraw/Takraw";
 import { TakrawV2Video } from "./videos/takraw2/TakrawV2";
 import { TOTAL as TAKRAW2_TOTAL } from "./videos/takraw2/story";
@@ -268,6 +270,14 @@ const Root: React.FC = () => (
       height={1280}
     />
     <Composition
+      id="HidupTest3-720"
+      component={HidupTest3Video}
+      durationInFrames={HIDUPTEST3_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
       id="Papercut720"
       component={PapercutVideo}
       durationInFrames={PAPERCUT_TOTAL}
@@ -279,6 +289,14 @@ const Root: React.FC = () => (
       id="MingTest720"
       component={MingTestVideo}
       durationInFrames={MINGTEST_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="CoinDrop720"
+      component={CoinDropVideo}
+      durationInFrames={COINDROP_TOTAL}
       fps={30}
       width={720}
       height={1280}

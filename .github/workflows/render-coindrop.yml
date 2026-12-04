@@ -1,0 +1,52 @@
+name: render-coindrop
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 127 }
+          - { seg: 1, from: 128, to: 254 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: CoinDrop720
+          ENTRY: src/index-gh.tsx
+          # 3D composition: render.mjs warm-up handling stays ON (first 2
+          # frames of each job are dropped by the script). No <Audio> in the
+          # comp; the synthesised clink track is muxed locally.
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segcd-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segcd-${{ matrix.seg }}.mp4 /tmp/segcd-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segcd-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segcd-${{ matrix.seg }}.mp4 ./segcd-${{ matrix.seg }}.mp4
+          git add segcd-${{ matrix.seg }}.mp4
+          git commit -m "segcd-${{ matrix.seg }}"
+          git push -f origin segcd-${{ matrix.seg }}
