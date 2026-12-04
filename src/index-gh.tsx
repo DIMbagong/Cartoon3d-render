@@ -26,6 +26,8 @@ import { ZeroVideo, ZERO_TOTAL } from "./videos/zero/Zero";
 import { FotoVideo, FOTO_TOTAL } from "./videos/foto/Foto";
 import { PapercutVideo, PAPERCUT_TOTAL } from "./videos/papercut/Papercut";
 import { KertasVideo, KERTAS_TOTAL } from "./videos/kertas/Kertas";
+import { KompasVideo, KOMPAS_TOTAL } from "./videos/kompas/Kompas";
+import { MingTestVideo, MINGTEST_TOTAL } from "./videos/mingtest/MingTest";
 import { TakrawVideo, TAKRAW_TOTAL } from "./videos/takraw/Takraw";
 import { TakrawV2Video } from "./videos/takraw2/TakrawV2";
 import { TOTAL as TAKRAW2_TOTAL } from "./videos/takraw2/story";
@@ -222,9 +224,25 @@ const Root: React.FC = () => (
       height={1280}
     />
     <Composition
+      id="Kompas720"
+      component={KompasVideo}
+      durationInFrames={KOMPAS_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
       id="Papercut720"
       component={PapercutVideo}
       durationInFrames={PAPERCUT_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="MingTest720"
+      component={MingTestVideo}
+      durationInFrames={MINGTEST_TOTAL}
       fps={30}
       width={720}
       height={1280}

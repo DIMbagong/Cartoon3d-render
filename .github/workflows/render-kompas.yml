@@ -1,0 +1,62 @@
+name: render-kompas
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { seg: 0, from: 0, to: 320 }
+          - { seg: 1, from: 321, to: 641 }
+          - { seg: 2, from: 642, to: 962 }
+          - { seg: 3, from: 963, to: 1283 }
+          - { seg: 4, from: 1284, to: 1604 }
+          - { seg: 5, from: 1605, to: 1925 }
+          - { seg: 6, from: 1926, to: 2246 }
+          - { seg: 7, from: 2247, to: 2567 }
+          - { seg: 8, from: 2568, to: 2888 }
+          - { seg: 9, from: 2889, to: 3208 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render segment
+        env:
+          GL_MODE: swangle
+          COMP_ID: Kompas720
+          ENTRY: src/index-gh.tsx
+          # Pure 2D composition: no warm-up defect, keep all 3209
+          # frames (the papercut 2D pattern). No <Audio> in the
+          # comp; SILENT keeps the renderer props path identical.
+          WARMUP: "0"
+          SILENT: "1"
+        run: node scripts/render.mjs ${{ matrix.from }} ${{ matrix.to }} 1.5 out/segc-${{ matrix.seg }}.mp4 2
+      - name: Push segment to its own branch
+        run: |
+          cp out/segc-${{ matrix.seg }}.mp4 /tmp/segc-${{ matrix.seg }}.mp4
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git switch --orphan segc-${{ matrix.seg }}
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/segc-${{ matrix.seg }}.mp4 ./segc-${{ matrix.seg }}.mp4
+          git add segc-${{ matrix.seg }}.mp4
+          git commit -m "segc-${{ matrix.seg }}"
+          git push -f origin segc-${{ matrix.seg }}

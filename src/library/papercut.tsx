@@ -215,6 +215,18 @@ export const PaperDefs: React.FC = () => (
       <stop offset="0%" stopColor="#ffcf7d" stopOpacity="0.35" />
       <stop offset="100%" stopColor="#ffcf7d" stopOpacity="0" />
     </radialGradient>
+    {/* ---- KOMPAS EXTENSION (2026-12-04, produksi "Kompas") ----
+        Laut dalam + emas jarum di atas palet kraft Kertas. */}
+    <linearGradient id="pcSeaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#274b73" />
+      <stop offset="55%" stopColor="#1d3a5c" />
+      <stop offset="100%" stopColor="#16324e" />
+    </linearGradient>
+    <radialGradient id="pcGoldGrad" cx="42%" cy="38%" r="75%">
+      <stop offset="0%" stopColor="#ffe9b0" />
+      <stop offset="55%" stopColor="#f5b942" />
+      <stop offset="100%" stopColor="#c98f1e" />
+    </radialGradient>
     {/* serat kraft kasar: displacement anisotropik (serat memanjang)
         + mottle kasar yang lebih terlihat dari pcPaper */}
     <filter id="pcKraft" x="-6%" y="-6%" width="112%" height="112%">
@@ -1328,3 +1340,356 @@ export const PaperChip: React.FC<{
     <text x={x + 30} y={y + 60} fontFamily="'Baloo 2',sans-serif" fontWeight={600} fontSize={19} fill={PAPER_PALETTE.brown}>{label}</text>
   </g>
 );
+
+// ====================================================================
+// KOMPAS EXTENSION — 2026-12-04 (produksi "Kompas", What If Sejarah,
+// era PAPER MOTION GRAPHIC DIORAMA). Semua di bawah ini ADDITIVE:
+// tidak ada komponen Kertas/Sumur Tua yang diubah atau dihapus.
+// Palet: biru laut dalam + emas jarum + merah bata layar di atas
+// kraft/krem Kertas. Aturan yang sama: semua animasi fungsi murni
+// frame (pcRng seeded saja, tanpa Math.random saat render).
+// ====================================================================
+
+export const KOMPAS_PALETTE = {
+  seaDeep: "#1d3a5c",
+  sea: "#274b73",
+  seaLight: "#3d6b8e",
+  foam: "#dce9f2",
+  gold: "#e8b23a",
+  goldLight: "#f5b942",
+  brick: "#a03d24",
+  brickLight: "#b4552d",
+} as const;
+
+// ---------------- mawar kompas kertas ----------------
+// Cincin + bintang 8 penjuru + huruf arah U/T/S/B (Indonesia).
+// Penjuru panjang: Utara emas, Selatan merah bata, Timur/Barat slate;
+// penjuru pendek krem. Jarum emas (ujung utara merah bata) berputar
+// dengan needleAngle (derajat, fungsi frame di pemanggil) + goyangan
+// halus. showLetters=false untuk pemakaian mini di meja/geladak.
+export const CompassRose: React.FC<{
+  x: number; y: number; r?: number; f?: number; seed?: number;
+  needleAngle?: number; showLetters?: boolean; shadow?: number;
+}> = ({ x, y, r = 200, f = 0, seed = 201, needleAngle = 0, showLetters = true, shadow = 12 }) => {
+  const wobble = Math.sin(f * 0.05 + seed) * 1.5;
+  // Satu penjuru bintang: segitiga panjang dari pusat ke (0,-len),
+  // diputar per arah. Dua lapis (gelap di kiri, terang di kanan)
+  // memberi kesan lipatan kertas.
+  const point = (angle: number, len: number, wdt: number, fill: string, fill2: string) => (
+    <g transform={`rotate(${angle} ${x} ${y})`}>
+      <path d={`M${x},${y} L${x - wdt},${y - len * 0.18} L${x},${y - len} Z`} fill={fill} filter="url(#pcPaperSoft)" />
+      <path d={`M${x},${y} L${x + wdt},${y - len * 0.18} L${x},${y - len} Z`} fill={fill2} filter="url(#pcPaperSoft)" />
+    </g>
+  );
+  const letters: { ch: string; angle: number; big: boolean }[] = [
+    { ch: "U", angle: 0, big: true },
+    { ch: "T", angle: 90, big: false },
+    { ch: "S", angle: 180, big: false },
+    { ch: "B", angle: 270, big: false },
+  ];
+  return (
+    <g>
+      {/* halo emas di belakang mawar */}
+      <circle cx={x} cy={y} r={r * 1.45} fill="url(#pcLanternGlow)" opacity={0.55} />
+      <g style={{ filter: `drop-shadow(0 ${shadow}px ${shadow}px rgba(10,16,30,0.55))` }}>
+        <path d={roughCirclePath(x, y, r * 1.08, seed, 0.015)} fill={PAPER_PALETTE.paperWhite} filter="url(#pcPaperSoft)" />
+        <path d={roughCirclePath(x, y, r * 0.92, seed + 1, 0.015)} fill={PAPER_PALETTE.cream} filter="url(#pcPaperSoft)" />
+        <path d={roughCirclePath(x, y, r * 0.92, seed + 2, 0.012)} fill="none" stroke={KOMPAS_PALETTE.gold} strokeWidth={5} />
+      </g>
+      {/* 4 penjuru panjang + 4 penjuru pendek */}
+      {point(0, r * 0.86, r * 0.13, KOMPAS_PALETTE.gold, "#f5d97a")}
+      {point(180, r * 0.86, r * 0.13, KOMPAS_PALETTE.brick, "#c05a3a")}
+      {point(90, r * 0.86, r * 0.13, PAPER_PALETTE.slate, PAPER_PALETTE.slateLight)}
+      {point(270, r * 0.86, r * 0.13, PAPER_PALETTE.slate, PAPER_PALETTE.slateLight)}
+      {[45, 135, 225, 315].map((a) => point(a, r * 0.52, r * 0.09, PAPER_PALETTE.kraftDark, PAPER_PALETTE.kraftLight))}
+      {/* jarum emas: batang panjang Utara–Selatan, berputar */}
+      <g transform={`rotate(${(needleAngle + wobble).toFixed(1)} ${x} ${y})`}>
+        <path d={`M${x},${y} L${x - r * 0.09},${y - r * 0.12} L${x},${y - r * 0.78} Z`} fill={KOMPAS_PALETTE.brick} filter="url(#pcPaperSoft)" />
+        <path d={`M${x},${y} L${x + r * 0.09},${y - r * 0.12} L${x},${y - r * 0.78} Z`} fill={KOMPAS_PALETTE.gold} filter="url(#pcPaperSoft)" />
+        <path d={`M${x},${y} L${x - r * 0.07},${y + r * 0.1} L${x},${y + r * 0.6} Z`} fill={PAPER_PALETTE.slate} filter="url(#pcPaperSoft)" />
+        <path d={`M${x},${y} L${x + r * 0.07},${y + r * 0.1} L${x},${y + r * 0.6} Z`} fill={PAPER_PALETTE.creamWarm} filter="url(#pcPaperSoft)" />
+      </g>
+      <circle cx={x} cy={y} r={r * 0.14} fill="url(#pcGoldGrad)" filter="url(#pcPaperSoft)" stroke={PAPER_PALETTE.brownDark} strokeWidth={2} />
+      <circle cx={x} cy={y} r={r * 0.05} fill={PAPER_PALETTE.ink} />
+      {/* huruf arah di luar cincin */}
+      {showLetters && letters.map((L) => {
+        const rad = (L.angle * Math.PI) / 180;
+        const lx = x + Math.sin(rad) * r * 1.26;
+        const ly = y - Math.cos(rad) * r * 1.26;
+        return (
+          <text key={L.ch} x={lx} y={ly + (L.big ? 22 : 16)} textAnchor="middle"
+            fontFamily="'Baloo 2','Arial Black',sans-serif" fontWeight={800}
+            fontSize={L.big ? 56 : 42}
+            fill={L.big ? KOMPAS_PALETTE.gold : PAPER_PALETTE.creamWarm}
+            style={{ filter: "drop-shadow(0 3px 0 rgba(10,16,30,0.5))" }}>
+            {L.ch}
+          </text>
+        );
+      })}
+    </g>
+  );
+};
+
+// ---------------- ombak kertas ----------------
+// 2–3 lapis ombak bergerigi halus (punggung ombak + buih putih di
+// puncak). Lapisan depan lebih gelap + lebih cepat (parallax di
+// pemanggil). f menggerakkan puncak ombak naik-turun.
+export const PaperWaves: React.FC<{
+  x: number; y: number; w: number; h?: number; f: number; seed?: number;
+  tone?: string; foam?: boolean; amp?: number;
+}> = ({ x, y, w, h = 90, f, seed = 211, tone = KOMPAS_PALETTE.sea, foam = true, amp = 10 }) => {
+  const rnd = pcRng(seed);
+  const crest: Pt[] = [];
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const px = x + (w * i) / n;
+    const bob = Math.sin(f * 0.06 + i * 1.1 + seed) * amp;
+    crest.push([px, y + bob + (rnd() * 2 - 1) * 3]);
+  }
+  const d = smoothOpenPath(crest) + ` L${x + w},${y + h} L${x},${y + h} Z`;
+  return (
+    <g>
+      <path d={d} fill={tone} filter="url(#pcPaperSoft)" />
+      {foam && crest.filter((_, i) => i % 2 === 0).map((p, i) => (
+        <ellipse key={i} cx={p[0]} cy={p[1] - 4} rx={16 + (i % 3) * 5} ry={6}
+          fill={KOMPAS_PALETTE.foam} opacity={0.85} filter="url(#pcPaperSoft)" />
+      ))}
+    </g>
+  );
+};
+
+// ---------------- bintang kertas ----------------
+// Bintang 4-sisi potongan kertas (bukan titik): terbaca sebagai
+// benda di langit malam. Kilau fungsi frame (opacity berdenyut).
+export const PaperStars: React.FC<{
+  f: number; seed: number; count?: number;
+  x: number; y: number; w: number; h: number;
+  tone?: string;
+}> = ({ f, seed, count = 18, x, y, w, h, tone = "#f6ead2" }) => {
+  const rnd = pcRng(seed);
+  const stars = Array.from({ length: count }, (_, i) => ({
+    cx: x + rnd() * w, cy: y + rnd() * h,
+    r: 5 + rnd() * 9, rot: rnd() * 45,
+    sp: 0.02 + rnd() * 0.04, ph: rnd() * Math.PI * 2,
+  }));
+  return (
+    <g>
+      {stars.map((s, i) => {
+        const tw = 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(f * s.sp * 6 + s.ph));
+        const rr = s.r;
+        return (
+          <path key={i}
+            d={`M${s.cx},${s.cy - rr} Q${s.cx + rr * 0.22},${s.cy - rr * 0.22} ${s.cx + rr},${s.cy} Q${s.cx + rr * 0.22},${s.cy + rr * 0.22} ${s.cx},${s.cy + rr} Q${s.cx - rr * 0.22},${s.cy + rr * 0.22} ${s.cx - rr},${s.cy} Q${s.cx - rr * 0.22},${s.cy - rr * 0.22} ${s.cx},${s.cy - rr} Z`}
+            fill={tone} opacity={tw} transform={`rotate(${s.rot.toFixed(1)} ${s.cx.toFixed(1)} ${s.cy.toFixed(1)})`} />
+        );
+      })}
+    </g>
+  );
+};
+
+// ---------------- kapal kertas ----------------
+// Jong Tiongkok (lambung melengkung ke atas di kedua ujung, layar
+// merah bata) atau karavel Eropa (lambung lurus, layar putih +
+// aksen merah bata). Origin di garis air (dasar lambung). heel:
+// kemiringan badan (derajat, fungsi frame di pemanggil untuk
+// goyangan ombak). sail: 0..1 — 1 layar penuh, 0 layar tergulung
+// (fase "kapal menempel pantai" S11).
+export const PaperShip: React.FC<{
+  x: number; y: number; scale?: number; f: number; seed?: number;
+  kind?: "jong" | "caravel"; heel?: number; sail?: number;
+  sailTone?: string; shadow?: number;
+}> = ({ x, y, scale = 1, f, seed = 221, kind = "jong", heel = 0, sail = 1, sailTone, shadow = 8 }) => {
+  const flutter = Math.sin(f * 0.06 + seed) * 2;
+  const mastH = kind === "jong" ? 210 : 230;
+  const sailFill = sailTone ?? (kind === "jong" ? KOMPAS_PALETTE.brick : PAPER_PALETTE.paperWhite);
+  const sailAccent = kind === "jong" ? KOMPAS_PALETTE.brickLight : KOMPAS_PALETTE.brick;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale}) rotate(${heel.toFixed(1)})`}>
+      <ellipse cx={0} cy={4} rx={150} ry={10} fill="#10233d" opacity={0.35} />
+      {/* lambung */}
+      {kind === "jong" ? (
+        <PaperShape
+          d={`M-150,-18 C-158,22 -120,52 -60,58 L60,58 C120,52 158,22 150,-18 C110,2 60,10 -10,10 L-60,6 C-110,2 -130,-6 -150,-18 Z`}
+          fill="url(#pcWood)" shadow={shadow} />
+      ) : (
+        <PaperShape
+          d={`M-140,-24 C-146,18 -110,52 -56,58 L70,58 C120,52 150,20 142,-30 C100,-6 40,4 -20,4 L-80,0 C-110,-6 -128,-14 -140,-24 Z`}
+          fill="url(#pcWood)" shadow={shadow} />
+      )}
+      {/* garis hias lambung + jendela buritan */}
+      <path d="M-120,18 Q0,34 120,18" fill="none" stroke={KOMPAS_PALETTE.gold} strokeWidth={4} opacity={0.7} />
+      {kind === "caravel" && (
+        <rect x={96} y={-22} width={34} height={30} rx={4} fill={PAPER_PALETTE.brownDark} filter="url(#pcPaperSoft)" />
+      )}
+      {/* tiang + layar (skala vertikal = sail: 1 penuh, 0 tergulung) */}
+      <g opacity={sail < 0.05 ? 0 : 1}>
+        <rect x={-4} y={-mastH} width={8} height={mastH} fill={PAPER_PALETTE.brownDark} filter="url(#pcPaperSoft)" />
+        <g transform={`translate(0 ${-mastH * (1 - sail) * 0.5}) scale(1 ${Math.max(0.06, sail)})`}>
+          <g transform={`rotate(${flutter.toFixed(1)} 0 ${-mastH * 0.6})`}>
+            <PaperShape
+              d={kind === "jong"
+                ? `M-6,${-mastH + 14} L-118,${-mastH + 130} Q-60,${-mastH + 108} -6,${-mastH + 126} L106,${-mastH + 118} Q60,${-mastH + 100} -6,${-mastH + 14} Z`
+                : `M-6,${-mastH + 14} L-104,${-mastH + 150} Q-40,${-mastH + 132} -6,${-mastH + 148} L96,${-mastH + 140} Q50,${-mastH + 124} -6,${-mastH + 14} Z`}
+              fill={sailFill} shadow={6} />
+            {/* lipatan layar: garis horizontal + bilah bambu (jong) */}
+            {[0.35, 0.6, 0.85].map((t, i) => (
+              <line key={i} x1={-100 + i * 8} y1={-mastH + 14 + (mastH - 40) * t} x2={96 - i * 6} y2={-mastH + 14 + (mastH - 40) * t + 4}
+                stroke={sailAccent} strokeWidth={3} opacity={0.55} />
+            ))}
+          </g>
+        </g>
+        {/* bendera emas di puncak tiang */}
+        <path d={`M4,${-mastH} L52,${-mastH + 8 + flutter * 0.4} L4,${-mastH + 18} Z`} fill={KOMPAS_PALETTE.gold} filter="url(#pcPaperSoft)" />
+      </g>
+      {/* layar tergulung: gulungan di kaki tiang, menempel di
+          lambung (bukan melayang di atasnya) */}
+      {sail < 0.05 && (
+        <g>
+          <rect x={-64} y={-16} width={128} height={18} rx={9} fill={sailFill} filter="url(#pcPaperSoft)" />
+          <line x1={-64} y1={-7} x2={64} y2={-7} stroke={sailAccent} strokeWidth={3} opacity={0.6} />
+        </g>
+      )}
+    </g>
+  );
+};
+
+// ---------------- peta kertas ----------------
+// Lembar peta dunia: perkamen sobek + garis pantai samar + daratan
+// (blob seeded) + rute bertitik emas. fill 0..1 mengontrol berapa
+// banyak peta yang "terisi": daratan + rute muncul bertahap
+// (opacity = clamp(fill*2 - i*0.2)). fill=0 → peta hampir kosong
+// (hanya garis pantai samar + tanda "?"); fill=1 → peta lengkap.
+export const PetaKertas: React.FC<{
+  x: number; y: number; w?: number; h?: number; seed?: number;
+  fill?: number; showQuestion?: boolean; shadow?: number;
+}> = ({ x, y, w = 560, h = 380, seed = 231, fill = 1, showQuestion = false, shadow = 12 }) => {
+  const rnd = pcRng(seed);
+  const lands = [
+    { cx: 0.2, cy: 0.3, r: 0.16 }, { cx: 0.45, cy: 0.24, r: 0.11 },
+    { cx: 0.68, cy: 0.42, r: 0.18 }, { cx: 0.3, cy: 0.66, r: 0.13 },
+    { cx: 0.72, cy: 0.7, r: 0.1 },
+  ];
+  const route = (pts: [number, number][]): string => {
+    const abs = pts.map(([px, py]) => [x + px * w, y + py * h] as Pt);
+    return smoothOpenPath(abs);
+  };
+  const routes: [number, number][][] = [
+    [[0.18, 0.34], [0.38, 0.3], [0.55, 0.42], [0.7, 0.4]],
+    [[0.7, 0.4], [0.6, 0.62], [0.4, 0.68]],
+    [[0.2, 0.32], [0.26, 0.55], [0.34, 0.66]],
+  ];
+  const landOp = (i: number) => Math.max(0, Math.min(1, fill * 1.6 - i * 0.18));
+  const routeOp = (i: number) => Math.max(0, Math.min(1, (fill - 0.35) * 2 - i * 0.25));
+  return (
+    <g>
+      <PaperShape d={tornRectPath(x, y, w, h, seed, 7)} fill={PAPER_PALETTE.paperWhite} shadow={shadow} />
+      {/* garis pantai samar (selalu ada, walau peta "kosong") */}
+      <path d={blobPath(x + w * 0.5, y + h * 0.5, w * 0.42, seed + 3, 0.22)} fill="none"
+        stroke={KOMPAS_PALETTE.seaLight} strokeWidth={3} opacity={0.35} strokeDasharray="10 8" />
+      {lands.map((L, i) => (
+        <path key={i} d={blobPath(x + L.cx * w, y + L.cy * h, L.r * w, seed + 10 + i, 0.24)}
+          fill={PAPER_PALETTE.kraft} opacity={landOp(i)} filter="url(#pcPaperSoft)" />
+      ))}
+      {routes.map((r, i) => (
+        <path key={i} d={route(r)} fill="none" stroke={KOMPAS_PALETTE.gold}
+          strokeWidth={5} strokeLinecap="round" strokeDasharray="2 12"
+          opacity={routeOp(i)} />
+      ))}
+      {/* titik kota di ujung rute */}
+      {[[0.18, 0.34], [0.7, 0.4], [0.4, 0.68]].map(([px, py], i) => (
+        <circle key={i} cx={x + px * w} cy={y + py * h} r={8} fill={KOMPAS_PALETTE.brick}
+          opacity={routeOp(i)} stroke={PAPER_PALETTE.paperWhite} strokeWidth={2} />
+      ))}
+      {/* mawar kompas mini di sudut peta */}
+      <g opacity={Math.max(0, Math.min(1, fill * 2 - 0.4))} transform={`translate(${x + w - 66} ${y + 62}) scale(0.32)`}>
+        <CompassRose x={0} y={0} r={100} f={0} seed={seed + 40} showLetters={false} shadow={0} />
+      </g>
+      {showQuestion && fill < 0.3 && (
+        <text x={x + w * 0.52} y={y + h * 0.55} textAnchor="middle"
+          fontFamily="'Baloo 2','Arial Black',sans-serif" fontWeight={800} fontSize={110}
+          fill={PAPER_PALETTE.slate} opacity={0.5}>?</text>
+      )}
+    </g>
+  );
+};
+
+// ---------------- sendok sinan ----------------
+// Sendok lodestone di atas piring perunggu bertanda arah (kotak
+// + lingkaran + huruf S di selatan). rotate: sudut sendok (derajat,
+// fungsi frame di pemanggil — berputar lalu berhenti ke selatan).
+// Origin di tengah piring.
+export const SinanSpoon: React.FC<{
+  x: number; y: number; scale?: number; rotate?: number; seed?: number; shadow?: number;
+}> = ({ x, y, scale = 1, rotate = 0, seed = 241, shadow = 8 }) => (
+  <g transform={`translate(${x} ${y}) scale(${scale})`}>
+    <g style={{ filter: `drop-shadow(0 ${shadow}px ${shadow}px rgba(10,16,30,0.5))` }}>
+      <path d={roughCirclePath(0, 0, 118, seed, 0.015)} fill="#8a6a45" filter="url(#pcPaperSoft)" />
+      <path d={roughCirclePath(0, 0, 100, seed + 1, 0.015)} fill="#a8845a" filter="url(#pcPaperSoft)" />
+      <rect x={-78} y={-78} width={156} height={156} fill="none" stroke={PAPER_PALETTE.brownDark} strokeWidth={4} opacity={0.7} />
+      <path d={roughCirclePath(0, 0, 62, seed + 2, 0.02)} fill="none" stroke={PAPER_PALETTE.brownDark} strokeWidth={3} opacity={0.7} />
+      {/* tanda arah: S di selatan (bawah), U di utara */}
+      <text x={0} y={96} textAnchor="middle" fontFamily="'Baloo 2',sans-serif" fontWeight={800} fontSize={26} fill={KOMPAS_PALETTE.brick}>S</text>
+      <text x={0} y={-72} textAnchor="middle" fontFamily="'Baloo 2',sans-serif" fontWeight={800} fontSize={22} fill={PAPER_PALETTE.brownDark}>U</text>
+    </g>
+    {/* sendok: mangkuk bundar + gagang panjang, berputar */}
+    <g transform={`rotate(${rotate.toFixed(1)})`}>
+      <ellipse cx={0} cy={-18} rx={34} ry={26} fill="#4a4a52" filter="url(#pcPaperSoft)" stroke="#2e2e36" strokeWidth={2} />
+      <ellipse cx={-6} cy={-22} rx={20} ry={13} fill="#6a6a74" opacity={0.8} />
+      <path d="M-10,4 L-16,84 Q0,96 16,84 L10,4 Z" fill="#4a4a52" filter="url(#pcPaperSoft)" stroke="#2e2e36" strokeWidth={2} />
+      <circle cx={0} cy={88} r={7} fill={KOMPAS_PALETTE.brick} />
+    </g>
+  </g>
+);
+
+// ---------------- ikan besi di mangkuk air ----------------
+// Ikan besi (bentuk ikan pipih) mengapung di mangkuk air biru.
+// rotate: sudut ikan (derajat, fungsi frame — berputar lalu
+// menetap menghadap selatan = 180). Origin di tengah mangkuk.
+export const IronFish: React.FC<{
+  x: number; y: number; scale?: number; f?: number; rotate?: number; seed?: number; shadow?: number;
+}> = ({ x, y, scale = 1, f = 0, rotate = 0, seed = 251, shadow = 8 }) => {
+  const bob = Math.sin(f * 0.05 + seed) * 2;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <ellipse cx={0} cy={34} rx={120} ry={14} fill="#10233d" opacity={0.3} />
+      {/* mangkuk: badan + air */}
+      <PaperShape d={`M-118,-6 C-122,42 -92,78 -40,84 L40,84 C92,78 122,42 118,-6 C70,14 -70,14 -118,-6 Z`}
+        fill={KOMPAS_PALETTE.sea} shadow={shadow} />
+      <ellipse cx={0} cy={-6} rx={118} ry={24} fill={KOMPAS_PALETTE.seaLight} filter="url(#pcPaperSoft)" />
+      <ellipse cx={0} cy={-6} rx={96} ry={17} fill="#5b8db0" opacity={0.8} />
+      {/* riak di sekitar ikan */}
+      <ellipse cx={0} cy={-6} rx={52 + Math.sin(f * 0.08) * 4} ry={9} fill="none" stroke={KOMPAS_PALETTE.foam} strokeWidth={2.5} opacity={0.6} />
+      {/* ikan besi, mengapung di permukaan air */}
+      <g transform={`translate(0 ${(-6 + bob).toFixed(1)}) rotate(${rotate.toFixed(1)})`}>
+        <path d="M-52,0 Q-20,-22 22,-8 L48,0 L22,8 Q-20,22 -52,0 Z" fill="#3c3c46" filter="url(#pcPaperSoft)" stroke="#23232c" strokeWidth={2} />
+        <path d="M-52,0 L-70,-16 L-66,0 L-70,16 Z" fill="#3c3c46" filter="url(#pcPaperSoft)" />
+        <circle cx={28} cy={-4} r={4} fill={KOMPAS_PALETTE.gold} />
+        <path d="M-8,-14 Q0,-26 10,-12" fill="none" stroke="#23232c" strokeWidth={2.5} />
+      </g>
+    </g>
+  );
+};
+
+// ---------------- jarum di sehelai sutra ----------------
+// Jarum emas digantung sehelai benang sutra vertikal dari atas
+// frame bagian; tilt: kemiringan jarum dari selatan (derajat,
+// fungsi frame — Shen Kuo: miring sedikit ke timur).
+// Origin di titik gantung (ujung atas benang).
+export const SilkNeedle: React.FC<{
+  x: number; y: number; threadLen?: number; f?: number; tilt?: number; seed?: number;
+}> = ({ x, y, threadLen = 190, f = 0, tilt = 0, seed = 261 }) => {
+  const sway = Math.sin(f * 0.05 + seed) * 2;
+  return (
+    <g>
+      <line x1={x} y1={y} x2={x + sway} y2={y + threadLen} stroke={PAPER_PALETTE.creamWarm} strokeWidth={3} opacity={0.9} />
+      <g transform={`translate(${(x + sway).toFixed(1)} ${y + threadLen}) rotate(${(tilt + Math.sin(f * 0.04) * 1.2).toFixed(1)})`}>
+        <path d="M-72,0 L72,0" stroke={KOMPAS_PALETTE.gold} strokeWidth={9} strokeLinecap="round" filter="url(#pcPaperSoft)" />
+        <path d="M-72,0 L-30,0" stroke={KOMPAS_PALETTE.brick} strokeWidth={9} strokeLinecap="round" />
+        <circle cx={0} cy={0} r={7} fill={PAPER_PALETTE.ink} />
+        <path d="M72,0 L84,0" stroke={KOMPAS_PALETTE.gold} strokeWidth={4} strokeLinecap="round" />
+      </g>
+      {/* bayangan jarum di meja di bawah */}
+      <ellipse cx={x + sway} cy={y + threadLen + 150} rx={72} ry={8} fill="#2e2015" opacity={0.25} />
+    </g>
+  );
+};
