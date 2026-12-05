@@ -1,0 +1,263 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Baloo 2,40,&H00FFFFFF,&H000000FF,&H00101820,&H64000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,340,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.59,Sub,,0,0,0,,{\c&H0000FFFF&}Bagaimana{\c&H00FFFFFF&} jika kopi tidak pernah ditemukan?
+Dialogue: 0,0:00:00.59,0:00:00.86,Sub,,0,0,0,,Bagaimana {\c&H0000FFFF&}jika{\c&H00FFFFFF&} kopi tidak pernah ditemukan?
+Dialogue: 0,0:00:00.86,0:00:01.12,Sub,,0,0,0,,Bagaimana jika {\c&H0000FFFF&}kopi{\c&H00FFFFFF&} tidak pernah ditemukan?
+Dialogue: 0,0:00:01.12,0:00:01.45,Sub,,0,0,0,,Bagaimana jika kopi {\c&H0000FFFF&}tidak{\c&H00FFFFFF&} pernah ditemukan?
+Dialogue: 0,0:00:01.45,0:00:01.84,Sub,,0,0,0,,Bagaimana jika kopi tidak {\c&H0000FFFF&}pernah{\c&H00FFFFFF&} ditemukan?
+Dialogue: 0,0:00:01.84,0:00:02.50,Sub,,0,0,0,,Bagaimana jika kopi tidak pernah {\c&H0000FFFF&}ditemukan?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:02.85,0:00:03.51,Sub,,0,0,0,,{\c&H0000FFFF&}Bayangkan{\c&H00FFFFFF&} dunia bangun tanpa aroma kopi,
+Dialogue: 0,0:00:03.51,0:00:03.88,Sub,,0,0,0,,Bayangkan {\c&H0000FFFF&}dunia{\c&H00FFFFFF&} bangun tanpa aroma kopi,
+Dialogue: 0,0:00:03.88,0:00:04.32,Sub,,0,0,0,,Bayangkan dunia {\c&H0000FFFF&}bangun{\c&H00FFFFFF&} tanpa aroma kopi,
+Dialogue: 0,0:00:04.32,0:00:04.68,Sub,,0,0,0,,Bayangkan dunia bangun {\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} aroma kopi,
+Dialogue: 0,0:00:04.68,0:00:05.05,Sub,,0,0,0,,Bayangkan dunia bangun tanpa {\c&H0000FFFF&}aroma{\c&H00FFFFFF&} kopi,
+Dialogue: 0,0:00:05.05,0:00:05.42,Sub,,0,0,0,,Bayangkan dunia bangun tanpa aroma {\c&H0000FFFF&}kopi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.42,0:00:05.78,Sub,,0,0,0,,{\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} warung kopi,
+Dialogue: 0,0:00:05.78,0:00:06.22,Sub,,0,0,0,,tanpa {\c&H0000FFFF&}warung{\c&H00FFFFFF&} kopi,
+Dialogue: 0,0:00:06.22,0:00:06.59,Sub,,0,0,0,,tanpa warung {\c&H0000FFFF&}kopi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:06.59,0:00:06.95,Sub,,0,0,0,,{\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} cangkir pertama di pagi hari.
+Dialogue: 0,0:00:06.95,0:00:07.47,Sub,,0,0,0,,tanpa {\c&H0000FFFF&}cangkir{\c&H00FFFFFF&} pertama di pagi hari.
+Dialogue: 0,0:00:07.47,0:00:07.98,Sub,,0,0,0,,tanpa cangkir {\c&H0000FFFF&}pertama{\c&H00FFFFFF&} di pagi hari.
+Dialogue: 0,0:00:07.98,0:00:08.12,Sub,,0,0,0,,tanpa cangkir pertama {\c&H0000FFFF&}di{\c&H00FFFFFF&} pagi hari.
+Dialogue: 0,0:00:08.12,0:00:08.42,Sub,,0,0,0,,tanpa cangkir pertama di {\c&H0000FFFF&}pagi{\c&H00FFFFFF&} hari.
+Dialogue: 0,0:00:08.42,0:00:08.78,Sub,,0,0,0,,tanpa cangkir pertama di pagi {\c&H0000FFFF&}hari.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.13,0:00:09.63,Sub,,0,0,0,,{\c&H0000FFFF&}Sekitar{\c&H00FFFFFF&} tahun 850,
+Dialogue: 0,0:00:09.63,0:00:09.98,Sub,,0,0,0,,Sekitar {\c&H0000FFFF&}tahun{\c&H00FFFFFF&} 850,
+Dialogue: 0,0:00:09.98,0:00:10.26,Sub,,0,0,0,,Sekitar tahun {\c&H0000FFFF&}850,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:10.26,0:00:10.40,Sub,,0,0,0,,{\c&H0000FFFF&}di{\c&H00FFFFFF&} dataran tinggi Ethiopia,
+Dialogue: 0,0:00:10.40,0:00:10.89,Sub,,0,0,0,,di {\c&H0000FFFF&}dataran{\c&H00FFFFFF&} tinggi Ethiopia,
+Dialogue: 0,0:00:10.89,0:00:11.31,Sub,,0,0,0,,di dataran {\c&H0000FFFF&}tinggi{\c&H00FFFFFF&} Ethiopia,
+Dialogue: 0,0:00:11.31,0:00:11.95,Sub,,0,0,0,,di dataran tinggi {\c&H0000FFFF&}Ethiopia,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.95,0:00:12.44,Sub,,0,0,0,,{\c&H0000FFFF&}seorang{\c&H00FFFFFF&} penggembala muda bernama Kaldi melihat kambingnya
+Dialogue: 0,0:00:12.44,0:00:13.21,Sub,,0,0,0,,seorang {\c&H0000FFFF&}penggembala{\c&H00FFFFFF&} muda bernama Kaldi melihat kambingnya
+Dialogue: 0,0:00:13.21,0:00:13.49,Sub,,0,0,0,,seorang penggembala {\c&H0000FFFF&}muda{\c&H00FFFFFF&} bernama Kaldi melihat kambingnya
+Dialogue: 0,0:00:13.49,0:00:13.98,Sub,,0,0,0,,seorang penggembala muda {\c&H0000FFFF&}bernama{\c&H00FFFFFF&} Kaldi melihat kambingnya
+Dialogue: 0,0:00:13.98,0:00:14.33,Sub,,0,0,0,,seorang penggembala muda bernama {\c&H0000FFFF&}Kaldi{\c&H00FFFFFF&} melihat kambingnya
+Dialogue: 0,0:00:14.33,0:00:14.83,Sub,,0,0,0,,seorang penggembala muda bernama Kaldi {\c&H0000FFFF&}melihat{\c&H00FFFFFF&} kambingnya
+Dialogue: 0,0:00:14.83,0:00:15.53,Sub,,0,0,0,,seorang penggembala muda bernama Kaldi melihat {\c&H0000FFFF&}kambingnya{\c&H00FFFFFF&}
+Dialogue: 0,0:00:15.53,0:00:16.58,Sub,,0,0,0,,{\c&H0000FFFF&}melompat-lompat{\c&H00FFFFFF&} semalaman setelah makan buah merah dari semak.
+Dialogue: 0,0:00:16.58,0:00:17.21,Sub,,0,0,0,,melompat-lompat {\c&H0000FFFF&}semalaman{\c&H00FFFFFF&} setelah makan buah merah dari semak.
+Dialogue: 0,0:00:17.21,0:00:17.71,Sub,,0,0,0,,melompat-lompat semalaman {\c&H0000FFFF&}setelah{\c&H00FFFFFF&} makan buah merah dari semak.
+Dialogue: 0,0:00:17.71,0:00:18.06,Sub,,0,0,0,,melompat-lompat semalaman setelah {\c&H0000FFFF&}makan{\c&H00FFFFFF&} buah merah dari semak.
+Dialogue: 0,0:00:18.06,0:00:18.34,Sub,,0,0,0,,melompat-lompat semalaman setelah makan {\c&H0000FFFF&}buah{\c&H00FFFFFF&} merah dari semak.
+Dialogue: 0,0:00:18.34,0:00:18.69,Sub,,0,0,0,,melompat-lompat semalaman setelah makan buah {\c&H0000FFFF&}merah{\c&H00FFFFFF&} dari semak.
+Dialogue: 0,0:00:18.69,0:00:18.97,Sub,,0,0,0,,melompat-lompat semalaman setelah makan buah merah {\c&H0000FFFF&}dari{\c&H00FFFFFF&} semak.
+Dialogue: 0,0:00:18.97,0:00:19.39,Sub,,0,0,0,,melompat-lompat semalaman setelah makan buah merah dari {\c&H0000FFFF&}semak.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.74,0:00:20.08,Sub,,0,0,0,,{\c&H0000FFFF&}Kaldi{\c&H00FFFFFF&} mencoba buah itu sendiri,
+Dialogue: 0,0:00:20.08,0:00:20.56,Sub,,0,0,0,,Kaldi {\c&H0000FFFF&}mencoba{\c&H00FFFFFF&} buah itu sendiri,
+Dialogue: 0,0:00:20.56,0:00:20.84,Sub,,0,0,0,,Kaldi mencoba {\c&H0000FFFF&}buah{\c&H00FFFFFF&} itu sendiri,
+Dialogue: 0,0:00:20.84,0:00:21.04,Sub,,0,0,0,,Kaldi mencoba buah {\c&H0000FFFF&}itu{\c&H00FFFFFF&} sendiri,
+Dialogue: 0,0:00:21.04,0:00:21.59,Sub,,0,0,0,,Kaldi mencoba buah itu {\c&H0000FFFF&}sendiri,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:21.59,0:00:22.13,Sub,,0,0,0,,{\c&H0000FFFF&}tubuhnya{\c&H00FFFFFF&} ikut bersemangat,
+Dialogue: 0,0:00:22.13,0:00:22.41,Sub,,0,0,0,,tubuhnya {\c&H0000FFFF&}ikut{\c&H00FFFFFF&} bersemangat,
+Dialogue: 0,0:00:22.41,0:00:23.23,Sub,,0,0,0,,tubuhnya ikut {\c&H0000FFFF&}bersemangat,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:23.23,0:00:23.50,Sub,,0,0,0,,{\c&H0000FFFF&}lalu{\c&H00FFFFFF&} ia membawa buah aneh itu ke biara terdekat.
+Dialogue: 0,0:00:23.50,0:00:23.64,Sub,,0,0,0,,lalu {\c&H0000FFFF&}ia{\c&H00FFFFFF&} membawa buah aneh itu ke biara terdekat.
+Dialogue: 0,0:00:23.64,0:00:24.11,Sub,,0,0,0,,lalu ia {\c&H0000FFFF&}membawa{\c&H00FFFFFF&} buah aneh itu ke biara terdekat.
+Dialogue: 0,0:00:24.11,0:00:24.39,Sub,,0,0,0,,lalu ia membawa {\c&H0000FFFF&}buah{\c&H00FFFFFF&} aneh itu ke biara terdekat.
+Dialogue: 0,0:00:24.39,0:00:24.66,Sub,,0,0,0,,lalu ia membawa buah {\c&H0000FFFF&}aneh{\c&H00FFFFFF&} itu ke biara terdekat.
+Dialogue: 0,0:00:24.66,0:00:24.86,Sub,,0,0,0,,lalu ia membawa buah aneh {\c&H0000FFFF&}itu{\c&H00FFFFFF&} ke biara terdekat.
+Dialogue: 0,0:00:24.86,0:00:25.00,Sub,,0,0,0,,lalu ia membawa buah aneh itu {\c&H0000FFFF&}ke{\c&H00FFFFFF&} biara terdekat.
+Dialogue: 0,0:00:25.00,0:00:25.34,Sub,,0,0,0,,lalu ia membawa buah aneh itu ke {\c&H0000FFFF&}biara{\c&H00FFFFFF&} terdekat.
+Dialogue: 0,0:00:25.34,0:00:25.96,Sub,,0,0,0,,lalu ia membawa buah aneh itu ke biara {\c&H0000FFFF&}terdekat.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:26.31,0:00:26.52,Sub,,0,0,0,,{\c&H0000FFFF&}Ini{\c&H00FFFFFF&} legenda, bukan catatan resmi,
+Dialogue: 0,0:00:26.52,0:00:27.08,Sub,,0,0,0,,Ini {\c&H0000FFFF&}legenda,{\c&H00FFFFFF&} bukan catatan resmi,
+Dialogue: 0,0:00:27.08,0:00:27.44,Sub,,0,0,0,,Ini legenda, {\c&H0000FFFF&}bukan{\c&H00FFFFFF&} catatan resmi,
+Dialogue: 0,0:00:27.44,0:00:27.93,Sub,,0,0,0,,Ini legenda, bukan {\c&H0000FFFF&}catatan{\c&H00FFFFFF&} resmi,
+Dialogue: 0,0:00:27.93,0:00:28.35,Sub,,0,0,0,,Ini legenda, bukan catatan {\c&H0000FFFF&}resmi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:28.35,0:00:28.63,Sub,,0,0,0,,{\c&H0000FFFF&}tapi{\c&H00FFFFFF&} dari sinilah kisah kopi mulai menyebar
+Dialogue: 0,0:00:28.63,0:00:28.92,Sub,,0,0,0,,tapi {\c&H0000FFFF&}dari{\c&H00FFFFFF&} sinilah kisah kopi mulai menyebar
+Dialogue: 0,0:00:28.92,0:00:29.41,Sub,,0,0,0,,tapi dari {\c&H0000FFFF&}sinilah{\c&H00FFFFFF&} kisah kopi mulai menyebar
+Dialogue: 0,0:00:29.41,0:00:29.76,Sub,,0,0,0,,tapi dari sinilah {\c&H0000FFFF&}kisah{\c&H00FFFFFF&} kopi mulai menyebar
+Dialogue: 0,0:00:29.76,0:00:30.04,Sub,,0,0,0,,tapi dari sinilah kisah {\c&H0000FFFF&}kopi{\c&H00FFFFFF&} mulai menyebar
+Dialogue: 0,0:00:30.04,0:00:30.40,Sub,,0,0,0,,tapi dari sinilah kisah kopi {\c&H0000FFFF&}mulai{\c&H00FFFFFF&} menyebar
+Dialogue: 0,0:00:30.40,0:00:30.96,Sub,,0,0,0,,tapi dari sinilah kisah kopi mulai {\c&H0000FFFF&}menyebar{\c&H00FFFFFF&}
+Dialogue: 0,0:00:30.96,0:00:31.24,Sub,,0,0,0,,{\c&H0000FFFF&}dari{\c&H00FFFFFF&} mulut ke mulut.
+Dialogue: 0,0:00:31.24,0:00:31.59,Sub,,0,0,0,,dari {\c&H0000FFFF&}mulut{\c&H00FFFFFF&} ke mulut.
+Dialogue: 0,0:00:31.59,0:00:31.74,Sub,,0,0,0,,dari mulut {\c&H0000FFFF&}ke{\c&H00FFFFFF&} mulut.
+Dialogue: 0,0:00:31.74,0:00:32.16,Sub,,0,0,0,,dari mulut ke {\c&H0000FFFF&}mulut.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:32.51,0:00:32.81,Sub,,0,0,0,,{\c&H0000FFFF&}Abad{\c&H00FFFFFF&} ke-15, di Yaman,
+Dialogue: 0,0:00:32.81,0:00:33.26,Sub,,0,0,0,,Abad {\c&H0000FFFF&}ke-15,{\c&H00FFFFFF&} di Yaman,
+Dialogue: 0,0:00:33.26,0:00:33.41,Sub,,0,0,0,,Abad ke-15, {\c&H0000FFFF&}di{\c&H00FFFFFF&} Yaman,
+Dialogue: 0,0:00:33.41,0:00:33.86,Sub,,0,0,0,,Abad ke-15, di {\c&H0000FFFF&}Yaman,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:33.86,0:00:34.16,Sub,,0,0,0,,{\c&H0000FFFF&}kaum{\c&H00FFFFFF&} Sufi menyeduh biji sangrai itu agar
+Dialogue: 0,0:00:34.16,0:00:34.45,Sub,,0,0,0,,kaum {\c&H0000FFFF&}Sufi{\c&H00FFFFFF&} menyeduh biji sangrai itu agar
+Dialogue: 0,0:00:34.45,0:00:35.05,Sub,,0,0,0,,kaum Sufi {\c&H0000FFFF&}menyeduh{\c&H00FFFFFF&} biji sangrai itu agar
+Dialogue: 0,0:00:35.05,0:00:35.35,Sub,,0,0,0,,kaum Sufi menyeduh {\c&H0000FFFF&}biji{\c&H00FFFFFF&} sangrai itu agar
+Dialogue: 0,0:00:35.35,0:00:35.88,Sub,,0,0,0,,kaum Sufi menyeduh biji {\c&H0000FFFF&}sangrai{\c&H00FFFFFF&} itu agar
+Dialogue: 0,0:00:35.88,0:00:36.10,Sub,,0,0,0,,kaum Sufi menyeduh biji sangrai {\c&H0000FFFF&}itu{\c&H00FFFFFF&} agar
+Dialogue: 0,0:00:36.10,0:00:36.40,Sub,,0,0,0,,kaum Sufi menyeduh biji sangrai itu {\c&H0000FFFF&}agar{\c&H00FFFFFF&}
+Dialogue: 0,0:00:36.40,0:00:36.70,Sub,,0,0,0,,{\c&H0000FFFF&}bisa{\c&H00FFFFFF&} begadang berdoa semalam suntuk.
+Dialogue: 0,0:00:36.70,0:00:37.30,Sub,,0,0,0,,bisa {\c&H0000FFFF&}begadang{\c&H00FFFFFF&} berdoa semalam suntuk.
+Dialogue: 0,0:00:37.30,0:00:37.75,Sub,,0,0,0,,bisa begadang {\c&H0000FFFF&}berdoa{\c&H00FFFFFF&} semalam suntuk.
+Dialogue: 0,0:00:37.75,0:00:38.27,Sub,,0,0,0,,bisa begadang berdoa {\c&H0000FFFF&}semalam{\c&H00FFFFFF&} suntuk.
+Dialogue: 0,0:00:38.27,0:00:38.79,Sub,,0,0,0,,bisa begadang berdoa semalam {\c&H0000FFFF&}suntuk.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:39.14,0:00:39.42,Sub,,0,0,0,,{\c&H0000FFFF&}Lalu{\c&H00FFFFFF&} lahirlah kedai kopi,
+Dialogue: 0,0:00:39.42,0:00:39.98,Sub,,0,0,0,,Lalu {\c&H0000FFFF&}lahirlah{\c&H00FFFFFF&} kedai kopi,
+Dialogue: 0,0:00:39.98,0:00:40.34,Sub,,0,0,0,,Lalu lahirlah {\c&H0000FFFF&}kedai{\c&H00FFFFFF&} kopi,
+Dialogue: 0,0:00:40.34,0:00:40.69,Sub,,0,0,0,,Lalu lahirlah kedai {\c&H0000FFFF&}kopi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:40.69,0:00:41.11,Sub,,0,0,0,,{\c&H0000FFFF&}qahveh{\c&H00FFFFFF&} khaneh, yang disebut sekolah kebijaksanaan,
+Dialogue: 0,0:00:41.11,0:00:41.60,Sub,,0,0,0,,qahveh {\c&H0000FFFF&}khaneh,{\c&H00FFFFFF&} yang disebut sekolah kebijaksanaan,
+Dialogue: 0,0:00:41.60,0:00:41.88,Sub,,0,0,0,,qahveh khaneh, {\c&H0000FFFF&}yang{\c&H00FFFFFF&} disebut sekolah kebijaksanaan,
+Dialogue: 0,0:00:41.88,0:00:42.37,Sub,,0,0,0,,qahveh khaneh, yang {\c&H0000FFFF&}disebut{\c&H00FFFFFF&} sekolah kebijaksanaan,
+Dialogue: 0,0:00:42.37,0:00:42.86,Sub,,0,0,0,,qahveh khaneh, yang disebut {\c&H0000FFFF&}sekolah{\c&H00FFFFFF&} kebijaksanaan,
+Dialogue: 0,0:00:42.86,0:00:43.84,Sub,,0,0,0,,qahveh khaneh, yang disebut sekolah {\c&H0000FFFF&}kebijaksanaan,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:43.84,0:00:44.26,Sub,,0,0,0,,{\c&H0000FFFF&}tempat{\c&H00FFFFFF&} orang berilmu ngobrol,
+Dialogue: 0,0:00:44.26,0:00:44.62,Sub,,0,0,0,,tempat {\c&H0000FFFF&}orang{\c&H00FFFFFF&} berilmu ngobrol,
+Dialogue: 0,0:00:44.62,0:00:45.11,Sub,,0,0,0,,tempat orang {\c&H0000FFFF&}berilmu{\c&H00FFFFFF&} ngobrol,
+Dialogue: 0,0:00:45.11,0:00:45.67,Sub,,0,0,0,,tempat orang berilmu {\c&H0000FFFF&}ngobrol,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:45.67,0:00:45.95,Sub,,0,0,0,,{\c&H0000FFFF&}main{\c&H00FFFFFF&} catur, dan membahas berita.
+Dialogue: 0,0:00:45.95,0:00:46.37,Sub,,0,0,0,,main {\c&H0000FFFF&}catur,{\c&H00FFFFFF&} dan membahas berita.
+Dialogue: 0,0:00:46.37,0:00:46.58,Sub,,0,0,0,,main catur, {\c&H0000FFFF&}dan{\c&H00FFFFFF&} membahas berita.
+Dialogue: 0,0:00:46.58,0:00:47.14,Sub,,0,0,0,,main catur, dan {\c&H0000FFFF&}membahas{\c&H00FFFFFF&} berita.
+Dialogue: 0,0:00:47.14,0:00:47.63,Sub,,0,0,0,,main catur, dan membahas {\c&H0000FFFF&}berita.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:47.98,0:00:48.36,Sub,,0,0,0,,{\c&H0000FFFF&}Tahun{\c&H00FFFFFF&} 1511, penguasa Mekkah sempat melarang kedai
+Dialogue: 0,0:00:48.36,0:00:48.75,Sub,,0,0,0,,Tahun {\c&H0000FFFF&}1511,{\c&H00FFFFFF&} penguasa Mekkah sempat melarang kedai
+Dialogue: 0,0:00:48.75,0:00:49.36,Sub,,0,0,0,,Tahun 1511, {\c&H0000FFFF&}penguasa{\c&H00FFFFFF&} Mekkah sempat melarang kedai
+Dialogue: 0,0:00:49.36,0:00:49.82,Sub,,0,0,0,,Tahun 1511, penguasa {\c&H0000FFFF&}Mekkah{\c&H00FFFFFF&} sempat melarang kedai
+Dialogue: 0,0:00:49.82,0:00:50.28,Sub,,0,0,0,,Tahun 1511, penguasa Mekkah {\c&H0000FFFF&}sempat{\c&H00FFFFFF&} melarang kedai
+Dialogue: 0,0:00:50.28,0:00:50.90,Sub,,0,0,0,,Tahun 1511, penguasa Mekkah sempat {\c&H0000FFFF&}melarang{\c&H00FFFFFF&} kedai
+Dialogue: 0,0:00:50.90,0:00:51.28,Sub,,0,0,0,,Tahun 1511, penguasa Mekkah sempat melarang {\c&H0000FFFF&}kedai{\c&H00FFFFFF&}
+Dialogue: 0,0:00:51.28,0:00:51.59,Sub,,0,0,0,,{\c&H0000FFFF&}kopi{\c&H00FFFFFF&} itu, karena takut pada perkumpulan bebas
+Dialogue: 0,0:00:51.59,0:00:51.89,Sub,,0,0,0,,kopi {\c&H0000FFFF&}itu,{\c&H00FFFFFF&} karena takut pada perkumpulan bebas
+Dialogue: 0,0:00:51.89,0:00:52.35,Sub,,0,0,0,,kopi itu, {\c&H0000FFFF&}karena{\c&H00FFFFFF&} takut pada perkumpulan bebas
+Dialogue: 0,0:00:52.35,0:00:52.73,Sub,,0,0,0,,kopi itu, karena {\c&H0000FFFF&}takut{\c&H00FFFFFF&} pada perkumpulan bebas
+Dialogue: 0,0:00:52.73,0:00:53.04,Sub,,0,0,0,,kopi itu, karena takut {\c&H0000FFFF&}pada{\c&H00FFFFFF&} perkumpulan bebas
+Dialogue: 0,0:00:53.04,0:00:53.88,Sub,,0,0,0,,kopi itu, karena takut pada {\c&H0000FFFF&}perkumpulan{\c&H00FFFFFF&} bebas
+Dialogue: 0,0:00:53.88,0:00:54.27,Sub,,0,0,0,,kopi itu, karena takut pada perkumpulan {\c&H0000FFFF&}bebas{\c&H00FFFFFF&}
+Dialogue: 0,0:00:54.27,0:00:54.58,Sub,,0,0,0,,{\c&H0000FFFF&}yang{\c&H00FFFFFF&} tak bisa dikendalikan.
+Dialogue: 0,0:00:54.58,0:00:54.80,Sub,,0,0,0,,yang {\c&H0000FFFF&}tak{\c&H00FFFFFF&} bisa dikendalikan.
+Dialogue: 0,0:00:54.80,0:00:55.11,Sub,,0,0,0,,yang tak {\c&H0000FFFF&}bisa{\c&H00FFFFFF&} dikendalikan.
+Dialogue: 0,0:00:55.11,0:00:56.11,Sub,,0,0,0,,yang tak bisa {\c&H0000FFFF&}dikendalikan.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:56.46,0:00:56.85,Sub,,0,0,0,,{\c&H0000FFFF&}Kopi{\c&H00FFFFFF&} masuk Eropa lewat jalur dagang Venesia,
+Dialogue: 0,0:00:56.85,0:00:57.33,Sub,,0,0,0,,Kopi {\c&H0000FFFF&}masuk{\c&H00FFFFFF&} Eropa lewat jalur dagang Venesia,
+Dialogue: 0,0:00:57.33,0:00:57.82,Sub,,0,0,0,,Kopi masuk {\c&H0000FFFF&}Eropa{\c&H00FFFFFF&} lewat jalur dagang Venesia,
+Dialogue: 0,0:00:57.82,0:00:58.30,Sub,,0,0,0,,Kopi masuk Eropa {\c&H0000FFFF&}lewat{\c&H00FFFFFF&} jalur dagang Venesia,
+Dialogue: 0,0:00:58.30,0:00:58.79,Sub,,0,0,0,,Kopi masuk Eropa lewat {\c&H0000FFFF&}jalur{\c&H00FFFFFF&} dagang Venesia,
+Dialogue: 0,0:00:58.79,0:00:59.37,Sub,,0,0,0,,Kopi masuk Eropa lewat jalur {\c&H0000FFFF&}dagang{\c&H00FFFFFF&} Venesia,
+Dialogue: 0,0:00:59.37,0:01:00.15,Sub,,0,0,0,,Kopi masuk Eropa lewat jalur dagang {\c&H0000FFFF&}Venesia,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:00.15,0:01:00.44,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} tahun 1652 kedai kopi pertama berdiri di London.
+Dialogue: 0,0:01:00.44,0:01:00.93,Sub,,0,0,0,,dan {\c&H0000FFFF&}tahun{\c&H00FFFFFF&} 1652 kedai kopi pertama berdiri di London.
+Dialogue: 0,0:01:00.93,0:01:01.31,Sub,,0,0,0,,dan tahun {\c&H0000FFFF&}1652{\c&H00FFFFFF&} kedai kopi pertama berdiri di London.
+Dialogue: 0,0:01:01.31,0:01:01.80,Sub,,0,0,0,,dan tahun 1652 {\c&H0000FFFF&}kedai{\c&H00FFFFFF&} kopi pertama berdiri di London.
+Dialogue: 0,0:01:01.80,0:01:02.19,Sub,,0,0,0,,dan tahun 1652 kedai {\c&H0000FFFF&}kopi{\c&H00FFFFFF&} pertama berdiri di London.
+Dialogue: 0,0:01:02.19,0:01:02.87,Sub,,0,0,0,,dan tahun 1652 kedai kopi {\c&H0000FFFF&}pertama{\c&H00FFFFFF&} berdiri di London.
+Dialogue: 0,0:01:02.87,0:01:03.55,Sub,,0,0,0,,dan tahun 1652 kedai kopi pertama {\c&H0000FFFF&}berdiri{\c&H00FFFFFF&} di London.
+Dialogue: 0,0:01:03.55,0:01:03.74,Sub,,0,0,0,,dan tahun 1652 kedai kopi pertama berdiri {\c&H0000FFFF&}di{\c&H00FFFFFF&} London.
+Dialogue: 0,0:01:03.74,0:01:04.42,Sub,,0,0,0,,dan tahun 1652 kedai kopi pertama berdiri di {\c&H0000FFFF&}London.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:04.77,0:01:05.19,Sub,,0,0,0,,{\c&H0000FFFF&}Tahun{\c&H00FFFFFF&} 1700, London sudah punya ratusan kedai,
+Dialogue: 0,0:01:05.19,0:01:05.61,Sub,,0,0,0,,Tahun {\c&H0000FFFF&}1700,{\c&H00FFFFFF&} London sudah punya ratusan kedai,
+Dialogue: 0,0:01:05.61,0:01:06.11,Sub,,0,0,0,,Tahun 1700, {\c&H0000FFFF&}London{\c&H00FFFFFF&} sudah punya ratusan kedai,
+Dialogue: 0,0:01:06.11,0:01:06.53,Sub,,0,0,0,,Tahun 1700, London {\c&H0000FFFF&}sudah{\c&H00FFFFFF&} punya ratusan kedai,
+Dialogue: 0,0:01:06.53,0:01:06.94,Sub,,0,0,0,,Tahun 1700, London sudah {\c&H0000FFFF&}punya{\c&H00FFFFFF&} ratusan kedai,
+Dialogue: 0,0:01:06.94,0:01:07.53,Sub,,0,0,0,,Tahun 1700, London sudah punya {\c&H0000FFFF&}ratusan{\c&H00FFFFFF&} kedai,
+Dialogue: 0,0:01:07.53,0:01:08.03,Sub,,0,0,0,,Tahun 1700, London sudah punya ratusan {\c&H0000FFFF&}kedai,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:08.03,0:01:08.28,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} di kedai Edward Lloyd,
+Dialogue: 0,0:01:08.28,0:01:08.45,Sub,,0,0,0,,dan {\c&H0000FFFF&}di{\c&H00FFFFFF&} kedai Edward Lloyd,
+Dialogue: 0,0:01:08.45,0:01:08.87,Sub,,0,0,0,,dan di {\c&H0000FFFF&}kedai{\c&H00FFFFFF&} Edward Lloyd,
+Dialogue: 0,0:01:08.87,0:01:09.37,Sub,,0,0,0,,dan di kedai {\c&H0000FFFF&}Edward{\c&H00FFFFFF&} Lloyd,
+Dialogue: 0,0:01:09.37,0:01:09.87,Sub,,0,0,0,,dan di kedai Edward {\c&H0000FFFF&}Lloyd,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:09.87,0:01:10.45,Sub,,0,0,0,,{\c&H0000FFFF&}pemilik{\c&H00FFFFFF&} kapal dan penjamin bertemu hingga lahir
+Dialogue: 0,0:01:10.45,0:01:10.87,Sub,,0,0,0,,pemilik {\c&H0000FFFF&}kapal{\c&H00FFFFFF&} dan penjamin bertemu hingga lahir
+Dialogue: 0,0:01:10.87,0:01:11.12,Sub,,0,0,0,,pemilik kapal {\c&H0000FFFF&}dan{\c&H00FFFFFF&} penjamin bertemu hingga lahir
+Dialogue: 0,0:01:11.12,0:01:11.79,Sub,,0,0,0,,pemilik kapal dan {\c&H0000FFFF&}penjamin{\c&H00FFFFFF&} bertemu hingga lahir
+Dialogue: 0,0:01:11.79,0:01:12.38,Sub,,0,0,0,,pemilik kapal dan penjamin {\c&H0000FFFF&}bertemu{\c&H00FFFFFF&} hingga lahir
+Dialogue: 0,0:01:12.38,0:01:12.88,Sub,,0,0,0,,pemilik kapal dan penjamin bertemu {\c&H0000FFFF&}hingga{\c&H00FFFFFF&} lahir
+Dialogue: 0,0:01:12.88,0:01:13.29,Sub,,0,0,0,,pemilik kapal dan penjamin bertemu hingga {\c&H0000FFFF&}lahir{\c&H00FFFFFF&}
+Dialogue: 0,0:01:13.29,0:01:13.88,Sub,,0,0,0,,{\c&H0000FFFF&}Lloyd's{\c&H00FFFFFF&} of London.
+Dialogue: 0,0:01:13.88,0:01:14.05,Sub,,0,0,0,,Lloyd's {\c&H0000FFFF&}of{\c&H00FFFFFF&} London.
+Dialogue: 0,0:01:14.05,0:01:14.63,Sub,,0,0,0,,Lloyd's of {\c&H0000FFFF&}London.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:14.98,0:01:15.36,Sub,,0,0,0,,{\c&H0000FFFF&}Tanpa{\c&H00FFFFFF&} kedai kopi,
+Dialogue: 0,0:01:15.36,0:01:15.74,Sub,,0,0,0,,Tanpa {\c&H0000FFFF&}kedai{\c&H00FFFFFF&} kopi,
+Dialogue: 0,0:01:15.74,0:01:16.12,Sub,,0,0,0,,Tanpa kedai {\c&H0000FFFF&}kopi,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:16.12,0:01:16.65,Sub,,0,0,0,,{\c&H0000FFFF&}ide-ide{\c&H00FFFFFF&} besar Pencerahan tak punya ruang publik
+Dialogue: 0,0:01:16.65,0:01:17.03,Sub,,0,0,0,,ide-ide {\c&H0000FFFF&}besar{\c&H00FFFFFF&} Pencerahan tak punya ruang publik
+Dialogue: 0,0:01:17.03,0:01:17.79,Sub,,0,0,0,,ide-ide besar {\c&H0000FFFF&}Pencerahan{\c&H00FFFFFF&} tak punya ruang publik
+Dialogue: 0,0:01:17.79,0:01:18.01,Sub,,0,0,0,,ide-ide besar Pencerahan {\c&H0000FFFF&}tak{\c&H00FFFFFF&} punya ruang publik
+Dialogue: 0,0:01:18.01,0:01:18.39,Sub,,0,0,0,,ide-ide besar Pencerahan tak {\c&H0000FFFF&}punya{\c&H00FFFFFF&} ruang publik
+Dialogue: 0,0:01:18.39,0:01:18.77,Sub,,0,0,0,,ide-ide besar Pencerahan tak punya {\c&H0000FFFF&}ruang{\c&H00FFFFFF&} publik
+Dialogue: 0,0:01:18.77,0:01:19.23,Sub,,0,0,0,,ide-ide besar Pencerahan tak punya ruang {\c&H0000FFFF&}publik{\c&H00FFFFFF&}
+Dialogue: 0,0:01:19.23,0:01:19.61,Sub,,0,0,0,,{\c&H0000FFFF&}untuk{\c&H00FFFFFF&} diperdebatkan, dan asuransi pelayaran modern tak
+Dialogue: 0,0:01:19.61,0:01:20.67,Sub,,0,0,0,,untuk {\c&H0000FFFF&}diperdebatkan,{\c&H00FFFFFF&} dan asuransi pelayaran modern tak
+Dialogue: 0,0:01:20.67,0:01:20.89,Sub,,0,0,0,,untuk diperdebatkan, {\c&H0000FFFF&}dan{\c&H00FFFFFF&} asuransi pelayaran modern tak
+Dialogue: 0,0:01:20.89,0:01:21.50,Sub,,0,0,0,,untuk diperdebatkan, dan {\c&H0000FFFF&}asuransi{\c&H00FFFFFF&} pelayaran modern tak
+Dialogue: 0,0:01:21.50,0:01:22.18,Sub,,0,0,0,,untuk diperdebatkan, dan asuransi {\c&H0000FFFF&}pelayaran{\c&H00FFFFFF&} modern tak
+Dialogue: 0,0:01:22.18,0:01:22.64,Sub,,0,0,0,,untuk diperdebatkan, dan asuransi pelayaran {\c&H0000FFFF&}modern{\c&H00FFFFFF&} tak
+Dialogue: 0,0:01:22.64,0:01:22.87,Sub,,0,0,0,,untuk diperdebatkan, dan asuransi pelayaran modern {\c&H0000FFFF&}tak{\c&H00FFFFFF&}
+Dialogue: 0,0:01:22.87,0:01:23.25,Sub,,0,0,0,,{\c&H0000FFFF&}lahir{\c&H00FFFFFF&} seperti yang kita kenal.
+Dialogue: 0,0:01:23.25,0:01:23.78,Sub,,0,0,0,,lahir {\c&H0000FFFF&}seperti{\c&H00FFFFFF&} yang kita kenal.
+Dialogue: 0,0:01:23.78,0:01:24.08,Sub,,0,0,0,,lahir seperti {\c&H0000FFFF&}yang{\c&H00FFFFFF&} kita kenal.
+Dialogue: 0,0:01:24.08,0:01:24.38,Sub,,0,0,0,,lahir seperti yang {\c&H0000FFFF&}kita{\c&H00FFFFFF&} kenal.
+Dialogue: 0,0:01:24.38,0:01:24.84,Sub,,0,0,0,,lahir seperti yang kita {\c&H0000FFFF&}kenal.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:25.19,0:01:25.55,Sub,,0,0,0,,{\c&H0000FFFF&}Hari{\c&H00FFFFFF&} ini dunia minum lebih dari 2,25
+Dialogue: 0,0:01:25.55,0:01:25.82,Sub,,0,0,0,,Hari {\c&H0000FFFF&}ini{\c&H00FFFFFF&} dunia minum lebih dari 2,25
+Dialogue: 0,0:01:25.82,0:01:26.27,Sub,,0,0,0,,Hari ini {\c&H0000FFFF&}dunia{\c&H00FFFFFF&} minum lebih dari 2,25
+Dialogue: 0,0:01:26.27,0:01:26.72,Sub,,0,0,0,,Hari ini dunia {\c&H0000FFFF&}minum{\c&H00FFFFFF&} lebih dari 2,25
+Dialogue: 0,0:01:26.72,0:01:27.17,Sub,,0,0,0,,Hari ini dunia minum {\c&H0000FFFF&}lebih{\c&H00FFFFFF&} dari 2,25
+Dialogue: 0,0:01:27.17,0:01:27.53,Sub,,0,0,0,,Hari ini dunia minum lebih {\c&H0000FFFF&}dari{\c&H00FFFFFF&} 2,25
+Dialogue: 0,0:01:27.53,0:01:27.89,Sub,,0,0,0,,Hari ini dunia minum lebih dari {\c&H0000FFFF&}2,25{\c&H00FFFFFF&}
+Dialogue: 0,0:01:27.89,0:01:28.43,Sub,,0,0,0,,{\c&H0000FFFF&}miliar{\c&H00FFFFFF&} cangkir kopi setiap hari,
+Dialogue: 0,0:01:28.43,0:01:29.06,Sub,,0,0,0,,miliar {\c&H0000FFFF&}cangkir{\c&H00FFFFFF&} kopi setiap hari,
+Dialogue: 0,0:01:29.06,0:01:29.42,Sub,,0,0,0,,miliar cangkir {\c&H0000FFFF&}kopi{\c&H00FFFFFF&} setiap hari,
+Dialogue: 0,0:01:29.42,0:01:29.97,Sub,,0,0,0,,miliar cangkir kopi {\c&H0000FFFF&}setiap{\c&H00FFFFFF&} hari,
+Dialogue: 0,0:01:29.97,0:01:30.42,Sub,,0,0,0,,miliar cangkir kopi setiap {\c&H0000FFFF&}hari,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:30.42,0:01:30.69,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} Brasil memasok sekitar 37 persen produksi dunia.
+Dialogue: 0,0:01:30.69,0:01:31.23,Sub,,0,0,0,,dan {\c&H0000FFFF&}Brasil{\c&H00FFFFFF&} memasok sekitar 37 persen produksi dunia.
+Dialogue: 0,0:01:31.23,0:01:31.86,Sub,,0,0,0,,dan Brasil {\c&H0000FFFF&}memasok{\c&H00FFFFFF&} sekitar 37 persen produksi dunia.
+Dialogue: 0,0:01:31.86,0:01:32.49,Sub,,0,0,0,,dan Brasil memasok {\c&H0000FFFF&}sekitar{\c&H00FFFFFF&} 37 persen produksi dunia.
+Dialogue: 0,0:01:32.49,0:01:32.67,Sub,,0,0,0,,dan Brasil memasok sekitar {\c&H0000FFFF&}37{\c&H00FFFFFF&} persen produksi dunia.
+Dialogue: 0,0:01:32.67,0:01:33.21,Sub,,0,0,0,,dan Brasil memasok sekitar 37 {\c&H0000FFFF&}persen{\c&H00FFFFFF&} produksi dunia.
+Dialogue: 0,0:01:33.21,0:01:33.93,Sub,,0,0,0,,dan Brasil memasok sekitar 37 persen {\c&H0000FFFF&}produksi{\c&H00FFFFFF&} dunia.
+Dialogue: 0,0:01:33.93,0:01:34.47,Sub,,0,0,0,,dan Brasil memasok sekitar 37 persen produksi {\c&H0000FFFF&}dunia.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:34.82,0:01:35.61,Sub,,0,0,0,,{\c&H0000FFFF&}Finlandia{\c&H00FFFFFF&} meminum paling banyak per orang,
+Dialogue: 0,0:01:35.61,0:01:36.22,Sub,,0,0,0,,Finlandia {\c&H0000FFFF&}meminum{\c&H00FFFFFF&} paling banyak per orang,
+Dialogue: 0,0:01:36.22,0:01:36.75,Sub,,0,0,0,,Finlandia meminum {\c&H0000FFFF&}paling{\c&H00FFFFFF&} banyak per orang,
+Dialogue: 0,0:01:36.75,0:01:37.27,Sub,,0,0,0,,Finlandia meminum paling {\c&H0000FFFF&}banyak{\c&H00FFFFFF&} per orang,
+Dialogue: 0,0:01:37.27,0:01:37.53,Sub,,0,0,0,,Finlandia meminum paling banyak {\c&H0000FFFF&}per{\c&H00FFFFFF&} orang,
+Dialogue: 0,0:01:37.53,0:01:38.05,Sub,,0,0,0,,Finlandia meminum paling banyak per {\c&H0000FFFF&}orang,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:38.05,0:01:38.67,Sub,,0,0,0,,{\c&H0000FFFF&}sekitar{\c&H00FFFFFF&} 12 kilogram setahun,
+Dialogue: 0,0:01:38.67,0:01:38.84,Sub,,0,0,0,,sekitar {\c&H0000FFFF&}12{\c&H00FFFFFF&} kilogram setahun,
+Dialogue: 0,0:01:38.84,0:01:39.54,Sub,,0,0,0,,sekitar 12 {\c&H0000FFFF&}kilogram{\c&H00FFFFFF&} setahun,
+Dialogue: 0,0:01:39.54,0:01:40.24,Sub,,0,0,0,,sekitar 12 kilogram {\c&H0000FFFF&}setahun,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:40.24,0:01:40.50,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} pasar kopi global bernilai sekitar 250 miliar dolar.
+Dialogue: 0,0:01:40.50,0:01:40.94,Sub,,0,0,0,,dan {\c&H0000FFFF&}pasar{\c&H00FFFFFF&} kopi global bernilai sekitar 250 miliar dolar.
+Dialogue: 0,0:01:40.94,0:01:41.28,Sub,,0,0,0,,dan pasar {\c&H0000FFFF&}kopi{\c&H00FFFFFF&} global bernilai sekitar 250 miliar dolar.
+Dialogue: 0,0:01:41.28,0:01:41.81,Sub,,0,0,0,,dan pasar kopi {\c&H0000FFFF&}global{\c&H00FFFFFF&} bernilai sekitar 250 miliar dolar.
+Dialogue: 0,0:01:41.81,0:01:42.51,Sub,,0,0,0,,dan pasar kopi global {\c&H0000FFFF&}bernilai{\c&H00FFFFFF&} sekitar 250 miliar dolar.
+Dialogue: 0,0:01:42.51,0:01:43.12,Sub,,0,0,0,,dan pasar kopi global bernilai {\c&H0000FFFF&}sekitar{\c&H00FFFFFF&} 250 miliar dolar.
+Dialogue: 0,0:01:43.12,0:01:43.38,Sub,,0,0,0,,dan pasar kopi global bernilai sekitar {\c&H0000FFFF&}250{\c&H00FFFFFF&} miliar dolar.
+Dialogue: 0,0:01:43.38,0:01:43.90,Sub,,0,0,0,,dan pasar kopi global bernilai sekitar 250 {\c&H0000FFFF&}miliar{\c&H00FFFFFF&} dolar.
+Dialogue: 0,0:01:43.90,0:01:44.43,Sub,,0,0,0,,dan pasar kopi global bernilai sekitar 250 miliar {\c&H0000FFFF&}dolar.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:44.78,0:01:45.20,Sub,,0,0,0,,{\c&H0000FFFF&}Tanpa{\c&H00FFFFFF&} kopi, dunia bangun lebih lambat dan
+Dialogue: 0,0:01:45.20,0:01:45.62,Sub,,0,0,0,,Tanpa {\c&H0000FFFF&}kopi,{\c&H00FFFFFF&} dunia bangun lebih lambat dan
+Dialogue: 0,0:01:45.62,0:01:46.04,Sub,,0,0,0,,Tanpa kopi, {\c&H0000FFFF&}dunia{\c&H00FFFFFF&} bangun lebih lambat dan
+Dialogue: 0,0:01:46.04,0:01:46.55,Sub,,0,0,0,,Tanpa kopi, dunia {\c&H0000FFFF&}bangun{\c&H00FFFFFF&} lebih lambat dan
+Dialogue: 0,0:01:46.55,0:01:46.97,Sub,,0,0,0,,Tanpa kopi, dunia bangun {\c&H0000FFFF&}lebih{\c&H00FFFFFF&} lambat dan
+Dialogue: 0,0:01:46.97,0:01:47.47,Sub,,0,0,0,,Tanpa kopi, dunia bangun lebih {\c&H0000FFFF&}lambat{\c&H00FFFFFF&} dan
+Dialogue: 0,0:01:47.47,0:01:47.72,Sub,,0,0,0,,Tanpa kopi, dunia bangun lebih lambat {\c&H0000FFFF&}dan{\c&H00FFFFFF&}
+Dialogue: 0,0:01:47.72,0:01:47.98,Sub,,0,0,0,,{\c&H0000FFFF&}ide{\c&H00FFFFFF&} menyebar lebih pelan,
+Dialogue: 0,0:01:47.98,0:01:48.65,Sub,,0,0,0,,ide {\c&H0000FFFF&}menyebar{\c&H00FFFFFF&} lebih pelan,
+Dialogue: 0,0:01:48.65,0:01:49.07,Sub,,0,0,0,,ide menyebar {\c&H0000FFFF&}lebih{\c&H00FFFFFF&} pelan,
+Dialogue: 0,0:01:49.07,0:01:49.58,Sub,,0,0,0,,ide menyebar lebih {\c&H0000FFFF&}pelan,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:49.58,0:01:49.91,Sub,,0,0,0,,{\c&H0000FFFF&}jadi{\c&H00FFFFFF&} tim kopi pagi yang bikin melek,
+Dialogue: 0,0:01:49.91,0:01:50.17,Sub,,0,0,0,,jadi {\c&H0000FFFF&}tim{\c&H00FFFFFF&} kopi pagi yang bikin melek,
+Dialogue: 0,0:01:50.17,0:01:50.50,Sub,,0,0,0,,jadi tim {\c&H0000FFFF&}kopi{\c&H00FFFFFF&} pagi yang bikin melek,
+Dialogue: 0,0:01:50.50,0:01:50.84,Sub,,0,0,0,,jadi tim kopi {\c&H0000FFFF&}pagi{\c&H00FFFFFF&} yang bikin melek,
+Dialogue: 0,0:01:50.84,0:01:51.17,Sub,,0,0,0,,jadi tim kopi pagi {\c&H0000FFFF&}yang{\c&H00FFFFFF&} bikin melek,
+Dialogue: 0,0:01:51.17,0:01:51.60,Sub,,0,0,0,,jadi tim kopi pagi yang {\c&H0000FFFF&}bikin{\c&H00FFFFFF&} melek,
+Dialogue: 0,0:01:51.60,0:01:52.10,Sub,,0,0,0,,jadi tim kopi pagi yang bikin {\c&H0000FFFF&}melek,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:52.10,0:01:52.44,Sub,,0,0,0,,{\c&H0000FFFF&}atau{\c&H00FFFFFF&} tim teh yang kalem?
+Dialogue: 0,0:01:52.44,0:01:52.69,Sub,,0,0,0,,atau {\c&H0000FFFF&}tim{\c&H00FFFFFF&} teh yang kalem?
+Dialogue: 0,0:01:52.69,0:01:52.94,Sub,,0,0,0,,atau tim {\c&H0000FFFF&}teh{\c&H00FFFFFF&} yang kalem?
+Dialogue: 0,0:01:52.94,0:01:53.28,Sub,,0,0,0,,atau tim teh {\c&H0000FFFF&}yang{\c&H00FFFFFF&} kalem?
+Dialogue: 0,0:01:53.28,0:01:53.78,Sub,,0,0,0,,atau tim teh yang {\c&H0000FFFF&}kalem?{\c&H00FFFFFF&}

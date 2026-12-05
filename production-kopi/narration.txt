@@ -1,0 +1,79 @@
+# Narasi "Bagaimana Jika Kopi Tidak Pernah Ditemukan?" — RHYTHMop
+# Suara terkunci "Narator Dalam": avocado_v2:MAI_03 --speed 93.
+# Generate dalam 2 panggilan besar (Babak 1 = baris 1-7, Babak 2 =
+# baris 8-14), tidak pernah per baris, tanpa time-stretch.
+# Teks di sini HARUS identik dengan script_data.py (ACT_A_LINES /
+# ACT_B_LINES) — gen_voice.py membaca dari script_data.py.
+
+## BABAK 1 (baris 1-7) — untuk TTS panggilan 1
+
+Bagaimana jika kopi tidak pernah ditemukan? Bayangkan dunia bangun
+tanpa aroma kopi, tanpa warung kopi, tanpa cangkir pertama di pagi
+hari. Sekitar tahun 850, di dataran tinggi Ethiopia, seorang
+penggembala muda bernama Kaldi melihat kambingnya melompat-lompat
+semalaman setelah makan buah merah dari semak. Kaldi mencoba buah
+itu sendiri, tubuhnya ikut bersemangat, lalu ia membawa buah aneh
+itu ke biara terdekat. Ini legenda, bukan catatan resmi, tapi dari
+sinilah kisah kopi mulai menyebar dari mulut ke mulut. Abad ke-15, di
+Yaman, kaum Sufi menyeduh biji sangrai itu agar bisa begadang berdoa
+semalam suntuk. Lalu lahirlah kedai kopi, qahveh khaneh, yang disebut
+sekolah kebijaksanaan, tempat orang berilmu ngobrol, main catur, dan
+membahas berita.
+
+## BABAK 2 (baris 8-14) — untuk TTS panggilan 2
+
+Tahun 1511, penguasa Mekkah sempat melarang kedai kopi itu, karena
+takut pada perkumpulan bebas yang tak bisa dikendalikan. Kopi masuk
+Eropa lewat jalur dagang Venesia, dan tahun 1652 kedai kopi pertama
+berdiri di London. Tahun 1700, London sudah punya ratusan kedai, dan
+di kedai Edward Lloyd, pemilik kapal dan penjamin bertemu hingga
+lahir Lloyd's of London. Tanpa kedai kopi, ide-ide besar Pencerahan
+tak punya ruang publik untuk diperdebatkan, dan asuransi pelayaran
+modern tak lahir seperti yang kita kenal. Hari ini dunia minum lebih
+dari 2,25 miliar cangkir kopi setiap hari, dan Brasil memasok sekitar
+37 persen produksi dunia. Finlandia meminum paling banyak per orang,
+sekitar 12 kilogram setahun, dan pasar kopi global bernilai sekitar
+250 miliar dolar. Tanpa kopi, dunia bangun lebih lambat dan ide
+menyebar lebih pelan, jadi tim kopi pagi yang bikin melek, atau tim
+teh yang kalem?
+
+## Daftar kata per baris (untuk grid kata)
+
+- L1 (6 kata): Bagaimana(1) jika(2) kopi(3) tidak(4) pernah(5)
+  ditemukan?(6)
+- L2 (15 kata): Bayangkan dunia bangun tanpa aroma kopi, tanpa warung
+  kopi, tanpa cangkir pertama di pagi hari.
+- L3 (22 kata): Sekitar tahun 850, di dataran tinggi Ethiopia,
+  seorang penggembala muda bernama Kaldi melihat kambingnya
+  melompat-lompat semalaman setelah makan buah merah dari semak.
+- L4 (17 kata): Kaldi mencoba buah itu sendiri, tubuhnya ikut
+  bersemangat, lalu ia membawa buah aneh itu ke biara terdekat.
+- L5 (16 kata): Ini legenda, bukan catatan resmi, tapi dari sinilah
+  kisah kopi mulai menyebar dari mulut ke mulut.
+- L6 (16 kata): Abad ke-15, di Yaman, kaum Sufi menyeduh biji
+  sangrai itu agar bisa begadang berdoa semalam suntuk.
+- L7 (19 kata): Lalu lahirlah kedai kopi, qahveh khaneh, yang
+  disebut sekolah kebijaksanaan, tempat orang berilmu ngobrol,
+  main catur, dan membahas berita.
+- L8 (18 kata): Tahun 1511, penguasa Mekkah sempat melarang kedai
+  kopi itu, karena takut pada perkumpulan bebas yang tak bisa
+  dikendalikan.
+- L9 (16 kata): Kopi masuk Eropa lewat jalur dagang Venesia, dan
+  tahun 1652 kedai kopi pertama berdiri di London.
+- L10 (22 kata): Tahun 1700, London sudah punya ratusan kedai, dan
+  di kedai Edward Lloyd, pemilik kapal dan penjamin bertemu hingga
+  lahir Lloyd's of London.
+- L11 (22 kata): Tanpa kedai kopi, ide-ide besar Pencerahan tak
+  punya ruang publik untuk diperdebatkan, dan asuransi pelayaran
+  modern tak lahir seperti yang kita kenal.
+- L12 (20 kata): Hari ini dunia minum lebih dari 2,25 miliar
+  cangkir kopi setiap hari, dan Brasil memasok sekitar 37 persen
+  produksi dunia.
+- L13 (19 kata): Finlandia meminum paling banyak per orang, sekitar
+  12 kilogram setahun, dan pasar kopi global bernilai sekitar 250
+  miliar dolar.
+- L14 (23 kata): Tanpa kopi, dunia bangun lebih lambat dan ide
+  menyebar lebih pelan, jadi tim kopi pagi yang bikin melek, atau
+  tim teh yang kalem?
+
+Total: 251 kata (Babak 1: 111 kata, Babak 2: 140 kata).
