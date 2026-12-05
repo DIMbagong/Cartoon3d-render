@@ -1,0 +1,252 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Baloo 2,40,&H00FFFFFF,&H000000FF,&H00101820,&H64000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,340,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.60,Sub,,0,0,0,,{\c&H0000FFFF&}Bagaimana{\c&H00FFFFFF&} jika air bersih tidak pernah mengalir dari keran?
+Dialogue: 0,0:00:00.60,0:00:00.87,Sub,,0,0,0,,Bagaimana {\c&H0000FFFF&}jika{\c&H00FFFFFF&} air bersih tidak pernah mengalir dari keran?
+Dialogue: 0,0:00:00.87,0:00:01.07,Sub,,0,0,0,,Bagaimana jika {\c&H0000FFFF&}air{\c&H00FFFFFF&} bersih tidak pernah mengalir dari keran?
+Dialogue: 0,0:00:01.07,0:00:01.48,Sub,,0,0,0,,Bagaimana jika air {\c&H0000FFFF&}bersih{\c&H00FFFFFF&} tidak pernah mengalir dari keran?
+Dialogue: 0,0:00:01.48,0:00:01.81,Sub,,0,0,0,,Bagaimana jika air bersih {\c&H0000FFFF&}tidak{\c&H00FFFFFF&} pernah mengalir dari keran?
+Dialogue: 0,0:00:01.81,0:00:02.22,Sub,,0,0,0,,Bagaimana jika air bersih tidak {\c&H0000FFFF&}pernah{\c&H00FFFFFF&} mengalir dari keran?
+Dialogue: 0,0:00:02.22,0:00:02.75,Sub,,0,0,0,,Bagaimana jika air bersih tidak pernah {\c&H0000FFFF&}mengalir{\c&H00FFFFFF&} dari keran?
+Dialogue: 0,0:00:02.75,0:00:03.02,Sub,,0,0,0,,Bagaimana jika air bersih tidak pernah mengalir {\c&H0000FFFF&}dari{\c&H00FFFFFF&} keran?
+Dialogue: 0,0:00:03.02,0:00:03.43,Sub,,0,0,0,,Bagaimana jika air bersih tidak pernah mengalir dari {\c&H0000FFFF&}keran?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:03.78,0:00:04.51,Sub,,0,0,0,,{\c&H0000FFFF&}Bayangkan{\c&H00FFFFFF&} pagi ini,
+Dialogue: 0,0:00:04.51,0:00:04.84,Sub,,0,0,0,,Bayangkan {\c&H0000FFFF&}pagi{\c&H00FFFFFF&} ini,
+Dialogue: 0,0:00:04.84,0:00:05.17,Sub,,0,0,0,,Bayangkan pagi {\c&H0000FFFF&}ini,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.17,0:00:05.50,Sub,,0,0,0,,{\c&H0000FFFF&}kamu{\c&H00FFFFFF&} putar keran di dapur,
+Dialogue: 0,0:00:05.50,0:00:05.90,Sub,,0,0,0,,kamu {\c&H0000FFFF&}putar{\c&H00FFFFFF&} keran di dapur,
+Dialogue: 0,0:00:05.90,0:00:06.31,Sub,,0,0,0,,kamu putar {\c&H0000FFFF&}keran{\c&H00FFFFFF&} di dapur,
+Dialogue: 0,0:00:06.31,0:00:06.48,Sub,,0,0,0,,kamu putar keran {\c&H0000FFFF&}di{\c&H00FFFFFF&} dapur,
+Dialogue: 0,0:00:06.48,0:00:06.97,Sub,,0,0,0,,kamu putar keran di {\c&H0000FFFF&}dapur,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:06.97,0:00:07.21,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} air jernih langsung mengalir deras,
+Dialogue: 0,0:00:07.21,0:00:07.46,Sub,,0,0,0,,dan {\c&H0000FFFF&}air{\c&H00FFFFFF&} jernih langsung mengalir deras,
+Dialogue: 0,0:00:07.46,0:00:07.95,Sub,,0,0,0,,dan air {\c&H0000FFFF&}jernih{\c&H00FFFFFF&} langsung mengalir deras,
+Dialogue: 0,0:00:07.95,0:00:08.61,Sub,,0,0,0,,dan air jernih {\c&H0000FFFF&}langsung{\c&H00FFFFFF&} mengalir deras,
+Dialogue: 0,0:00:08.61,0:00:09.26,Sub,,0,0,0,,dan air jernih langsung {\c&H0000FFFF&}mengalir{\c&H00FFFFFF&} deras,
+Dialogue: 0,0:00:09.26,0:00:09.75,Sub,,0,0,0,,dan air jernih langsung mengalir {\c&H0000FFFF&}deras,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.75,0:00:10.24,Sub,,0,0,0,,{\c&H0000FFFF&}segar,{\c&H00FFFFFF&} tanpa menunggu.
+Dialogue: 0,0:00:10.24,0:00:10.65,Sub,,0,0,0,,segar, {\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} menunggu.
+Dialogue: 0,0:00:10.65,0:00:11.39,Sub,,0,0,0,,segar, tanpa {\c&H0000FFFF&}menunggu.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.74,0:00:12.36,Sub,,0,0,0,,{\c&H0000FFFF&}Sekarang{\c&H00FFFFFF&} bayangkan keran itu tidak pernah ada,
+Dialogue: 0,0:00:12.36,0:00:13.05,Sub,,0,0,0,,Sekarang {\c&H0000FFFF&}bayangkan{\c&H00FFFFFF&} keran itu tidak pernah ada,
+Dialogue: 0,0:00:13.05,0:00:13.44,Sub,,0,0,0,,Sekarang bayangkan {\c&H0000FFFF&}keran{\c&H00FFFFFF&} itu tidak pernah ada,
+Dialogue: 0,0:00:13.44,0:00:13.68,Sub,,0,0,0,,Sekarang bayangkan keran {\c&H0000FFFF&}itu{\c&H00FFFFFF&} tidak pernah ada,
+Dialogue: 0,0:00:13.68,0:00:14.06,Sub,,0,0,0,,Sekarang bayangkan keran itu {\c&H0000FFFF&}tidak{\c&H00FFFFFF&} pernah ada,
+Dialogue: 0,0:00:14.06,0:00:14.53,Sub,,0,0,0,,Sekarang bayangkan keran itu tidak {\c&H0000FFFF&}pernah{\c&H00FFFFFF&} ada,
+Dialogue: 0,0:00:14.53,0:00:14.84,Sub,,0,0,0,,Sekarang bayangkan keran itu tidak pernah {\c&H0000FFFF&}ada,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:14.84,0:00:15.07,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} setiap tetes air di rumahmu harus
+Dialogue: 0,0:00:15.07,0:00:15.53,Sub,,0,0,0,,dan {\c&H0000FFFF&}setiap{\c&H00FFFFFF&} tetes air di rumahmu harus
+Dialogue: 0,0:00:15.53,0:00:15.92,Sub,,0,0,0,,dan setiap {\c&H0000FFFF&}tetes{\c&H00FFFFFF&} air di rumahmu harus
+Dialogue: 0,0:00:15.92,0:00:16.15,Sub,,0,0,0,,dan setiap tetes {\c&H0000FFFF&}air{\c&H00FFFFFF&} di rumahmu harus
+Dialogue: 0,0:00:16.15,0:00:16.31,Sub,,0,0,0,,dan setiap tetes air {\c&H0000FFFF&}di{\c&H00FFFFFF&} rumahmu harus
+Dialogue: 0,0:00:16.31,0:00:16.85,Sub,,0,0,0,,dan setiap tetes air di {\c&H0000FFFF&}rumahmu{\c&H00FFFFFF&} harus
+Dialogue: 0,0:00:16.85,0:00:17.24,Sub,,0,0,0,,dan setiap tetes air di rumahmu {\c&H0000FFFF&}harus{\c&H00FFFFFF&}
+Dialogue: 0,0:00:17.24,0:00:17.78,Sub,,0,0,0,,{\c&H0000FFFF&}diambil{\c&H00FFFFFF&} sendiri dari sumur.
+Dialogue: 0,0:00:17.78,0:00:18.32,Sub,,0,0,0,,diambil {\c&H0000FFFF&}sendiri{\c&H00FFFFFF&} dari sumur.
+Dialogue: 0,0:00:18.32,0:00:18.63,Sub,,0,0,0,,diambil sendiri {\c&H0000FFFF&}dari{\c&H00FFFFFF&} sumur.
+Dialogue: 0,0:00:18.63,0:00:19.09,Sub,,0,0,0,,diambil sendiri dari {\c&H0000FFFF&}sumur.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.44,0:00:20.14,Sub,,0,0,0,,{\c&H0000FFFF&}Pagi-pagi{\c&H00FFFFFF&} sekali, ibu dan kamu berjalan ke
+Dialogue: 0,0:00:20.14,0:00:20.68,Sub,,0,0,0,,Pagi-pagi {\c&H0000FFFF&}sekali,{\c&H00FFFFFF&} ibu dan kamu berjalan ke
+Dialogue: 0,0:00:20.68,0:00:20.91,Sub,,0,0,0,,Pagi-pagi sekali, {\c&H0000FFFF&}ibu{\c&H00FFFFFF&} dan kamu berjalan ke
+Dialogue: 0,0:00:20.91,0:00:21.14,Sub,,0,0,0,,Pagi-pagi sekali, ibu {\c&H0000FFFF&}dan{\c&H00FFFFFF&} kamu berjalan ke
+Dialogue: 0,0:00:21.14,0:00:21.45,Sub,,0,0,0,,Pagi-pagi sekali, ibu dan {\c&H0000FFFF&}kamu{\c&H00FFFFFF&} berjalan ke
+Dialogue: 0,0:00:21.45,0:00:22.07,Sub,,0,0,0,,Pagi-pagi sekali, ibu dan kamu {\c&H0000FFFF&}berjalan{\c&H00FFFFFF&} ke
+Dialogue: 0,0:00:22.07,0:00:22.22,Sub,,0,0,0,,Pagi-pagi sekali, ibu dan kamu berjalan {\c&H0000FFFF&}ke{\c&H00FFFFFF&}
+Dialogue: 0,0:00:22.22,0:00:22.61,Sub,,0,0,0,,{\c&H0000FFFF&}sumur{\c&H00FFFFFF&} di halaman belakang,
+Dialogue: 0,0:00:22.61,0:00:22.76,Sub,,0,0,0,,sumur {\c&H0000FFFF&}di{\c&H00FFFFFF&} halaman belakang,
+Dialogue: 0,0:00:22.76,0:00:23.30,Sub,,0,0,0,,sumur di {\c&H0000FFFF&}halaman{\c&H00FFFFFF&} belakang,
+Dialogue: 0,0:00:23.30,0:00:24.00,Sub,,0,0,0,,sumur di halaman {\c&H0000FFFF&}belakang,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:24.00,0:00:24.54,Sub,,0,0,0,,{\c&H0000FFFF&}menimba{\c&H00FFFFFF&} air ember demi ember untuk hari ini.
+Dialogue: 0,0:00:24.54,0:00:24.77,Sub,,0,0,0,,menimba {\c&H0000FFFF&}air{\c&H00FFFFFF&} ember demi ember untuk hari ini.
+Dialogue: 0,0:00:24.77,0:00:25.16,Sub,,0,0,0,,menimba air {\c&H0000FFFF&}ember{\c&H00FFFFFF&} demi ember untuk hari ini.
+Dialogue: 0,0:00:25.16,0:00:25.46,Sub,,0,0,0,,menimba air ember {\c&H0000FFFF&}demi{\c&H00FFFFFF&} ember untuk hari ini.
+Dialogue: 0,0:00:25.46,0:00:25.85,Sub,,0,0,0,,menimba air ember demi {\c&H0000FFFF&}ember{\c&H00FFFFFF&} untuk hari ini.
+Dialogue: 0,0:00:25.85,0:00:26.24,Sub,,0,0,0,,menimba air ember demi ember {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} hari ini.
+Dialogue: 0,0:00:26.24,0:00:26.54,Sub,,0,0,0,,menimba air ember demi ember untuk {\c&H0000FFFF&}hari{\c&H00FFFFFF&} ini.
+Dialogue: 0,0:00:26.54,0:00:26.85,Sub,,0,0,0,,menimba air ember demi ember untuk hari {\c&H0000FFFF&}ini.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:27.20,0:00:27.53,Sub,,0,0,0,,{\c&H0000FFFF&}Satu{\c&H00FFFFFF&} ember untuk masak,
+Dialogue: 0,0:00:27.53,0:00:27.93,Sub,,0,0,0,,Satu {\c&H0000FFFF&}ember{\c&H00FFFFFF&} untuk masak,
+Dialogue: 0,0:00:27.93,0:00:28.33,Sub,,0,0,0,,Satu ember {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} masak,
+Dialogue: 0,0:00:28.33,0:00:28.82,Sub,,0,0,0,,Satu ember untuk {\c&H0000FFFF&}masak,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:28.82,0:00:29.14,Sub,,0,0,0,,{\c&H0000FFFF&}satu{\c&H00FFFFFF&} ember untuk mandi,
+Dialogue: 0,0:00:29.14,0:00:29.55,Sub,,0,0,0,,satu {\c&H0000FFFF&}ember{\c&H00FFFFFF&} untuk mandi,
+Dialogue: 0,0:00:29.55,0:00:29.95,Sub,,0,0,0,,satu ember {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} mandi,
+Dialogue: 0,0:00:29.95,0:00:30.44,Sub,,0,0,0,,satu ember untuk {\c&H0000FFFF&}mandi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:30.44,0:00:30.76,Sub,,0,0,0,,{\c&H0000FFFF&}satu{\c&H00FFFFFF&} ember untuk mencuci,
+Dialogue: 0,0:00:30.76,0:00:31.16,Sub,,0,0,0,,satu {\c&H0000FFFF&}ember{\c&H00FFFFFF&} untuk mencuci,
+Dialogue: 0,0:00:31.16,0:00:31.57,Sub,,0,0,0,,satu ember {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} mencuci,
+Dialogue: 0,0:00:31.57,0:00:32.21,Sub,,0,0,0,,satu ember untuk {\c&H0000FFFF&}mencuci,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:32.21,0:00:32.46,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} semuanya diangkat dengan tangan.
+Dialogue: 0,0:00:32.46,0:00:33.10,Sub,,0,0,0,,dan {\c&H0000FFFF&}semuanya{\c&H00FFFFFF&} diangkat dengan tangan.
+Dialogue: 0,0:00:33.10,0:00:33.75,Sub,,0,0,0,,dan semuanya {\c&H0000FFFF&}diangkat{\c&H00FFFFFF&} dengan tangan.
+Dialogue: 0,0:00:33.75,0:00:34.23,Sub,,0,0,0,,dan semuanya diangkat {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} tangan.
+Dialogue: 0,0:00:34.23,0:00:34.80,Sub,,0,0,0,,dan semuanya diangkat dengan {\c&H0000FFFF&}tangan.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:35.15,0:00:35.54,Sub,,0,0,0,,{\c&H0000FFFF&}Siang{\c&H00FFFFFF&} terik, kamu haus sekali,
+Dialogue: 0,0:00:35.54,0:00:36.01,Sub,,0,0,0,,Siang {\c&H0000FFFF&}terik,{\c&H00FFFFFF&} kamu haus sekali,
+Dialogue: 0,0:00:36.01,0:00:36.32,Sub,,0,0,0,,Siang terik, {\c&H0000FFFF&}kamu{\c&H00FFFFFF&} haus sekali,
+Dialogue: 0,0:00:36.32,0:00:36.63,Sub,,0,0,0,,Siang terik, kamu {\c&H0000FFFF&}haus{\c&H00FFFFFF&} sekali,
+Dialogue: 0,0:00:36.63,0:00:37.18,Sub,,0,0,0,,Siang terik, kamu haus {\c&H0000FFFF&}sekali,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:37.18,0:00:37.49,Sub,,0,0,0,,{\c&H0000FFFF&}tapi{\c&H00FFFFFF&} gelasmu kosong,
+Dialogue: 0,0:00:37.49,0:00:38.03,Sub,,0,0,0,,tapi {\c&H0000FFFF&}gelasmu{\c&H00FFFFFF&} kosong,
+Dialogue: 0,0:00:38.03,0:00:38.58,Sub,,0,0,0,,tapi gelasmu {\c&H0000FFFF&}kosong,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:38.58,0:00:38.81,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} air di ember tinggal setengah,
+Dialogue: 0,0:00:38.81,0:00:39.05,Sub,,0,0,0,,dan {\c&H0000FFFF&}air{\c&H00FFFFFF&} di ember tinggal setengah,
+Dialogue: 0,0:00:39.05,0:00:39.20,Sub,,0,0,0,,dan air {\c&H0000FFFF&}di{\c&H00FFFFFF&} ember tinggal setengah,
+Dialogue: 0,0:00:39.20,0:00:39.59,Sub,,0,0,0,,dan air di {\c&H0000FFFF&}ember{\c&H00FFFFFF&} tinggal setengah,
+Dialogue: 0,0:00:39.59,0:00:40.14,Sub,,0,0,0,,dan air di ember {\c&H0000FFFF&}tinggal{\c&H00FFFFFF&} setengah,
+Dialogue: 0,0:00:40.14,0:00:40.84,Sub,,0,0,0,,dan air di ember tinggal {\c&H0000FFFF&}setengah,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:40.84,0:00:41.23,Sub,,0,0,0,,{\c&H0000FFFF&}harus{\c&H00FFFFFF&} dihemat sampai sore.
+Dialogue: 0,0:00:41.23,0:00:41.77,Sub,,0,0,0,,harus {\c&H0000FFFF&}dihemat{\c&H00FFFFFF&} sampai sore.
+Dialogue: 0,0:00:41.77,0:00:42.24,Sub,,0,0,0,,harus dihemat {\c&H0000FFFF&}sampai{\c&H00FFFFFF&} sore.
+Dialogue: 0,0:00:42.24,0:00:42.63,Sub,,0,0,0,,harus dihemat sampai {\c&H0000FFFF&}sore.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:42.98,0:00:43.38,Sub,,0,0,0,,{\c&H0000FFFF&}Mandi{\c&H00FFFFFF&} pun pakai gayung,
+Dialogue: 0,0:00:43.38,0:00:43.61,Sub,,0,0,0,,Mandi {\c&H0000FFFF&}pun{\c&H00FFFFFF&} pakai gayung,
+Dialogue: 0,0:00:43.61,0:00:44.00,Sub,,0,0,0,,Mandi pun {\c&H0000FFFF&}pakai{\c&H00FFFFFF&} gayung,
+Dialogue: 0,0:00:44.00,0:00:44.55,Sub,,0,0,0,,Mandi pun pakai {\c&H0000FFFF&}gayung,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:44.55,0:00:44.87,Sub,,0,0,0,,{\c&H0000FFFF&}satu{\c&H00FFFFFF&} gayung, dua gayung,
+Dialogue: 0,0:00:44.87,0:00:45.42,Sub,,0,0,0,,satu {\c&H0000FFFF&}gayung,{\c&H00FFFFFF&} dua gayung,
+Dialogue: 0,0:00:45.42,0:00:45.65,Sub,,0,0,0,,satu gayung, {\c&H0000FFFF&}dua{\c&H00FFFFFF&} gayung,
+Dialogue: 0,0:00:45.65,0:00:46.20,Sub,,0,0,0,,satu gayung, dua {\c&H0000FFFF&}gayung,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:46.20,0:00:46.44,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} setiap gayung terasa berat karena airnya memang terbatas.
+Dialogue: 0,0:00:46.44,0:00:46.91,Sub,,0,0,0,,dan {\c&H0000FFFF&}setiap{\c&H00FFFFFF&} gayung terasa berat karena airnya memang terbatas.
+Dialogue: 0,0:00:46.91,0:00:47.38,Sub,,0,0,0,,dan setiap {\c&H0000FFFF&}gayung{\c&H00FFFFFF&} terasa berat karena airnya memang terbatas.
+Dialogue: 0,0:00:47.38,0:00:47.85,Sub,,0,0,0,,dan setiap gayung {\c&H0000FFFF&}terasa{\c&H00FFFFFF&} berat karena airnya memang terbatas.
+Dialogue: 0,0:00:47.85,0:00:48.25,Sub,,0,0,0,,dan setiap gayung terasa {\c&H0000FFFF&}berat{\c&H00FFFFFF&} karena airnya memang terbatas.
+Dialogue: 0,0:00:48.25,0:00:48.72,Sub,,0,0,0,,dan setiap gayung terasa berat {\c&H0000FFFF&}karena{\c&H00FFFFFF&} airnya memang terbatas.
+Dialogue: 0,0:00:48.72,0:00:49.19,Sub,,0,0,0,,dan setiap gayung terasa berat karena {\c&H0000FFFF&}airnya{\c&H00FFFFFF&} memang terbatas.
+Dialogue: 0,0:00:49.19,0:00:49.66,Sub,,0,0,0,,dan setiap gayung terasa berat karena airnya {\c&H0000FFFF&}memang{\c&H00FFFFFF&} terbatas.
+Dialogue: 0,0:00:49.66,0:00:50.37,Sub,,0,0,0,,dan setiap gayung terasa berat karena airnya memang {\c&H0000FFFF&}terbatas.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:50.72,0:00:51.04,Sub,,0,0,0,,{\c&H0000FFFF&}Sore{\c&H00FFFFFF&} hari, antrean di sumur makin panjang,
+Dialogue: 0,0:00:51.04,0:00:51.44,Sub,,0,0,0,,Sore {\c&H0000FFFF&}hari,{\c&H00FFFFFF&} antrean di sumur makin panjang,
+Dialogue: 0,0:00:51.44,0:00:52.00,Sub,,0,0,0,,Sore hari, {\c&H0000FFFF&}antrean{\c&H00FFFFFF&} di sumur makin panjang,
+Dialogue: 0,0:00:52.00,0:00:52.16,Sub,,0,0,0,,Sore hari, antrean {\c&H0000FFFF&}di{\c&H00FFFFFF&} sumur makin panjang,
+Dialogue: 0,0:00:52.16,0:00:52.56,Sub,,0,0,0,,Sore hari, antrean di {\c&H0000FFFF&}sumur{\c&H00FFFFFF&} makin panjang,
+Dialogue: 0,0:00:52.56,0:00:52.96,Sub,,0,0,0,,Sore hari, antrean di sumur {\c&H0000FFFF&}makin{\c&H00FFFFFF&} panjang,
+Dialogue: 0,0:00:52.96,0:00:53.60,Sub,,0,0,0,,Sore hari, antrean di sumur makin {\c&H0000FFFF&}panjang,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:53.60,0:00:54.48,Sub,,0,0,0,,{\c&H0000FFFF&}ember-ember{\c&H00FFFFFF&} berderet menunggu giliran,
+Dialogue: 0,0:00:54.48,0:00:55.12,Sub,,0,0,0,,ember-ember {\c&H0000FFFF&}berderet{\c&H00FFFFFF&} menunggu giliran,
+Dialogue: 0,0:00:55.12,0:00:55.76,Sub,,0,0,0,,ember-ember berderet {\c&H0000FFFF&}menunggu{\c&H00FFFFFF&} giliran,
+Dialogue: 0,0:00:55.76,0:00:56.40,Sub,,0,0,0,,ember-ember berderet menunggu {\c&H0000FFFF&}giliran,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:56.40,0:00:56.64,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} waktu habis hanya untuk mengambil air.
+Dialogue: 0,0:00:56.64,0:00:57.04,Sub,,0,0,0,,dan {\c&H0000FFFF&}waktu{\c&H00FFFFFF&} habis hanya untuk mengambil air.
+Dialogue: 0,0:00:57.04,0:00:57.44,Sub,,0,0,0,,dan waktu {\c&H0000FFFF&}habis{\c&H00FFFFFF&} hanya untuk mengambil air.
+Dialogue: 0,0:00:57.44,0:00:57.84,Sub,,0,0,0,,dan waktu habis {\c&H0000FFFF&}hanya{\c&H00FFFFFF&} untuk mengambil air.
+Dialogue: 0,0:00:57.84,0:00:58.24,Sub,,0,0,0,,dan waktu habis hanya {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} mengambil air.
+Dialogue: 0,0:00:58.24,0:00:58.96,Sub,,0,0,0,,dan waktu habis hanya untuk {\c&H0000FFFF&}mengambil{\c&H00FFFFFF&} air.
+Dialogue: 0,0:00:58.96,0:00:59.28,Sub,,0,0,0,,dan waktu habis hanya untuk mengambil {\c&H0000FFFF&}air.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:59.63,0:00:59.81,Sub,,0,0,0,,{\c&H0000FFFF&}Di{\c&H00FFFFFF&} seluruh dunia,
+Dialogue: 0,0:00:59.81,0:01:00.47,Sub,,0,0,0,,Di {\c&H0000FFFF&}seluruh{\c&H00FFFFFF&} dunia,
+Dialogue: 0,0:01:00.47,0:01:01.04,Sub,,0,0,0,,Di seluruh {\c&H0000FFFF&}dunia,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:01.04,0:01:01.32,Sub,,0,0,0,,{\c&H0000FFFF&}2,1{\c&H00FFFFFF&} miliar orang hidup tanpa air minum
+Dialogue: 0,0:01:01.32,0:01:01.89,Sub,,0,0,0,,2,1 {\c&H0000FFFF&}miliar{\c&H00FFFFFF&} orang hidup tanpa air minum
+Dialogue: 0,0:01:01.89,0:01:02.36,Sub,,0,0,0,,2,1 miliar {\c&H0000FFFF&}orang{\c&H00FFFFFF&} hidup tanpa air minum
+Dialogue: 0,0:01:02.36,0:01:02.83,Sub,,0,0,0,,2,1 miliar orang {\c&H0000FFFF&}hidup{\c&H00FFFFFF&} tanpa air minum
+Dialogue: 0,0:01:02.83,0:01:03.30,Sub,,0,0,0,,2,1 miliar orang hidup {\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} air minum
+Dialogue: 0,0:01:03.30,0:01:03.58,Sub,,0,0,0,,2,1 miliar orang hidup tanpa {\c&H0000FFFF&}air{\c&H00FFFFFF&} minum
+Dialogue: 0,0:01:03.58,0:01:04.05,Sub,,0,0,0,,2,1 miliar orang hidup tanpa air {\c&H0000FFFF&}minum{\c&H00FFFFFF&}
+Dialogue: 0,0:01:04.05,0:01:04.43,Sub,,0,0,0,,{\c&H0000FFFF&}yang{\c&H00FFFFFF&} dikelola dengan aman,
+Dialogue: 0,0:01:04.43,0:01:05.19,Sub,,0,0,0,,yang {\c&H0000FFFF&}dikelola{\c&H00FFFFFF&} dengan aman,
+Dialogue: 0,0:01:05.19,0:01:05.75,Sub,,0,0,0,,yang dikelola {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} aman,
+Dialogue: 0,0:01:05.75,0:01:06.22,Sub,,0,0,0,,yang dikelola dengan {\c&H0000FFFF&}aman,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:06.22,0:01:06.88,Sub,,0,0,0,,{\c&H0000FFFF&}menurut{\c&H00FFFFFF&} WHO dan UNICEF tahun 2024.
+Dialogue: 0,0:01:06.88,0:01:07.16,Sub,,0,0,0,,menurut {\c&H0000FFFF&}WHO{\c&H00FFFFFF&} dan UNICEF tahun 2024.
+Dialogue: 0,0:01:07.16,0:01:07.45,Sub,,0,0,0,,menurut WHO {\c&H0000FFFF&}dan{\c&H00FFFFFF&} UNICEF tahun 2024.
+Dialogue: 0,0:01:07.45,0:01:08.01,Sub,,0,0,0,,menurut WHO dan {\c&H0000FFFF&}UNICEF{\c&H00FFFFFF&} tahun 2024.
+Dialogue: 0,0:01:08.01,0:01:08.48,Sub,,0,0,0,,menurut WHO dan UNICEF {\c&H0000FFFF&}tahun{\c&H00FFFFFF&} 2024.
+Dialogue: 0,0:01:08.48,0:01:08.95,Sub,,0,0,0,,menurut WHO dan UNICEF tahun {\c&H0000FFFF&}2024.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:09.30,0:01:10.10,Sub,,0,0,0,,{\c&H0000FFFF&}Perempuan{\c&H00FFFFFF&} dan anak perempuan di seluruh dunia
+Dialogue: 0,0:01:10.10,0:01:10.37,Sub,,0,0,0,,Perempuan {\c&H0000FFFF&}dan{\c&H00FFFFFF&} anak perempuan di seluruh dunia
+Dialogue: 0,0:01:10.37,0:01:10.72,Sub,,0,0,0,,Perempuan dan {\c&H0000FFFF&}anak{\c&H00FFFFFF&} perempuan di seluruh dunia
+Dialogue: 0,0:01:10.72,0:01:11.52,Sub,,0,0,0,,Perempuan dan anak {\c&H0000FFFF&}perempuan{\c&H00FFFFFF&} di seluruh dunia
+Dialogue: 0,0:01:11.52,0:01:11.70,Sub,,0,0,0,,Perempuan dan anak perempuan {\c&H0000FFFF&}di{\c&H00FFFFFF&} seluruh dunia
+Dialogue: 0,0:01:11.70,0:01:12.32,Sub,,0,0,0,,Perempuan dan anak perempuan di {\c&H0000FFFF&}seluruh{\c&H00FFFFFF&} dunia
+Dialogue: 0,0:01:12.32,0:01:12.77,Sub,,0,0,0,,Perempuan dan anak perempuan di seluruh {\c&H0000FFFF&}dunia{\c&H00FFFFFF&}
+Dialogue: 0,0:01:12.77,0:01:13.83,Sub,,0,0,0,,{\c&H0000FFFF&}menghabiskan{\c&H00FFFFFF&} 200 juta jam setiap hari hanya
+Dialogue: 0,0:01:13.83,0:01:14.10,Sub,,0,0,0,,menghabiskan {\c&H0000FFFF&}200{\c&H00FFFFFF&} juta jam setiap hari hanya
+Dialogue: 0,0:01:14.10,0:01:14.46,Sub,,0,0,0,,menghabiskan 200 {\c&H0000FFFF&}juta{\c&H00FFFFFF&} jam setiap hari hanya
+Dialogue: 0,0:01:14.46,0:01:14.72,Sub,,0,0,0,,menghabiskan 200 juta {\c&H0000FFFF&}jam{\c&H00FFFFFF&} setiap hari hanya
+Dialogue: 0,0:01:14.72,0:01:15.26,Sub,,0,0,0,,menghabiskan 200 juta jam {\c&H0000FFFF&}setiap{\c&H00FFFFFF&} hari hanya
+Dialogue: 0,0:01:15.26,0:01:15.61,Sub,,0,0,0,,menghabiskan 200 juta jam setiap {\c&H0000FFFF&}hari{\c&H00FFFFFF&} hanya
+Dialogue: 0,0:01:15.61,0:01:16.06,Sub,,0,0,0,,menghabiskan 200 juta jam setiap hari {\c&H0000FFFF&}hanya{\c&H00FFFFFF&}
+Dialogue: 0,0:01:16.06,0:01:16.50,Sub,,0,0,0,,{\c&H0000FFFF&}untuk{\c&H00FFFFFF&} mengambil air.
+Dialogue: 0,0:01:16.50,0:01:17.30,Sub,,0,0,0,,untuk {\c&H0000FFFF&}mengambil{\c&H00FFFFFF&} air.
+Dialogue: 0,0:01:17.30,0:01:17.66,Sub,,0,0,0,,untuk mengambil {\c&H0000FFFF&}air.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:18.00,0:01:18.16,Sub,,0,0,0,,{\c&H0000FFFF&}Di{\c&H00FFFFFF&} Indonesia pun,
+Dialogue: 0,0:01:18.16,0:01:18.83,Sub,,0,0,0,,Di {\c&H0000FFFF&}Indonesia{\c&H00FFFFFF&} pun,
+Dialogue: 0,0:01:18.83,0:01:19.13,Sub,,0,0,0,,Di Indonesia {\c&H0000FFFF&}pun,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:19.13,0:01:19.44,Sub,,0,0,0,,{\c&H0000FFFF&}baru{\c&H00FFFFFF&} 36 persen rumah tangga yang air
+Dialogue: 0,0:01:19.44,0:01:19.58,Sub,,0,0,0,,baru {\c&H0000FFFF&}36{\c&H00FFFFFF&} persen rumah tangga yang air
+Dialogue: 0,0:01:19.58,0:01:20.04,Sub,,0,0,0,,baru 36 {\c&H0000FFFF&}persen{\c&H00FFFFFF&} rumah tangga yang air
+Dialogue: 0,0:01:20.04,0:01:20.41,Sub,,0,0,0,,baru 36 persen {\c&H0000FFFF&}rumah{\c&H00FFFFFF&} tangga yang air
+Dialogue: 0,0:01:20.41,0:01:20.86,Sub,,0,0,0,,baru 36 persen rumah {\c&H0000FFFF&}tangga{\c&H00FFFFFF&} yang air
+Dialogue: 0,0:01:20.86,0:01:21.17,Sub,,0,0,0,,baru 36 persen rumah tangga {\c&H0000FFFF&}yang{\c&H00FFFFFF&} air
+Dialogue: 0,0:01:21.17,0:01:21.39,Sub,,0,0,0,,baru 36 persen rumah tangga yang {\c&H0000FFFF&}air{\c&H00FFFFFF&}
+Dialogue: 0,0:01:21.39,0:01:21.99,Sub,,0,0,0,,{\c&H0000FFFF&}minumnya{\c&H00FFFFFF&} benar-benar aman,
+Dialogue: 0,0:01:21.99,0:01:22.82,Sub,,0,0,0,,minumnya {\c&H0000FFFF&}benar-benar{\c&H00FFFFFF&} aman,
+Dialogue: 0,0:01:22.82,0:01:23.20,Sub,,0,0,0,,minumnya benar-benar {\c&H0000FFFF&}aman,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:23.20,0:01:23.72,Sub,,0,0,0,,{\c&H0000FFFF&}menurut{\c&H00FFFFFF&} Kementerian Kesehatan tahun 2025.
+Dialogue: 0,0:01:23.72,0:01:24.55,Sub,,0,0,0,,menurut {\c&H0000FFFF&}Kementerian{\c&H00FFFFFF&} Kesehatan tahun 2025.
+Dialogue: 0,0:01:24.55,0:01:25.23,Sub,,0,0,0,,menurut Kementerian {\c&H0000FFFF&}Kesehatan{\c&H00FFFFFF&} tahun 2025.
+Dialogue: 0,0:01:25.23,0:01:25.61,Sub,,0,0,0,,menurut Kementerian Kesehatan {\c&H0000FFFF&}tahun{\c&H00FFFFFF&} 2025.
+Dialogue: 0,0:01:25.61,0:01:25.98,Sub,,0,0,0,,menurut Kementerian Kesehatan tahun {\c&H0000FFFF&}2025.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:26.33,0:01:26.64,Sub,,0,0,0,,{\c&H0000FFFF&}Satu{\c&H00FFFFFF&} hari tanpa keran saja sudah terasa
+Dialogue: 0,0:01:26.64,0:01:26.94,Sub,,0,0,0,,Satu {\c&H0000FFFF&}hari{\c&H00FFFFFF&} tanpa keran saja sudah terasa
+Dialogue: 0,0:01:26.94,0:01:27.32,Sub,,0,0,0,,Satu hari {\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} keran saja sudah terasa
+Dialogue: 0,0:01:27.32,0:01:27.70,Sub,,0,0,0,,Satu hari tanpa {\c&H0000FFFF&}keran{\c&H00FFFFFF&} saja sudah terasa
+Dialogue: 0,0:01:27.70,0:01:28.00,Sub,,0,0,0,,Satu hari tanpa keran {\c&H0000FFFF&}saja{\c&H00FFFFFF&} sudah terasa
+Dialogue: 0,0:01:28.00,0:01:28.38,Sub,,0,0,0,,Satu hari tanpa keran saja {\c&H0000FFFF&}sudah{\c&H00FFFFFF&} terasa
+Dialogue: 0,0:01:28.38,0:01:28.83,Sub,,0,0,0,,Satu hari tanpa keran saja sudah {\c&H0000FFFF&}terasa{\c&H00FFFFFF&}
+Dialogue: 0,0:01:28.83,0:01:29.36,Sub,,0,0,0,,{\c&H0000FFFF&}panjang{\c&H00FFFFFF&} sekali, bayangkan kalau itu terjadi setiap
+Dialogue: 0,0:01:29.36,0:01:29.89,Sub,,0,0,0,,panjang {\c&H0000FFFF&}sekali,{\c&H00FFFFFF&} bayangkan kalau itu terjadi setiap
+Dialogue: 0,0:01:29.89,0:01:30.58,Sub,,0,0,0,,panjang sekali, {\c&H0000FFFF&}bayangkan{\c&H00FFFFFF&} kalau itu terjadi setiap
+Dialogue: 0,0:01:30.58,0:01:30.96,Sub,,0,0,0,,panjang sekali, bayangkan {\c&H0000FFFF&}kalau{\c&H00FFFFFF&} itu terjadi setiap
+Dialogue: 0,0:01:30.96,0:01:31.18,Sub,,0,0,0,,panjang sekali, bayangkan kalau {\c&H0000FFFF&}itu{\c&H00FFFFFF&} terjadi setiap
+Dialogue: 0,0:01:31.18,0:01:31.71,Sub,,0,0,0,,panjang sekali, bayangkan kalau itu {\c&H0000FFFF&}terjadi{\c&H00FFFFFF&} setiap
+Dialogue: 0,0:01:31.71,0:01:32.17,Sub,,0,0,0,,panjang sekali, bayangkan kalau itu terjadi {\c&H0000FFFF&}setiap{\c&H00FFFFFF&}
+Dialogue: 0,0:01:32.17,0:01:32.55,Sub,,0,0,0,,{\c&H0000FFFF&}hari,{\c&H00FFFFFF&} seumur hidupmu.
+Dialogue: 0,0:01:32.55,0:01:33.00,Sub,,0,0,0,,hari, {\c&H0000FFFF&}seumur{\c&H00FFFFFF&} hidupmu.
+Dialogue: 0,0:01:33.00,0:01:33.61,Sub,,0,0,0,,hari, seumur {\c&H0000FFFF&}hidupmu.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:33.96,0:01:34.26,Sub,,0,0,0,,{\c&H0000FFFF&}Lalu{\c&H00FFFFFF&} kamu pulang ke hari ini,
+Dialogue: 0,0:01:34.26,0:01:34.57,Sub,,0,0,0,,Lalu {\c&H0000FFFF&}kamu{\c&H00FFFFFF&} pulang ke hari ini,
+Dialogue: 0,0:01:34.57,0:01:35.02,Sub,,0,0,0,,Lalu kamu {\c&H0000FFFF&}pulang{\c&H00FFFFFF&} ke hari ini,
+Dialogue: 0,0:01:35.02,0:01:35.17,Sub,,0,0,0,,Lalu kamu pulang {\c&H0000FFFF&}ke{\c&H00FFFFFF&} hari ini,
+Dialogue: 0,0:01:35.17,0:01:35.48,Sub,,0,0,0,,Lalu kamu pulang ke {\c&H0000FFFF&}hari{\c&H00FFFFFF&} ini,
+Dialogue: 0,0:01:35.48,0:01:35.78,Sub,,0,0,0,,Lalu kamu pulang ke hari {\c&H0000FFFF&}ini,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:35.78,0:01:36.31,Sub,,0,0,0,,{\c&H0000FFFF&}memutar{\c&H00FFFFFF&} keran di dapur,
+Dialogue: 0,0:01:36.31,0:01:36.69,Sub,,0,0,0,,memutar {\c&H0000FFFF&}keran{\c&H00FFFFFF&} di dapur,
+Dialogue: 0,0:01:36.69,0:01:36.84,Sub,,0,0,0,,memutar keran {\c&H0000FFFF&}di{\c&H00FFFFFF&} dapur,
+Dialogue: 0,0:01:36.84,0:01:37.30,Sub,,0,0,0,,memutar keran di {\c&H0000FFFF&}dapur,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:37.30,0:01:37.53,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} air bersih mengalir deras,
+Dialogue: 0,0:01:37.53,0:01:37.76,Sub,,0,0,0,,dan {\c&H0000FFFF&}air{\c&H00FFFFFF&} bersih mengalir deras,
+Dialogue: 0,0:01:37.76,0:01:38.21,Sub,,0,0,0,,dan air {\c&H0000FFFF&}bersih{\c&H00FFFFFF&} mengalir deras,
+Dialogue: 0,0:01:38.21,0:01:38.82,Sub,,0,0,0,,dan air bersih {\c&H0000FFFF&}mengalir{\c&H00FFFFFF&} deras,
+Dialogue: 0,0:01:38.82,0:01:39.28,Sub,,0,0,0,,dan air bersih mengalir {\c&H0000FFFF&}deras,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:39.28,0:01:39.58,Sub,,0,0,0,,{\c&H0000FFFF&}yang{\c&H00FFFFFF&} biasa ternyata terasa mewah.
+Dialogue: 0,0:01:39.58,0:01:39.96,Sub,,0,0,0,,yang {\c&H0000FFFF&}biasa{\c&H00FFFFFF&} ternyata terasa mewah.
+Dialogue: 0,0:01:39.96,0:01:40.57,Sub,,0,0,0,,yang biasa {\c&H0000FFFF&}ternyata{\c&H00FFFFFF&} terasa mewah.
+Dialogue: 0,0:01:40.57,0:01:41.02,Sub,,0,0,0,,yang biasa ternyata {\c&H0000FFFF&}terasa{\c&H00FFFFFF&} mewah.
+Dialogue: 0,0:01:41.02,0:01:41.48,Sub,,0,0,0,,yang biasa ternyata terasa {\c&H0000FFFF&}mewah.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:41.83,0:01:42.04,Sub,,0,0,0,,{\c&H0000FFFF&}Hal{\c&H00FFFFFF&} kecil apa di rumahmu yang baru
+Dialogue: 0,0:01:42.04,0:01:42.40,Sub,,0,0,0,,Hal {\c&H0000FFFF&}kecil{\c&H00FFFFFF&} apa di rumahmu yang baru
+Dialogue: 0,0:01:42.40,0:01:42.61,Sub,,0,0,0,,Hal kecil {\c&H0000FFFF&}apa{\c&H00FFFFFF&} di rumahmu yang baru
+Dialogue: 0,0:01:42.61,0:01:42.76,Sub,,0,0,0,,Hal kecil apa {\c&H0000FFFF&}di{\c&H00FFFFFF&} rumahmu yang baru
+Dialogue: 0,0:01:42.76,0:01:43.26,Sub,,0,0,0,,Hal kecil apa di {\c&H0000FFFF&}rumahmu{\c&H00FFFFFF&} yang baru
+Dialogue: 0,0:01:43.26,0:01:43.54,Sub,,0,0,0,,Hal kecil apa di rumahmu {\c&H0000FFFF&}yang{\c&H00FFFFFF&} baru
+Dialogue: 0,0:01:43.54,0:01:43.83,Sub,,0,0,0,,Hal kecil apa di rumahmu yang {\c&H0000FFFF&}baru{\c&H00FFFFFF&}
+Dialogue: 0,0:01:43.83,0:01:44.26,Sub,,0,0,0,,{\c&H0000FFFF&}terasa{\c&H00FFFFFF&} mewah setelah sempat hilang?
+Dialogue: 0,0:01:44.26,0:01:44.61,Sub,,0,0,0,,terasa {\c&H0000FFFF&}mewah{\c&H00FFFFFF&} setelah sempat hilang?
+Dialogue: 0,0:01:44.61,0:01:45.11,Sub,,0,0,0,,terasa mewah {\c&H0000FFFF&}setelah{\c&H00FFFFFF&} sempat hilang?
+Dialogue: 0,0:01:45.11,0:01:45.54,Sub,,0,0,0,,terasa mewah setelah {\c&H0000FFFF&}sempat{\c&H00FFFFFF&} hilang?
+Dialogue: 0,0:01:45.54,0:01:46.04,Sub,,0,0,0,,terasa mewah setelah sempat {\c&H0000FFFF&}hilang?{\c&H00FFFFFF&}
+Dialogue: 0,0:01:46.04,0:01:46.69,Sub,,0,0,0,,{\c&H0000FFFF&}Ceritakan{\c&H00FFFFFF&} di komentar.
+Dialogue: 0,0:01:46.69,0:01:46.83,Sub,,0,0,0,,Ceritakan {\c&H0000FFFF&}di{\c&H00FFFFFF&} komentar.
+Dialogue: 0,0:01:46.83,0:01:47.47,Sub,,0,0,0,,Ceritakan di {\c&H0000FFFF&}komentar.{\c&H00FFFFFF&}

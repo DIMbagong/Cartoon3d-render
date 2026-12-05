@@ -58,6 +58,7 @@ import { HumanCastVideo, HUMAN_CAST_TOTAL } from "./library/HumanCast";
 import { PeopleModelsVideo, PEOPLE_MODELS_TOTAL } from "./library/PeopleModels";
 import { PeopleModelsBVideo, PEOPLE_MODELS_B_TOTAL } from "./library/PeopleModelsB";
 import { KopiVideo, KOPI_TOTAL } from "./videos/kopi/Kopi";
+import { Syukur2Video, SYUKUR2_TOTAL } from "./videos/syukur2/Syukur2";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -426,6 +427,14 @@ const Root: React.FC = () => (
       id="Kopi720"
       component={KopiVideo}
       durationInFrames={KOPI_TOTAL}
+      fps={30}
+      width={720}
+      height={1280}
+    />
+    <Composition
+      id="Syukur2-720"
+      component={Syukur2Video}
+      durationInFrames={SYUKUR2_TOTAL}
       fps={30}
       width={720}
       height={1280}
