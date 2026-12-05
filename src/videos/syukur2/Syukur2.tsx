@@ -51,22 +51,22 @@ const CAM_KEYS: CamKey[] = [
   { f: 1054, x: 0, y: -20, dolly: 40, focusZ: 0, blurDiv: 90 },
   { f: 1054, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1140, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
-  { f: 1180, x: -260, y: 60, dolly: 150, focusZ: 0, blurDiv: 60 },
-  { f: 1215, x: -260, y: 60, dolly: 150, focusZ: 0, blurDiv: 60 },
+  { f: 1180, x: -225, y: 60, dolly: 140, focusZ: 0, blurDiv: 60 },
+  { f: 1215, x: -225, y: 60, dolly: 140, focusZ: 0, blurDiv: 60 },
   { f: 1228, x: 0, y: 0, dolly: 60, focusZ: 0, blurDiv: 90 },
   { f: 1289, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1289, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1522, x: 0, y: 0, dolly: 70, focusZ: 0, blurDiv: 90 },
-  { f: 1522, x: -25, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
-  { f: 1789, x: 25, y: 0, dolly: 30, focusZ: 0, blurDiv: 90 },
+  { f: 1522, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
+  { f: 1789, x: 8, y: 0, dolly: 30, focusZ: 0, blurDiv: 90 },
   { f: 1789, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 2079, x: 0, y: -20, dolly: 50, focusZ: 0, blurDiv: 90 },
   { f: 2079, x: -30, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 2340, x: 20, y: 0, dolly: 40, focusZ: 0, blurDiv: 90 },
   { f: 2340, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 2590, x: 0, y: -20, dolly: 50, focusZ: 0, blurDiv: 90 },
-  { f: 2590, x: 0, y: 0, dolly: 20, focusZ: 0, blurDiv: 90 },
-  { f: 2819, x: 0, y: 0, dolly: 60, focusZ: 0, blurDiv: 90 },
+  { f: 2590, x: 0, y: 0, dolly: 14, focusZ: 0, blurDiv: 90 },
+  { f: 2819, x: 0, y: 0, dolly: 40, focusZ: 0, blurDiv: 90 },
   { f: 2819, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 2976, x: -10, y: 20, dolly: 80, focusZ: 0, blurDiv: 70 },
   { f: 3055, x: -10, y: 20, dolly: 80, focusZ: 0, blurDiv: 70 },
@@ -96,25 +96,10 @@ const Steam: React.FC<{ x: number; y: number; f: number }> = ({ x, y, f }) => {
     </Plane>
   );
 };
-const Ayam: React.FC<{ x: number; y: number; f: number }> = ({ x, y, f }) => {
-  const cam = CamRef.cam ?? CAM_NEUTRAL;
-  const peck = Math.max(0, Math.sin(f / 7)) * 12;
-  return (
-    <Plane z={800} cam={cam}>
-      <svg viewBox="0 0 720 1280" style={{ position: "absolute", left: 0, top: 0, width: 720, height: 1280 }}>
-        <g transform={`translate(${x} ${y})`}>
-          <ellipse cx={0} cy={0} rx={30} ry={19} fill="#f3ead8" stroke="#b09a72" strokeWidth={2.5} />
-          <g transform={`rotate(${peck} 22 -8)`}>
-            <circle cx={30} cy={-14} r={12} fill="#f3ead8" stroke="#b09a72" strokeWidth={2.5} />
-            <polygon points="40,-16 54,-11 40,-7" fill="#e63946" />
-            <path d="M26 -24 Q29 -31 34 -24" stroke="#e63946" strokeWidth={3.5} fill="none" strokeLinecap="round" />
-          </g>
-          <path d="M-8 17 L-10 28 M10 17 L12 28" stroke="#b09a72" strokeWidth={3} strokeLinecap="round" />
-        </g>
-      </svg>
-    </Plane>
-  );
-};
+// CATATAN QA3 (2026-12-05): komponen "Ayam" DIHAPUS total. Badan ayam
+// krem di bidang haze z=800 ter-blur ±9 px menjadi elips putih bercahaya
+// yang terbaca sebagai NODA/GLITCH menempel di betis karakter (S3, S4,
+// S8, S12) — cacat #1 REBUILD-QA2. Jangan hidupkan lagi di bidang jauh.
 const GlassSvg: React.FC<{ x: number; y: number; w: number; h: number; lit?: number; murky?: number; grey?: boolean }> = ({ x, y, w, h, lit = 0, murky = 0, grey }) => (
   <g>
     {lit > 0.03 && <ellipse cx={x + w / 2} cy={y + h / 2} rx={w * 0.85} ry={h * 0.62} fill="#ffb703" opacity={0.35 * lit} />}
@@ -214,7 +199,6 @@ const Shot3: React.FC<{ f: number }> = ({ f }) => {
       <WellUnit />
       <Figure2 tag="ibu" {...ibu} />
       <Figure2 tag="anak" {...anak} />
-      <Ayam x={596} y={1052} f={f} />
       <UICard x={36} y={96} w={302} pop={cardPop} accent="#e63946" icon={<IcoWarn />} title="TANPA KERAN" rows={["Setiap tetes diambil sendiri dari sumur"]} />
     </AbsoluteFill>
   );
@@ -225,7 +209,7 @@ const Shot4: React.FC<{ f: number }> = ({ f }) => {
   const breath = (f / 47) * Math.PI * 2;
   const walkT = easeInOut(seg(f, 583, 716));
   const ibuX = lerp(150, 258, walkT), ibuZ = 20;
-  const anakX = lerp(520, 585, walkT), anakZ = lerp(190, 130, walkT);
+  const anakX = lerp(505, 548, walkT), anakZ = lerp(190, 130, walkT);
   const phase = (walkT * 6.2) * Math.PI;
   const wIbu = f < 716 ? walkAngles(phase) : restLegs;
   const wAnak = f < 716 ? walkAngles(phase + 1.2) : restLegs;
@@ -262,7 +246,6 @@ const Shot4: React.FC<{ f: number }> = ({ f }) => {
         </P0>
       )}
       <Figure2 tag="ibu" {...ibu} propR={{ kind: "bucketBlue" }} />
-      <Ayam x={lerp(90, 620, seg(f, 600, 780))} y={1052} f={f} />
     </AbsoluteFill>
   );
 };
@@ -303,7 +286,7 @@ const Shot6: React.FC<{ f: number }> = ({ f }) => {
     pose: basePose({
       head: blinkAt(f, 17) ? "blink" : f >= 1120 ? "thinking" : "sad", breath: breath + 0.7,
       upperL: -6, foreL: 16,
-      upperR: lerp(-12, -55, liftT), foreR: lerp(-24, 170, liftT),
+      upperR: lerp(-12, -38, liftT), foreR: lerp(-24, 150, liftT),
       headRot: lerp(4, -4, liftT), headDy: lerp(5, -2, liftT),
       hipBob: Math.sin(f / 20 + 1) * 1.2,
     }), x: 200, y: floorY(0), z: 0,
@@ -408,7 +391,7 @@ const Shot8: React.FC<{ f: number }> = ({ f }) => {
       upperL: 12, foreL: 26,
       upperR: -30 + Math.sin(f / 6) * 5, foreR: 138 + Math.cos(f / 6) * 6,
       headRot: -3, headDy: 3, hipBob: Math.sin(breath + 0.9) * 0.8,
-    }), x: 620, y: 918 + 420 * (700 / 760), z: 60,
+    }), x: 556, y: 918 + 420 * (700 / 760), z: 60,
   };
   return (
     <AbsoluteFill style={{ backgroundColor: "#f5e6c8", overflow: "hidden" }}>
@@ -426,7 +409,6 @@ const Shot8: React.FC<{ f: number }> = ({ f }) => {
       <P0>
         <circle cx={668} cy={1158} r={26} fill="none" stroke="#6f4e37" strokeWidth={4} strokeDasharray={164} strokeDashoffset={164 * (1 - circleT)} strokeLinecap="round" opacity={circleT} />
       </P0>
-      <Ayam x={150} y={1052} f={f} />
     </AbsoluteFill>
   );
 };
@@ -562,19 +544,22 @@ const Shot12: React.FC<{ f: number }> = ({ f }) => {
       upperL: 12, foreL: 24,
       upperR: -6, foreR: -14,
       hipBob: Math.sin(f / 20 + 1) * 1,
-}), x: 545, y: floorY(140), z: 140,
+}), x: 490, y: floorY(140), z: 140,
   };
   return (
     <AbsoluteFill style={{ backgroundColor: "#f5e6c8", overflow: "hidden" }}>
       <HalamanSet f={f} golden beranda />
       <StepsUnit />
       <P0>
-        <BucketShape x={516} y={1096} s={1.05} />
-        <GayungShape x={430} y={1080} rot={20} />
+        {/* QA3: ember+gayung di SAMPING kaki Ibu (bukan di bawahnya) +
+            bayangan kontak agar menapak tanah */}
+        <ellipse cx={578} cy={1162} rx={44} ry={9} fill="rgba(40,26,10,0.25)" />
+        <ellipse cx={558} cy={1158} rx={34} ry={7} fill="rgba(40,26,10,0.20)" />
+        <BucketShape x={578} y={1108} s={1.05} />
+        <GayungShape x={530} y={1130} rot={20} />
       </P0>
       <Figure2 tag="anak" {...anak} />
       <Figure2 tag="ibu" {...ibu} />
-      <Ayam x={150} y={1052} f={f} />
     </AbsoluteFill>
   );
 };

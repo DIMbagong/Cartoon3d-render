@@ -159,9 +159,12 @@ const Arm: React.FC<{ b: Build; side: 1 | -1; upper: number; fore: number }> = (
   );
 };
 const Leg: React.FC<{ b: Build; side: 1 | -1; thigh: number; shin: number; sit: number }> = ({ b, side, thigh, shin, sit }) => {
-  const hx = side * 30;
+  // Saat duduk kaki WAJIB terpisah jelas (perbaikan QA3 2026-12-05):
+  // pinggul melebar + paha membuka + betis bergeser keluar, supaya dua
+  // kaki + dua sandal terbaca terpisah — bukan satu kolom menyatu.
+  const hx = side * (30 + 22 * sit);
   const thScaleY = 1 - 0.72 * sit;
-  const thighEff = thigh + side * 7 * sit;
+  const thighEff = thigh - side * 12 * sit;
   const topFill = b.bottomType === "pants" ? b.bottomColor : b.bottomColor;
   const lowFill = b.bottomType === "pants" ? b.bottomColor : b.skin;
   return (
@@ -169,7 +172,7 @@ const Leg: React.FC<{ b: Build; side: 1 | -1; thigh: number; shin: number; sit: 
       <circle cx={0} cy={0} r={32} fill={topFill} />
       <rect x={-32} y={-2} width={64} height={b.thL * thScaleY} rx={18} fill={topFill} />
       {b.bottomType === "shorts" && <rect x={-32} y={b.thL * thScaleY * 0.42} width={64} height={b.thL * thScaleY * 0.58} rx={16} fill={b.skin} />}
-      <g transform={`translate(0 ${b.thL * thScaleY}) rotate(${shin - side * 4 * sit})`}>
+      <g transform={`translate(${side * 6 * sit} ${b.thL * thScaleY}) rotate(${shin - side * 4 * sit})`}>
         <circle cx={0} cy={0} r={24} fill={lowFill} />
         <rect x={-25} y={-2} width={50} height={b.shL - 12} rx={16} fill={lowFill} />
         {/* kaki + sandal (tampak depan) */}
