@@ -47,7 +47,13 @@ const FONT = "\"Baloo 2\", sans-serif";
 // dua key di frame yang sama (nilai akhir shot lama, lalu nilai awal
 // shot baru); camAt() tidak pernah memasuki segmen nol-panjang itu.
 // S6 interrupt (close-up gelas kosong) mengikuti tabel DENAH: push-in
-// 1054->1163 lalu pull-back 1163->1289 (bukan hard cut harfiah).
+// 1054->1163 lalu pull-back 1163->1289 (bukan hard cut harfiah). D6:
+// interrupt-nya adalah REFRAME KAMERA sungguhan ke gelas yang diangkat
+// Anak (kunci 1180/1215: dolly 350, kamera dipusatkan ke gelas
+// (380,863)), bukan overlay gelas raksasa — jadi gelas bertumpu pada
+// tangan Anak + meja di belakangnya, tidak melayang.
+// S3 (D2): dolly akhir 90 (dulu 150) agar garis tanah + kaki Ibu/Anak
+// masuk frame.
 const CAM_KEYS: CamKey[] = [
   { f: 0, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 113, x: 0, y: 0, dolly: 120, focusZ: 0, blurDiv: 90 },
@@ -55,14 +61,17 @@ const CAM_KEYS: CamKey[] = [
   { f: 221, x: 120, y: -30, dolly: 40, focusZ: 0, blurDiv: 90 },
   { f: 352, x: 120, y: -30, dolly: 40, focusZ: 0, blurDiv: 90 },
   { f: 352, x: -120, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
-  { f: 500, x: 40, y: 0, dolly: 150, focusZ: 0, blurDiv: 90 },
-  { f: 583, x: 40, y: 0, dolly: 150, focusZ: 0, blurDiv: 90 },
+  { f: 500, x: 40, y: 0, dolly: 90, focusZ: 0, blurDiv: 90 },
+  { f: 583, x: 40, y: 0, dolly: 90, focusZ: 0, blurDiv: 90 },
   { f: 583, x: -100, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 816, x: 60, y: 0, dolly: 100, focusZ: 0, blurDiv: 90 },
   { f: 816, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1054, x: 0, y: -40, dolly: 150, focusZ: 0, blurDiv: 60 },
   { f: 1054, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1163, x: 0, y: 0, dolly: 100, focusZ: 0, blurDiv: 60 },
+  { f: 1180, x: 20, y: 300, dolly: 350, focusZ: 0, blurDiv: 60 },
+  { f: 1215, x: 20, y: 300, dolly: 350, focusZ: 0, blurDiv: 60 },
+  { f: 1228, x: 0, y: 0, dolly: 100, focusZ: 0, blurDiv: 60 },
   { f: 1289, x: 0, y: 0, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1289, x: 0, y: 10, dolly: 0, focusZ: 0, blurDiv: 90 },
   { f: 1522, x: 0, y: 40, dolly: 150, focusZ: 0, blurDiv: 60 },
@@ -183,10 +192,14 @@ const Upper: React.FC<{ tag: Tag; pose: Pose; propR?: HandProp; propL?: HandProp
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transform: `scaleX(${pose.flip}) scale(${1 + (1 - pose.squash) * 0.6}, ${pose.squash})`, transformOrigin: "0 0" }}>
       {!noArms && mkArm(-1, pose.upperL, pose.foreL)}
-      {propL && !noArms && renderProp(-1, pose.upperL, pose.foreL, propL)}
       <div style={{ position: "absolute", left: -torsoW / 2, top: torsoTop, width: torsoW, height: TORSO_H, transform: `scaleY(${1 + 0.012 * Math.sin(pose.breath)})`, transformOrigin: "50% 100%" }}>
         <Img src={SC(`torso-${tag}.png`)} style={{ position: "absolute", left: (-P.to.bx0 / P.to.bw) * torsoW, top: (-P.to.by0 / P.to.bh) * TORSO_H, width: torsoW / P.to.bw, height: TORSO_H / P.to.bh }} />
       </div>
+      {/* M4: prop tangan kiri dirender SETELAH torso (seperti propR) — kalau
+          sebelum torso, ember di tangan kiri tertutup badan sendiri.
+          propL hanya dipakai S4 (ember Anak), jadi tidak ada shot lain
+          yang berubah. */}
+      {propL && !noArms && renderProp(-1, pose.upperL, pose.foreL, propL)}
       {!noArms && mkArm(1, pose.upperR, pose.foreR)}
       {propR && !noArms && renderProp(1, pose.upperR, pose.foreR, propR)}
       <div style={{ position: "absolute", left: pose.headDx, top: torsoTop + 2 + pose.headDy + breathPx, width: headW, height: HEAD_H, transform: `translate(${-headPiv * headW}px, ${-HEAD_H + 8}px) rotate(${pose.headRot}deg)`, transformOrigin: "50% 92%" }}>
@@ -449,7 +462,7 @@ const Shot2: React.FC<{ f: number }> = ({ f }) => {
       upperR: lerp(-15, -98, drinkT), foreR: lerp(-25, -14, drinkT),
       headRot: -6 * drinkT, headDy: -4 * drinkT,
       hipBob: Math.sin(f / 20 + 1) * 1.2,
-    }), x: 360, y: floorY(0), z: 0,
+    }), x: 250, y: floorY(0), z: 0,
   };
   const ayah: FigState = {
     pose: basePose({
@@ -462,6 +475,12 @@ const Shot2: React.FC<{ f: number }> = ({ f }) => {
     <AbsoluteFill style={{ backgroundColor: "#fff3e0", overflow: "hidden" }}>
       <DapurSet f={f} />
       <Wastafel />
+      {/* D1: aliran air DI BELAKANG karakter (render sebelum <Figure>) —
+          dulu di atas Anak dan membelah wajahnya. x=404 = sejajar aliran
+          yang terlukis di sprite wastafel, jadi satu aliran utuh yang
+          jatuh ke bak di samping Anak (Anak digeser ke x=250 agar keran
+          tidak tertutup tubuhnya). */}
+      <WaterStream x={404} y0={884} y1={968} f={f} />
       <Figure tag="ibu" st={ibu} />
       <Figure tag="anak" st={anak} propR={{ file: "gelas-anak.png", w: 62, h: 90 }} />
       <Figure tag="ayah" st={ayah} />
@@ -475,7 +494,6 @@ const Shot2: React.FC<{ f: number }> = ({ f }) => {
         </div>
       </Plane>
       <MejaDapur />
-      <WaterStream x={353} y0={884} y1={968} f={f} />
       <Steam x={522} y={884} f={f} o={0.5} />
       <FgDapur f={f} />
     </AbsoluteFill>
@@ -504,7 +522,7 @@ const Shot3: React.FC<{ f: number }> = ({ f }) => {
       upperL: 12, foreL: 26,
       upperR: lerp(-10, -78, point), foreR: lerp(-24, -8, point),
       headDy: -2 * point, hipBob: Math.sin(f / 20 + 1) * 1.2,
-    }), x: 420, y: floorY(100), z: 100,
+    }), x: 560, y: floorY(100), z: 100,
   };
   return (
     <AbsoluteFill style={{ backgroundColor: "#4aa8e0", overflow: "hidden" }}>
@@ -551,7 +569,7 @@ const Shot4: React.FC<{ f: number }> = ({ f }) => {
       head: blinkAt(f, 13) ? "blink" : arriving ? "determined" : "smile", breath,
       thighL: wIbu.thighL, shinL: wIbu.shinL, thighR: wIbu.thighR, shinR: wIbu.shinR,
       hipBob: wIbu.bob, upperL: 10, foreL: 55,
-      upperR: arriving ? lerp(-10, -52, lowerT) : -10 + Math.sin(phase) * 8,
+      upperR: arriving ? lerp(27, -52, lowerT) : 22 + Math.sin(phase) * 6,
       foreR: arriving ? lerp(-24, -34, lowerT) : -24,
       headRot: arriving ? 0 : 3 * Math.sin(f / 40),
     }), x: ibuX, y: ibuY, z: ibuZ,
@@ -560,7 +578,7 @@ const Shot4: React.FC<{ f: number }> = ({ f }) => {
     pose: basePose({
       head: blinkAt(f, 15) ? "blink" : "smile", breath: breath + 1.3,
       thighL: wAnak.thighL, shinL: wAnak.shinL, thighR: wAnak.thighR, shinR: wAnak.shinR,
-      hipBob: wAnak.bob, upperL: 10, foreL: 26,
+      hipBob: wAnak.bob, upperL: -8, foreL: 0,
       upperR: -10 + Math.sin(phaseA) * 8, foreR: -24,
       headRot: 3 * Math.sin(f / 45),
     }), x: anakX, y: anakY, z: anakZ,
@@ -606,7 +624,7 @@ const Shot5: React.FC<{ f: number }> = ({ f }) => {
       </Plane>
       <Plane z={0} cam={CamRef.cam}>
         {pops.map((pop, i) => {
-          const cx = 130 + i * 200;
+          const cx = 100 + i * 175;
           return (
             <div key={i} style={{ position: "absolute", left: cx, top: 950, transform: `scale(${Math.max(0.01, pop)})`, transformOrigin: "50% 100%", opacity: pop }}>
               <Img src={SC("ember.png")} style={{ width: 150, height: 180 }} />
@@ -619,7 +637,11 @@ const Shot5: React.FC<{ f: number }> = ({ f }) => {
         <Img src={SC("gayung.png")} style={{ position: "absolute", left: 540, top: 1120, width: 150, height: 93, transform: "rotate(15deg)" }} />
       </Plane>
       <FgHalaman f={f} />
-      <ChipCenter top={180} pop={chipPop} accent="#ffb703" size={26}>1 HARI = 3 EMBER, SEMUA DIANGKAT TANGAN</ChipCenter>
+      {/* D5: chip dipendekkan jadi "1 HARI = 3 EMBER" (teks lama 38 karakter
+          terpotong di kedua tepi frame pada dolly 1,27×) dan dipindah ke
+          top=320 — langit kosong, jauh di atas zona karaoke. Barisan ember
+          dirapatkan (jarak 200→175) agar CUCI masuk penuh dalam frame. */}
+      <ChipCenter top={320} pop={chipPop} accent="#ffb703" size={26}>1 HARI = 3 EMBER</ChipCenter>
     </AbsoluteFill>
   );
 };
@@ -655,7 +677,7 @@ const Shot6: React.FC<{ f: number }> = ({ f }) => {
       <Figure tag="anak" st={anak} />
       {/* gelas kosong (SVG) — diangkat Anak untuk dilihat isinya */}
       <Plane z={0} cam={CamRef.cam}>
-        <div style={{ position: "absolute", left: lerp(320, 335, liftT), top: lerp(845, 800, liftT), transform: `rotate(${-18 * liftT}deg)`, transformOrigin: "50% 80%", opacity: 1 - closeO }}>
+        <div style={{ position: "absolute", left: lerp(320, 335, liftT), top: lerp(845, 800, liftT), transform: `rotate(${-18 * liftT}deg)`, transformOrigin: "50% 80%" }}>
           <EmptyGlassSvg w={90} h={126} />
         </div>
         {/* ember setengah di lantai dekat wastafel; Ibu menuang ke teko */}
@@ -666,11 +688,13 @@ const Shot6: React.FC<{ f: number }> = ({ f }) => {
         <Img src={SC("teko-teh.png")} style={{ position: "absolute", left: 610, top: 1050, width: 90, height: 68 }} />
       </Plane>
       <MejaDapur tekoAt={null} />
-      {/* close-up gelas kosong — screen space, hard-cut feel (fade 6 frame) */}
+      {/* D6: interrupt kini reframe kamera sungguhan ke gelas yang diangkat
+          Anak (kunci 1180/1215 di CAM_KEYS) — gelas tidak lagi melayang
+          sebagai overlay raksasa, melainkan dipegang Anak. Label KOSONG
+          di ruang layar atas (top 150), jauh di atas zona karaoke. */}
       {closeO > 0 && (
-        <div style={{ position: "absolute", left: 260, top: 380, opacity: closeO }}>
-          <EmptyGlassSvg w={200} h={280} />
-          <div style={{ position: "absolute", left: -40, top: 300, width: 280, textAlign: "center", fontFamily: FONT, fontWeight: 700, fontSize: 34, color: "#6f4e37" }}>KOSONG</div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 150, display: "flex", justifyContent: "center", opacity: closeO }}>
+          <Chip left={0} top={0} accent="#e63946" size={34} flow>KOSONG</Chip>
         </div>
       )}
       <FgDapur f={f} />
@@ -708,11 +732,13 @@ const Shot7: React.FC<{ f: number }> = ({ f }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: "#fff3e0", overflow: "hidden" }}>
       <KamarMandiSet f={f} />
-      {/* bak + bangku + ember di samping bak */}
+      {/* bak + bangku + ember di samping bak (D3: ember di ujung KIRI bak,
+          jauh dari kaki Ibu yang berdiri di kanan — dulu di x=560, tepat
+          di bawah kaki Ibu sehingga ia berdiri di dalam ember) */}
       <Plane z={0} cam={CamRef.cam}>
         <Img src={SC("bak-mandi.png")} style={{ position: "absolute", left: 150, top: 911, width: 420, height: 273 }} />
         <Img src={SC("bangku-kecil.png")} style={{ position: "absolute", left: 240, top: 1096, width: 200, height: 88 }} />
-        <Img src={SC("ember.png")} style={{ position: "absolute", left: 560, top: 1028, width: 130, height: 156 }} />
+        <Img src={SC("ember.png")} style={{ position: "absolute", left: 90, top: 1028, width: 130, height: 156 }} />
         {/* air terguyur dari gayung ke kepala Anak */}
         {pourPulse > 0.05 && (
           <>
@@ -767,7 +793,13 @@ const Shot8: React.FC<{ f: number }> = ({ f }) => {
       upperL: 14, foreL: 30,
       upperR: -30 + Math.sin(f / 6) * 6, foreR: -60 + Math.cos(f / 6) * 6,
       headRot: -4, headDy: 4, hipBob: Math.sin(breath + 0.9) * 1,
-    }), x: 520, y: 1205, z: 150,
+    }), x: 520, y: 1210, z: 150, // M5: DUDUK di batu — y menaruh pinggul
+    // (sit=1, hip -140) ~21px di bawah permukaan batu (top layar ~1122),
+    // hubungan yang sama seperti Anak duduk di bangku S7 (pinggul -19px
+    // dari permukaan bangku, terbukti terbaca duduk) — kaki menjuntai
+    // ke ~1225 dengan sandal merah terlihat penuh dalam frame.
+    // y=1310 (percobaan pertama) terlalu rendah: pinggul 126px di bawah
+    // batu dan kaki terpotong tepi bawah frame.
   };
   const henX = lerp(600, 200, seg(f, 1522, 1750));
   return (
@@ -795,11 +827,11 @@ const Shot8: React.FC<{ f: number }> = ({ f }) => {
 };
 
 // ---------------- S9 — angka dunia: menara gelas + 1 dari 4 (beat infografis #2) ----------------
-const GlassBig: React.FC<{ x: number; y: number; lit: number; murky?: number }> = ({ x, y, lit, murky = 0 }) => (
-  <div style={{ position: "absolute", left: x, top: y, width: 90, height: 130, border: "4px solid #3a2410", borderRadius: "10px 10px 22px 22px", backgroundColor: "rgba(255,255,255,0.35)", boxShadow: lit > 0.05 ? `0 0 ${26 * lit}px ${6 * lit}px rgba(255,183,3,0.8)` : undefined, overflow: "hidden" }}>
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "72%", backgroundColor: "#4aa8e0", opacity: 1 - murky }} />
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "72%", backgroundColor: "#8b5e3c", opacity: murky }} />
-    <div style={{ position: "absolute", left: 8, top: 10, width: 10, height: 70, backgroundColor: "rgba(255,255,255,0.7)", borderRadius: 5 }} />
+const GlassBig: React.FC<{ x: number; y: number; lit: number; murky?: number; w?: number; h?: number; grey?: boolean }> = ({ x, y, lit, murky = 0, w = 90, h = 130, grey = false }) => (
+  <div style={{ position: "absolute", left: x, top: y, width: w, height: h, border: "4px solid #3a2410", borderRadius: "10px 10px 22px 22px", backgroundColor: "rgba(255,255,255,0.35)", boxShadow: lit > 0.05 ? `0 0 ${26 * lit}px ${6 * lit}px rgba(255,183,3,0.8)` : undefined, overflow: "hidden" }}>
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "72%", backgroundColor: grey ? "#a8a8a8" : "#4aa8e0", opacity: grey ? 1 : 1 - murky }} />
+    {!grey && murky > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "72%", backgroundColor: "#8b5e3c", opacity: murky }} />}
+    <div style={{ position: "absolute", left: Math.max(4, w * 0.09), top: h * 0.08, width: Math.max(4, w * 0.11), height: h * 0.54, backgroundColor: "rgba(255,255,255,0.7)", borderRadius: 5 }} />
   </div>
 );
 const Shot9: React.FC<{ f: number }> = ({ f }) => {
@@ -928,21 +960,27 @@ const Shot11: React.FC<{ f: number }> = ({ f }) => {
         <div style={{ position: "absolute", left: 520, top: 810, width: 80, height: 110, backgroundColor: "#ffb703", border: "3px solid #8b5e3c", borderRadius: 10, transform: `scale(${Math.max(0.01, galonPop)})`, transformOrigin: "50% 100%" }}>
           <div style={{ position: "absolute", left: 22, top: -14, width: 36, height: 16, backgroundColor: "#ffb703", border: "3px solid #8b5e3c", borderRadius: 8 }} />
         </div>
-        {/* sepuluh gelas (sprite ekstra: 4 jernih + 6 redup) */}
-        <div style={{ position: "absolute", left: 40, top: 960, width: 640, height: 84, transform: `scale(${Math.max(0.01, rowPop)})`, transformOrigin: "50% 100%" }}>
-          <Img src={SC("gelas-sepuluh.png")} style={{ width: 640, height: 84 }} />
+        {/* D7: sepuluh gelas digambar di kode — TEPAT 4 biru menyala + 6
+            abu-abu meredup (36% ≈ 4/10). Sprite gelas-sepuluh.png ternyata
+            berisi 6 biru + 4 abu-abu (60%), jadi tidak dipakai lagi;
+            sorotan glow kini datang dari prop lit GlassBig. Barisan
+            dirapatkan (x 70 + i*59) agar gelas tepi masuk frame saat
+            push-in dolly 120. */}
+        <div style={{ position: "absolute", left: 0, top: 960, transform: `scale(${Math.max(0.01, rowPop)})`, transformOrigin: "50% 100%" }}>
+          {Array.from({ length: 10 }, (_, i) => (
+            <GlassBig key={i} x={70 + i * 59} y={0} w={54} h={84} lit={i < 4 ? glowT : 0} grey={i >= 4} />
+          ))}
         </div>
-        {/* sorotan pada 4 gelas jernih */}
-        {[72, 136, 200, 264].map((x, i) => (
-          <div key={i} style={{ position: "absolute", left: x - 35, top: 945, width: 70, height: 110, borderRadius: 14, background: "radial-gradient(ellipse at center, rgba(255,183,3,0.55) 0%, rgba(255,183,3,0) 70%)", opacity: glowT }} />
-        ))}
       </Plane>
       {/* DigitRoll — teks layar */}
       <div style={{ position: "absolute", left: 0, right: 0, top: 170, textAlign: "center", opacity: seg(f, 2514, 2530) }}>
         <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 78, lineHeight: 1.05, color: "#3a2410" }}>{rollVal}%</div>
         <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 30, color: "#6f4e37" }}>RUMAH TANGGA INDONESIA</div>
       </div>
-      <ChipCenter top={340} pop={chipPop} accent="#2a9d8f" size={26}>AIR MINUM AMAN — KEMENKES 2025</ChipCenter>
+      {/* D7: chip dipindah ke top=440 — celah terukur ±96px dari bawah label
+          "RUMAH TANGGA INDONESIA" (dulu top=340 sehingga chip menutupi
+          setengah bawah label). */}
+      <ChipCenter top={440} pop={chipPop} accent="#2a9d8f" size={26}>AIR MINUM AMAN — KEMENKES 2025</ChipCenter>
     </AbsoluteFill>
   );
 };
@@ -1022,13 +1060,14 @@ const Shot13: React.FC<{ f: number }> = ({ f }) => {
     <AbsoluteFill style={{ backgroundColor: "#fff3e0", overflow: "hidden" }}>
       <DapurSet f={f} />
       <Wastafel />
+      {/* D1: aliran air DI BELAKANG karakter (render sebelum <Figure>) —
+          dulu jatuh di tengah torso Anak pada medium shot. Tetap di-fade
+          out saat push-in close-up (f2840→2880). */}
+      <WaterStream x={353} y0={884} y1={968} f={f} o={0.9 * (1 - seg(f, 2840, 2880))} />
       <Figure tag="ibu" st={ibu} />
       <Figure tag="anak" st={anak} propR={{ file: "gelas-anak.png", w: 62, h: 90 }} />
       <Figure tag="ayah" st={ayah} />
       <MejaDapur />
-      {/* aliran keran di-fade out saat push-in close-up (f2819→2976):
-          pada dolly 573 alirannya jatuh tepat di tengah wajah Anak */}
-      <WaterStream x={353} y0={884} y1={968} f={f} o={0.9 * (1 - seg(f, 2840, 2880))} />
       <Steam x={522} y={884} f={f} o={0.5} />
       <FgDapur f={f} opacity={fgO} />
     </AbsoluteFill>
@@ -1070,6 +1109,10 @@ const Shot14: React.FC<{ f: number }> = ({ f }) => {
     <AbsoluteFill style={{ backgroundColor: "#fff3e0", overflow: "hidden" }}>
       <DapurSet f={f} />
       <Wastafel />
+      {/* D1: aliran air DI BELAKANG karakter (render sebelum <Figure>) —
+          dulu tampak samar di wajah pada f~3080. Tetap di-fade out saat
+          close-up (f3070→3110). */}
+      <WaterStream x={353} y0={884} y1={968} f={f} o={0.7 * (1 - seg(f, 3070, 3110))} />
       <Figure tag="ibu" st={ibu} />
       <Figure tag="anak" st={anak} />
       <Figure tag="ayah" st={ayah} />
@@ -1083,7 +1126,6 @@ const Shot14: React.FC<{ f: number }> = ({ f }) => {
             pita karaoke bahkan pada framing lebar — kontras dua wadah
             sudah terbaca tanpa label */}
       </Plane>
-      <WaterStream x={353} y0={884} y1={968} f={f} o={0.7 * (1 - seg(f, 3070, 3110))} />
       <FgDapur f={f} opacity={fgO} />
       {/* teks penutup — screen space, muncul saat close-up Ibu */}
       <div style={{ position: "absolute", left: 0, right: 0, top: 150, textAlign: "center", opacity: seg(f, 3196, 3210) }}>
