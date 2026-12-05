@@ -811,15 +811,24 @@ const Shot8: React.FC<{ f: number }> = ({ f }) => {
           <Img key={i} src={SC("ember.png")} style={{ position: "absolute", left: x, top: 1080, width: 110, height: 132 }} />
         ))}
         <Img src={SC("batu-duduk.png")} style={{ position: "absolute", left: 480, top: 1065, width: 180, height: 119 }} />
-        {/* lingkaran yang digambar Anak di tanah */}
-        <svg viewBox="0 0 80 80" style={{ position: "absolute", left: 540, top: 1130, width: 80, height: 80, opacity: circleT }}>
-          <circle cx={40} cy={40} r={30} fill="none" stroke="#6f4e37" strokeWidth={4} strokeDasharray={190} strokeDashoffset={190 * (1 - circleT)} strokeLinecap="round" />
-        </svg>
       </Plane>
       <Figure tag="ibu" st={ibu} propR={{ file: "ember-ibu.png", w: 90, h: 89 }} />
       <Figure tag="tetangga1" st={t1} />
       <Figure tag="tetangga2" st={t2} />
       <Figure tag="anak" st={anak} />
+      {/* M5 (QA2): Anak DUDUK di batu — muka depan batu dilukis SESUDAH figur
+          (pola oklusi yang sama seperti MejaDapur di dapur): kaki Anak yang
+          terlipat sit=1 tertutup muka batu, hanya torso+kepala di atas
+          permukaan batu yang terlihat = terbaca duduk. Tanpa ini kaki
+          terlihat utuh di atas batu dan terbaca berdiri. Lingkaran yang
+          digambar Anak dipindah ke lapisan depan ini agar tetap terlihat
+          di tanah depan batu. */}
+      <Plane z={0} cam={CamRef.cam}>
+        <Img src={SC("batu-duduk.png")} style={{ position: "absolute", left: 480, top: 1065, width: 180, height: 119 }} />
+        <svg viewBox="0 0 80 80" style={{ position: "absolute", left: 540, top: 1130, width: 80, height: 80, opacity: circleT }}>
+          <circle cx={40} cy={40} r={30} fill="none" stroke="#6f4e37" strokeWidth={4} strokeDasharray={190} strokeDashoffset={190 * (1 - circleT)} strokeLinecap="round" />
+        </svg>
+      </Plane>
       <Ayam x={henX} y={1010} f={f} />
       <FgHalaman f={f} />
     </AbsoluteFill>
