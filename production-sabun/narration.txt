@@ -1,0 +1,21 @@
+# Narasi "Bagaimana Jika Sabun Tidak Pernah Ditemukan?" — RHYTHMop
+# Suara terkunci "Narator Dalam": avocado_v2:MAI_03 --speed 93.
+# Generate dalam 2 panggilan besar (Babak 1 = baris 1-7, Babak 2 =
+# baris 8-14), tidak pernah per baris, tanpa time-stretch.
+# Teks di sini HARUS identik dengan script_data.py (ACT_A_LINES /
+# ACT_B_LINES). TERUKUR v2 2026-12-06: 223 kata, 119,86 dtk.
+
+L01: Bagaimana jika sabun tidak pernah ditemukan?
+L02: Bayangkan dunia tanpa busa, tangan tetap berminyak meski sudah dibilas air.
+L03: 2800 sebelum Masehi, di Babilonia, lemak hewan direbus dengan abu kayu, jadilah bahan mirip sabun pertama.
+L04: Tapi sabun awal itu bukan untuk mandi, melainkan untuk mencuci wol, badan dibersihkan dengan minyak dan alat pengerik.
+L05: Di Mesir kuno, sekitar 1550 sebelum Masehi, lemak dan trona mengobati kulit, tertulis di papirus Ebers.
+L06: Orang Romawi membersihkan badan dengan minyak, lalu mengikisnya dengan alat pengerik, dan menyebut sabun itu penemuan orang Galia.
+L07: Abad ke-7, pembuat sabun Arab mencampur minyak nabati dengan minyak wangi, lahirlah sabun wangi pertama di dunia.
+L08: Tahun 1791, Nicolas Leblanc membuat alkali murah dari garam, sabun pun jadi murah, bisa diproduksi massal.
+L09: Tahun 1823, Michel Chevreul menjelaskan kimia saponifikasi, lemak bertemu alkali, dan berubah menjadi sabun.
+L10: Mei 1847, di Wina, dokter Ignaz Semmelweis mewajibkan cuci tangan dengan larutan klorin, angka kematian ibu melahirkan turun dari 18,27 persen menjadi 1,27 persen.
+L11: Molekul sabun punya dua ujung, satu menarik air, satu menarik minyak, kotoran dan kuman pun terangkat.
+L12: Tanpa sabun, kuman menempel di tangan, penyakit menular lebih mudah, kota padat berubah jadi sarang wabah.
+L13: Hari ini, menurut CDC, cuci tangan pakai sabun mencegah sekitar 30 persen penyakit diare dan 20 persen infeksi pernapasan.
+L14: Satu batang sabun kecil mengubah sejarah kesehatan, tim sabun batang, atau tim sabun cair yang praktis?

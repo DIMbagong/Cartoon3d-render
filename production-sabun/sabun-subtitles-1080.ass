@@ -1,0 +1,235 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Baloo 2,60,&H00FFFFFF,&H000000FF,&H00101820,&H64000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,510,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.68,Sub,,0,0,0,,{\c&H0000FFFF&}Bagaimana{\c&H00FFFFFF&} jika sabun tidak pernah ditemukan?
+Dialogue: 0,0:00:00.68,0:00:00.98,Sub,,0,0,0,,Bagaimana {\c&H0000FFFF&}jika{\c&H00FFFFFF&} sabun tidak pernah ditemukan?
+Dialogue: 0,0:00:00.98,0:00:01.35,Sub,,0,0,0,,Bagaimana jika {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} tidak pernah ditemukan?
+Dialogue: 0,0:00:01.35,0:00:01.73,Sub,,0,0,0,,Bagaimana jika sabun {\c&H0000FFFF&}tidak{\c&H00FFFFFF&} pernah ditemukan?
+Dialogue: 0,0:00:01.73,0:00:02.18,Sub,,0,0,0,,Bagaimana jika sabun tidak {\c&H0000FFFF&}pernah{\c&H00FFFFFF&} ditemukan?
+Dialogue: 0,0:00:02.18,0:00:02.93,Sub,,0,0,0,,Bagaimana jika sabun tidak pernah {\c&H0000FFFF&}ditemukan?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:03.23,0:00:03.89,Sub,,0,0,0,,{\c&H0000FFFF&}Bayangkan{\c&H00FFFFFF&} dunia tanpa busa,
+Dialogue: 0,0:00:03.89,0:00:04.25,Sub,,0,0,0,,Bayangkan {\c&H0000FFFF&}dunia{\c&H00FFFFFF&} tanpa busa,
+Dialogue: 0,0:00:04.25,0:00:04.62,Sub,,0,0,0,,Bayangkan dunia {\c&H0000FFFF&}tanpa{\c&H00FFFFFF&} busa,
+Dialogue: 0,0:00:04.62,0:00:04.99,Sub,,0,0,0,,Bayangkan dunia tanpa {\c&H0000FFFF&}busa,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.99,0:00:05.43,Sub,,0,0,0,,{\c&H0000FFFF&}tangan{\c&H00FFFFFF&} tetap berminyak meski sudah dibilas air.
+Dialogue: 0,0:00:05.43,0:00:05.80,Sub,,0,0,0,,tangan {\c&H0000FFFF&}tetap{\c&H00FFFFFF&} berminyak meski sudah dibilas air.
+Dialogue: 0,0:00:05.80,0:00:06.46,Sub,,0,0,0,,tangan tetap {\c&H0000FFFF&}berminyak{\c&H00FFFFFF&} meski sudah dibilas air.
+Dialogue: 0,0:00:06.46,0:00:06.82,Sub,,0,0,0,,tangan tetap berminyak {\c&H0000FFFF&}meski{\c&H00FFFFFF&} sudah dibilas air.
+Dialogue: 0,0:00:06.82,0:00:07.19,Sub,,0,0,0,,tangan tetap berminyak meski {\c&H0000FFFF&}sudah{\c&H00FFFFFF&} dibilas air.
+Dialogue: 0,0:00:07.19,0:00:07.70,Sub,,0,0,0,,tangan tetap berminyak meski sudah {\c&H0000FFFF&}dibilas{\c&H00FFFFFF&} air.
+Dialogue: 0,0:00:07.70,0:00:08.00,Sub,,0,0,0,,tangan tetap berminyak meski sudah dibilas {\c&H0000FFFF&}air.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:08.30,0:00:08.67,Sub,,0,0,0,,{\c&H0000FFFF&}2800{\c&H00FFFFFF&} sebelum Masehi,
+Dialogue: 0,0:00:08.67,0:00:09.32,Sub,,0,0,0,,2800 {\c&H0000FFFF&}sebelum{\c&H00FFFFFF&} Masehi,
+Dialogue: 0,0:00:09.32,0:00:09.97,Sub,,0,0,0,,2800 sebelum {\c&H0000FFFF&}Masehi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.97,0:00:10.15,Sub,,0,0,0,,{\c&H0000FFFF&}di{\c&H00FFFFFF&} Babilonia, lemak hewan direbus dengan abu
+Dialogue: 0,0:00:10.15,0:00:11.08,Sub,,0,0,0,,di {\c&H0000FFFF&}Babilonia,{\c&H00FFFFFF&} lemak hewan direbus dengan abu
+Dialogue: 0,0:00:11.08,0:00:11.54,Sub,,0,0,0,,di Babilonia, {\c&H0000FFFF&}lemak{\c&H00FFFFFF&} hewan direbus dengan abu
+Dialogue: 0,0:00:11.54,0:00:12.01,Sub,,0,0,0,,di Babilonia, lemak {\c&H0000FFFF&}hewan{\c&H00FFFFFF&} direbus dengan abu
+Dialogue: 0,0:00:12.01,0:00:12.66,Sub,,0,0,0,,di Babilonia, lemak hewan {\c&H0000FFFF&}direbus{\c&H00FFFFFF&} dengan abu
+Dialogue: 0,0:00:12.66,0:00:13.21,Sub,,0,0,0,,di Babilonia, lemak hewan direbus {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} abu
+Dialogue: 0,0:00:13.21,0:00:13.49,Sub,,0,0,0,,di Babilonia, lemak hewan direbus dengan {\c&H0000FFFF&}abu{\c&H00FFFFFF&}
+Dialogue: 0,0:00:13.49,0:00:13.95,Sub,,0,0,0,,{\c&H0000FFFF&}kayu,{\c&H00FFFFFF&} jadilah bahan mirip sabun pertama.
+Dialogue: 0,0:00:13.95,0:00:14.60,Sub,,0,0,0,,kayu, {\c&H0000FFFF&}jadilah{\c&H00FFFFFF&} bahan mirip sabun pertama.
+Dialogue: 0,0:00:14.60,0:00:15.07,Sub,,0,0,0,,kayu, jadilah {\c&H0000FFFF&}bahan{\c&H00FFFFFF&} mirip sabun pertama.
+Dialogue: 0,0:00:15.07,0:00:15.53,Sub,,0,0,0,,kayu, jadilah bahan {\c&H0000FFFF&}mirip{\c&H00FFFFFF&} sabun pertama.
+Dialogue: 0,0:00:15.53,0:00:15.99,Sub,,0,0,0,,kayu, jadilah bahan mirip {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} pertama.
+Dialogue: 0,0:00:15.99,0:00:16.74,Sub,,0,0,0,,kayu, jadilah bahan mirip sabun {\c&H0000FFFF&}pertama.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:17.04,0:00:17.37,Sub,,0,0,0,,{\c&H0000FFFF&}Tapi{\c&H00FFFFFF&} sabun awal itu bukan untuk mandi,
+Dialogue: 0,0:00:17.37,0:00:17.79,Sub,,0,0,0,,Tapi {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} awal itu bukan untuk mandi,
+Dialogue: 0,0:00:17.79,0:00:18.12,Sub,,0,0,0,,Tapi sabun {\c&H0000FFFF&}awal{\c&H00FFFFFF&} itu bukan untuk mandi,
+Dialogue: 0,0:00:18.12,0:00:18.37,Sub,,0,0,0,,Tapi sabun awal {\c&H0000FFFF&}itu{\c&H00FFFFFF&} bukan untuk mandi,
+Dialogue: 0,0:00:18.37,0:00:18.79,Sub,,0,0,0,,Tapi sabun awal itu {\c&H0000FFFF&}bukan{\c&H00FFFFFF&} untuk mandi,
+Dialogue: 0,0:00:18.79,0:00:19.21,Sub,,0,0,0,,Tapi sabun awal itu bukan {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} mandi,
+Dialogue: 0,0:00:19.21,0:00:19.71,Sub,,0,0,0,,Tapi sabun awal itu bukan untuk {\c&H0000FFFF&}mandi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.71,0:00:20.46,Sub,,0,0,0,,{\c&H0000FFFF&}melainkan{\c&H00FFFFFF&} untuk mencuci wol,
+Dialogue: 0,0:00:20.46,0:00:20.88,Sub,,0,0,0,,melainkan {\c&H0000FFFF&}untuk{\c&H00FFFFFF&} mencuci wol,
+Dialogue: 0,0:00:20.88,0:00:21.46,Sub,,0,0,0,,melainkan untuk {\c&H0000FFFF&}mencuci{\c&H00FFFFFF&} wol,
+Dialogue: 0,0:00:21.46,0:00:21.80,Sub,,0,0,0,,melainkan untuk mencuci {\c&H0000FFFF&}wol,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:21.80,0:00:22.22,Sub,,0,0,0,,{\c&H0000FFFF&}badan{\c&H00FFFFFF&} dibersihkan dengan minyak dan alat pengerik.
+Dialogue: 0,0:00:22.22,0:00:23.14,Sub,,0,0,0,,badan {\c&H0000FFFF&}dibersihkan{\c&H00FFFFFF&} dengan minyak dan alat pengerik.
+Dialogue: 0,0:00:23.14,0:00:23.64,Sub,,0,0,0,,badan dibersihkan {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} minyak dan alat pengerik.
+Dialogue: 0,0:00:23.64,0:00:24.14,Sub,,0,0,0,,badan dibersihkan dengan {\c&H0000FFFF&}minyak{\c&H00FFFFFF&} dan alat pengerik.
+Dialogue: 0,0:00:24.14,0:00:24.39,Sub,,0,0,0,,badan dibersihkan dengan minyak {\c&H0000FFFF&}dan{\c&H00FFFFFF&} alat pengerik.
+Dialogue: 0,0:00:24.39,0:00:24.72,Sub,,0,0,0,,badan dibersihkan dengan minyak dan {\c&H0000FFFF&}alat{\c&H00FFFFFF&} pengerik.
+Dialogue: 0,0:00:24.72,0:00:25.48,Sub,,0,0,0,,badan dibersihkan dengan minyak dan alat {\c&H0000FFFF&}pengerik.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:25.78,0:00:25.93,Sub,,0,0,0,,{\c&H0000FFFF&}Di{\c&H00FFFFFF&} Mesir kuno,
+Dialogue: 0,0:00:25.93,0:00:26.31,Sub,,0,0,0,,Di {\c&H0000FFFF&}Mesir{\c&H00FFFFFF&} kuno,
+Dialogue: 0,0:00:26.31,0:00:26.70,Sub,,0,0,0,,Di Mesir {\c&H0000FFFF&}kuno,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:26.70,0:00:27.23,Sub,,0,0,0,,{\c&H0000FFFF&}sekitar{\c&H00FFFFFF&} 1550 sebelum Masehi,
+Dialogue: 0,0:00:27.23,0:00:27.54,Sub,,0,0,0,,sekitar {\c&H0000FFFF&}1550{\c&H00FFFFFF&} sebelum Masehi,
+Dialogue: 0,0:00:27.54,0:00:28.07,Sub,,0,0,0,,sekitar 1550 {\c&H0000FFFF&}sebelum{\c&H00FFFFFF&} Masehi,
+Dialogue: 0,0:00:28.07,0:00:28.61,Sub,,0,0,0,,sekitar 1550 sebelum {\c&H0000FFFF&}Masehi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:28.61,0:00:28.99,Sub,,0,0,0,,{\c&H0000FFFF&}lemak{\c&H00FFFFFF&} dan trona mengobati kulit,
+Dialogue: 0,0:00:28.99,0:00:29.22,Sub,,0,0,0,,lemak {\c&H0000FFFF&}dan{\c&H00FFFFFF&} trona mengobati kulit,
+Dialogue: 0,0:00:29.22,0:00:29.61,Sub,,0,0,0,,lemak dan {\c&H0000FFFF&}trona{\c&H00FFFFFF&} mengobati kulit,
+Dialogue: 0,0:00:29.61,0:00:30.30,Sub,,0,0,0,,lemak dan trona {\c&H0000FFFF&}mengobati{\c&H00FFFFFF&} kulit,
+Dialogue: 0,0:00:30.30,0:00:30.75,Sub,,0,0,0,,lemak dan trona mengobati {\c&H0000FFFF&}kulit,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:30.75,0:00:31.37,Sub,,0,0,0,,{\c&H0000FFFF&}tertulis{\c&H00FFFFFF&} di papirus Ebers.
+Dialogue: 0,0:00:31.37,0:00:31.52,Sub,,0,0,0,,tertulis {\c&H0000FFFF&}di{\c&H00FFFFFF&} papirus Ebers.
+Dialogue: 0,0:00:31.52,0:00:32.06,Sub,,0,0,0,,tertulis di {\c&H0000FFFF&}papirus{\c&H00FFFFFF&} Ebers.
+Dialogue: 0,0:00:32.06,0:00:32.52,Sub,,0,0,0,,tertulis di papirus {\c&H0000FFFF&}Ebers.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:32.82,0:00:33.27,Sub,,0,0,0,,{\c&H0000FFFF&}Orang{\c&H00FFFFFF&} Romawi membersihkan badan dengan minyak,
+Dialogue: 0,0:00:33.27,0:00:33.82,Sub,,0,0,0,,Orang {\c&H0000FFFF&}Romawi{\c&H00FFFFFF&} membersihkan badan dengan minyak,
+Dialogue: 0,0:00:33.82,0:00:34.92,Sub,,0,0,0,,Orang Romawi {\c&H0000FFFF&}membersihkan{\c&H00FFFFFF&} badan dengan minyak,
+Dialogue: 0,0:00:34.92,0:00:35.37,Sub,,0,0,0,,Orang Romawi membersihkan {\c&H0000FFFF&}badan{\c&H00FFFFFF&} dengan minyak,
+Dialogue: 0,0:00:35.37,0:00:35.92,Sub,,0,0,0,,Orang Romawi membersihkan badan {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} minyak,
+Dialogue: 0,0:00:35.92,0:00:36.56,Sub,,0,0,0,,Orang Romawi membersihkan badan dengan {\c&H0000FFFF&}minyak,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:36.56,0:00:36.93,Sub,,0,0,0,,{\c&H0000FFFF&}lalu{\c&H00FFFFFF&} mengikisnya dengan alat pengerik,
+Dialogue: 0,0:00:36.93,0:00:37.93,Sub,,0,0,0,,lalu {\c&H0000FFFF&}mengikisnya{\c&H00FFFFFF&} dengan alat pengerik,
+Dialogue: 0,0:00:37.93,0:00:38.48,Sub,,0,0,0,,lalu mengikisnya {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} alat pengerik,
+Dialogue: 0,0:00:38.48,0:00:38.84,Sub,,0,0,0,,lalu mengikisnya dengan {\c&H0000FFFF&}alat{\c&H00FFFFFF&} pengerik,
+Dialogue: 0,0:00:38.84,0:00:39.67,Sub,,0,0,0,,lalu mengikisnya dengan alat {\c&H0000FFFF&}pengerik,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:39.67,0:00:39.94,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} menyebut sabun itu penemuan orang Galia.
+Dialogue: 0,0:00:39.94,0:00:40.67,Sub,,0,0,0,,dan {\c&H0000FFFF&}menyebut{\c&H00FFFFFF&} sabun itu penemuan orang Galia.
+Dialogue: 0,0:00:40.67,0:00:41.13,Sub,,0,0,0,,dan menyebut {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} itu penemuan orang Galia.
+Dialogue: 0,0:00:41.13,0:00:41.40,Sub,,0,0,0,,dan menyebut sabun {\c&H0000FFFF&}itu{\c&H00FFFFFF&} penemuan orang Galia.
+Dialogue: 0,0:00:41.40,0:00:42.13,Sub,,0,0,0,,dan menyebut sabun itu {\c&H0000FFFF&}penemuan{\c&H00FFFFFF&} orang Galia.
+Dialogue: 0,0:00:42.13,0:00:42.59,Sub,,0,0,0,,dan menyebut sabun itu penemuan {\c&H0000FFFF&}orang{\c&H00FFFFFF&} Galia.
+Dialogue: 0,0:00:42.59,0:00:43.14,Sub,,0,0,0,,dan menyebut sabun itu penemuan orang {\c&H0000FFFF&}Galia.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:43.44,0:00:43.77,Sub,,0,0,0,,{\c&H0000FFFF&}Abad{\c&H00FFFFFF&} ke-7, pembuat sabun Arab mencampur minyak
+Dialogue: 0,0:00:43.77,0:00:44.19,Sub,,0,0,0,,Abad {\c&H0000FFFF&}ke-7,{\c&H00FFFFFF&} pembuat sabun Arab mencampur minyak
+Dialogue: 0,0:00:44.19,0:00:44.78,Sub,,0,0,0,,Abad ke-7, {\c&H0000FFFF&}pembuat{\c&H00FFFFFF&} sabun Arab mencampur minyak
+Dialogue: 0,0:00:44.78,0:00:45.20,Sub,,0,0,0,,Abad ke-7, pembuat {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} Arab mencampur minyak
+Dialogue: 0,0:00:45.20,0:00:45.54,Sub,,0,0,0,,Abad ke-7, pembuat sabun {\c&H0000FFFF&}Arab{\c&H00FFFFFF&} mencampur minyak
+Dialogue: 0,0:00:45.54,0:00:46.30,Sub,,0,0,0,,Abad ke-7, pembuat sabun Arab {\c&H0000FFFF&}mencampur{\c&H00FFFFFF&} minyak
+Dialogue: 0,0:00:46.30,0:00:46.80,Sub,,0,0,0,,Abad ke-7, pembuat sabun Arab mencampur {\c&H0000FFFF&}minyak{\c&H00FFFFFF&}
+Dialogue: 0,0:00:46.80,0:00:47.31,Sub,,0,0,0,,{\c&H0000FFFF&}nabati{\c&H00FFFFFF&} dengan minyak wangi,
+Dialogue: 0,0:00:47.31,0:00:47.81,Sub,,0,0,0,,nabati {\c&H0000FFFF&}dengan{\c&H00FFFFFF&} minyak wangi,
+Dialogue: 0,0:00:47.81,0:00:48.32,Sub,,0,0,0,,nabati dengan {\c&H0000FFFF&}minyak{\c&H00FFFFFF&} wangi,
+Dialogue: 0,0:00:48.32,0:00:48.82,Sub,,0,0,0,,nabati dengan minyak {\c&H0000FFFF&}wangi,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:48.82,0:00:49.49,Sub,,0,0,0,,{\c&H0000FFFF&}lahirlah{\c&H00FFFFFF&} sabun wangi pertama di dunia.
+Dialogue: 0,0:00:49.49,0:00:49.91,Sub,,0,0,0,,lahirlah {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} wangi pertama di dunia.
+Dialogue: 0,0:00:49.91,0:00:50.34,Sub,,0,0,0,,lahirlah sabun {\c&H0000FFFF&}wangi{\c&H00FFFFFF&} pertama di dunia.
+Dialogue: 0,0:00:50.34,0:00:50.92,Sub,,0,0,0,,lahirlah sabun wangi {\c&H0000FFFF&}pertama{\c&H00FFFFFF&} di dunia.
+Dialogue: 0,0:00:50.92,0:00:51.09,Sub,,0,0,0,,lahirlah sabun wangi pertama {\c&H0000FFFF&}di{\c&H00FFFFFF&} dunia.
+Dialogue: 0,0:00:51.09,0:00:51.60,Sub,,0,0,0,,lahirlah sabun wangi pertama di {\c&H0000FFFF&}dunia.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:51.90,0:00:52.39,Sub,,0,0,0,,{\c&H0000FFFF&}Tahun{\c&H00FFFFFF&} 1791, Nicolas Leblanc membuat alkali murah
+Dialogue: 0,0:00:52.39,0:00:52.89,Sub,,0,0,0,,Tahun {\c&H0000FFFF&}1791,{\c&H00FFFFFF&} Nicolas Leblanc membuat alkali murah
+Dialogue: 0,0:00:52.89,0:00:53.58,Sub,,0,0,0,,Tahun 1791, {\c&H0000FFFF&}Nicolas{\c&H00FFFFFF&} Leblanc membuat alkali murah
+Dialogue: 0,0:00:53.58,0:00:54.28,Sub,,0,0,0,,Tahun 1791, Nicolas {\c&H0000FFFF&}Leblanc{\c&H00FFFFFF&} membuat alkali murah
+Dialogue: 0,0:00:54.28,0:00:54.97,Sub,,0,0,0,,Tahun 1791, Nicolas Leblanc {\c&H0000FFFF&}membuat{\c&H00FFFFFF&} alkali murah
+Dialogue: 0,0:00:54.97,0:00:55.57,Sub,,0,0,0,,Tahun 1791, Nicolas Leblanc membuat {\c&H0000FFFF&}alkali{\c&H00FFFFFF&} murah
+Dialogue: 0,0:00:55.57,0:00:56.06,Sub,,0,0,0,,Tahun 1791, Nicolas Leblanc membuat alkali {\c&H0000FFFF&}murah{\c&H00FFFFFF&}
+Dialogue: 0,0:00:56.06,0:00:56.46,Sub,,0,0,0,,{\c&H0000FFFF&}dari{\c&H00FFFFFF&} garam, sabun pun jadi murah,
+Dialogue: 0,0:00:56.46,0:00:57.05,Sub,,0,0,0,,dari {\c&H0000FFFF&}garam,{\c&H00FFFFFF&} sabun pun jadi murah,
+Dialogue: 0,0:00:57.05,0:00:57.55,Sub,,0,0,0,,dari garam, {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} pun jadi murah,
+Dialogue: 0,0:00:57.55,0:00:57.85,Sub,,0,0,0,,dari garam, sabun {\c&H0000FFFF&}pun{\c&H00FFFFFF&} jadi murah,
+Dialogue: 0,0:00:57.85,0:00:58.24,Sub,,0,0,0,,dari garam, sabun pun {\c&H0000FFFF&}jadi{\c&H00FFFFFF&} murah,
+Dialogue: 0,0:00:58.24,0:00:58.84,Sub,,0,0,0,,dari garam, sabun pun jadi {\c&H0000FFFF&}murah,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:58.84,0:00:59.23,Sub,,0,0,0,,{\c&H0000FFFF&}bisa{\c&H00FFFFFF&} diproduksi massal.
+Dialogue: 0,0:00:59.23,0:01:00.23,Sub,,0,0,0,,bisa {\c&H0000FFFF&}diproduksi{\c&H00FFFFFF&} massal.
+Dialogue: 0,0:01:00.23,0:01:00.92,Sub,,0,0,0,,bisa diproduksi {\c&H0000FFFF&}massal.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:01.22,0:01:01.70,Sub,,0,0,0,,{\c&H0000FFFF&}Tahun{\c&H00FFFFFF&} 1823, Michel Chevreul menjelaskan kimia saponifikasi,
+Dialogue: 0,0:01:01.70,0:01:02.19,Sub,,0,0,0,,Tahun {\c&H0000FFFF&}1823,{\c&H00FFFFFF&} Michel Chevreul menjelaskan kimia saponifikasi,
+Dialogue: 0,0:01:02.19,0:01:02.77,Sub,,0,0,0,,Tahun 1823, {\c&H0000FFFF&}Michel{\c&H00FFFFFF&} Chevreul menjelaskan kimia saponifikasi,
+Dialogue: 0,0:01:02.77,0:01:03.54,Sub,,0,0,0,,Tahun 1823, Michel {\c&H0000FFFF&}Chevreul{\c&H00FFFFFF&} menjelaskan kimia saponifikasi,
+Dialogue: 0,0:01:03.54,0:01:04.60,Sub,,0,0,0,,Tahun 1823, Michel Chevreul {\c&H0000FFFF&}menjelaskan{\c&H00FFFFFF&} kimia saponifikasi,
+Dialogue: 0,0:01:04.60,0:01:05.09,Sub,,0,0,0,,Tahun 1823, Michel Chevreul menjelaskan {\c&H0000FFFF&}kimia{\c&H00FFFFFF&} saponifikasi,
+Dialogue: 0,0:01:05.09,0:01:06.34,Sub,,0,0,0,,Tahun 1823, Michel Chevreul menjelaskan kimia {\c&H0000FFFF&}saponifikasi,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:06.34,0:01:06.83,Sub,,0,0,0,,{\c&H0000FFFF&}lemak{\c&H00FFFFFF&} bertemu alkali,
+Dialogue: 0,0:01:06.83,0:01:07.50,Sub,,0,0,0,,lemak {\c&H0000FFFF&}bertemu{\c&H00FFFFFF&} alkali,
+Dialogue: 0,0:01:07.50,0:01:08.18,Sub,,0,0,0,,lemak bertemu {\c&H0000FFFF&}alkali,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:08.18,0:01:08.47,Sub,,0,0,0,,{\c&H0000FFFF&}dan{\c&H00FFFFFF&} berubah menjadi sabun.
+Dialogue: 0,0:01:08.47,0:01:09.14,Sub,,0,0,0,,dan {\c&H0000FFFF&}berubah{\c&H00FFFFFF&} menjadi sabun.
+Dialogue: 0,0:01:09.14,0:01:09.82,Sub,,0,0,0,,dan berubah {\c&H0000FFFF&}menjadi{\c&H00FFFFFF&} sabun.
+Dialogue: 0,0:01:09.82,0:01:10.40,Sub,,0,0,0,,dan berubah menjadi {\c&H0000FFFF&}sabun.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:10.70,0:01:10.98,Sub,,0,0,0,,{\c&H0000FFFF&}Mei{\c&H00FFFFFF&} 1847, di Wina,
+Dialogue: 0,0:01:10.98,0:01:11.45,Sub,,0,0,0,,Mei {\c&H0000FFFF&}1847,{\c&H00FFFFFF&} di Wina,
+Dialogue: 0,0:01:11.45,0:01:11.63,Sub,,0,0,0,,Mei 1847, {\c&H0000FFFF&}di{\c&H00FFFFFF&} Wina,
+Dialogue: 0,0:01:11.63,0:01:12.10,Sub,,0,0,0,,Mei 1847, di {\c&H0000FFFF&}Wina,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:12.10,0:01:12.66,Sub,,0,0,0,,{\c&H0000FFFF&}dokter{\c&H00FFFFFF&} Ignaz Semmelweis mewajibkan cuci tangan dengan
+Dialogue: 0,0:01:12.66,0:01:13.13,Sub,,0,0,0,,dokter {\c&H0000FFFF&}Ignaz{\c&H00FFFFFF&} Semmelweis mewajibkan cuci tangan dengan
+Dialogue: 0,0:01:13.13,0:01:14.06,Sub,,0,0,0,,dokter Ignaz {\c&H0000FFFF&}Semmelweis{\c&H00FFFFFF&} mewajibkan cuci tangan dengan
+Dialogue: 0,0:01:14.06,0:01:15.00,Sub,,0,0,0,,dokter Ignaz Semmelweis {\c&H0000FFFF&}mewajibkan{\c&H00FFFFFF&} cuci tangan dengan
+Dialogue: 0,0:01:15.00,0:01:15.37,Sub,,0,0,0,,dokter Ignaz Semmelweis mewajibkan {\c&H0000FFFF&}cuci{\c&H00FFFFFF&} tangan dengan
+Dialogue: 0,0:01:15.37,0:01:15.93,Sub,,0,0,0,,dokter Ignaz Semmelweis mewajibkan cuci {\c&H0000FFFF&}tangan{\c&H00FFFFFF&} dengan
+Dialogue: 0,0:01:15.93,0:01:16.49,Sub,,0,0,0,,dokter Ignaz Semmelweis mewajibkan cuci tangan {\c&H0000FFFF&}dengan{\c&H00FFFFFF&}
+Dialogue: 0,0:01:16.49,0:01:17.15,Sub,,0,0,0,,{\c&H0000FFFF&}larutan{\c&H00FFFFFF&} klorin, angka kematian ibu melahirkan turun
+Dialogue: 0,0:01:17.15,0:01:17.80,Sub,,0,0,0,,larutan {\c&H0000FFFF&}klorin,{\c&H00FFFFFF&} angka kematian ibu melahirkan turun
+Dialogue: 0,0:01:17.80,0:01:18.27,Sub,,0,0,0,,larutan klorin, {\c&H0000FFFF&}angka{\c&H00FFFFFF&} kematian ibu melahirkan turun
+Dialogue: 0,0:01:18.27,0:01:19.02,Sub,,0,0,0,,larutan klorin, angka {\c&H0000FFFF&}kematian{\c&H00FFFFFF&} ibu melahirkan turun
+Dialogue: 0,0:01:19.02,0:01:19.30,Sub,,0,0,0,,larutan klorin, angka kematian {\c&H0000FFFF&}ibu{\c&H00FFFFFF&} melahirkan turun
+Dialogue: 0,0:01:19.30,0:01:20.23,Sub,,0,0,0,,larutan klorin, angka kematian ibu {\c&H0000FFFF&}melahirkan{\c&H00FFFFFF&} turun
+Dialogue: 0,0:01:20.23,0:01:20.70,Sub,,0,0,0,,larutan klorin, angka kematian ibu melahirkan {\c&H0000FFFF&}turun{\c&H00FFFFFF&}
+Dialogue: 0,0:01:20.70,0:01:21.07,Sub,,0,0,0,,{\c&H0000FFFF&}dari{\c&H00FFFFFF&} 18,27 persen menjadi 1,27 persen.
+Dialogue: 0,0:01:21.07,0:01:21.54,Sub,,0,0,0,,dari {\c&H0000FFFF&}18,27{\c&H00FFFFFF&} persen menjadi 1,27 persen.
+Dialogue: 0,0:01:21.54,0:01:22.10,Sub,,0,0,0,,dari 18,27 {\c&H0000FFFF&}persen{\c&H00FFFFFF&} menjadi 1,27 persen.
+Dialogue: 0,0:01:22.10,0:01:22.75,Sub,,0,0,0,,dari 18,27 persen {\c&H0000FFFF&}menjadi{\c&H00FFFFFF&} 1,27 persen.
+Dialogue: 0,0:01:22.75,0:01:23.13,Sub,,0,0,0,,dari 18,27 persen menjadi {\c&H0000FFFF&}1,27{\c&H00FFFFFF&} persen.
+Dialogue: 0,0:01:23.13,0:01:23.78,Sub,,0,0,0,,dari 18,27 persen menjadi 1,27 {\c&H0000FFFF&}persen.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:24.08,0:01:24.69,Sub,,0,0,0,,{\c&H0000FFFF&}Molekul{\c&H00FFFFFF&} sabun punya dua ujung,
+Dialogue: 0,0:01:24.69,0:01:25.13,Sub,,0,0,0,,Molekul {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} punya dua ujung,
+Dialogue: 0,0:01:25.13,0:01:25.57,Sub,,0,0,0,,Molekul sabun {\c&H0000FFFF&}punya{\c&H00FFFFFF&} dua ujung,
+Dialogue: 0,0:01:25.57,0:01:25.83,Sub,,0,0,0,,Molekul sabun punya {\c&H0000FFFF&}dua{\c&H00FFFFFF&} ujung,
+Dialogue: 0,0:01:25.83,0:01:26.35,Sub,,0,0,0,,Molekul sabun punya dua {\c&H0000FFFF&}ujung,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:26.35,0:01:26.70,Sub,,0,0,0,,{\c&H0000FFFF&}satu{\c&H00FFFFFF&} menarik air,
+Dialogue: 0,0:01:26.70,0:01:27.32,Sub,,0,0,0,,satu {\c&H0000FFFF&}menarik{\c&H00FFFFFF&} air,
+Dialogue: 0,0:01:27.32,0:01:27.67,Sub,,0,0,0,,satu menarik {\c&H0000FFFF&}air,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:27.67,0:01:28.02,Sub,,0,0,0,,{\c&H0000FFFF&}satu{\c&H00FFFFFF&} menarik minyak,
+Dialogue: 0,0:01:28.02,0:01:28.63,Sub,,0,0,0,,satu {\c&H0000FFFF&}menarik{\c&H00FFFFFF&} minyak,
+Dialogue: 0,0:01:28.63,0:01:29.24,Sub,,0,0,0,,satu menarik {\c&H0000FFFF&}minyak,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:29.24,0:01:29.85,Sub,,0,0,0,,{\c&H0000FFFF&}kotoran{\c&H00FFFFFF&} dan kuman pun terangkat.
+Dialogue: 0,0:01:29.85,0:01:30.11,Sub,,0,0,0,,kotoran {\c&H0000FFFF&}dan{\c&H00FFFFFF&} kuman pun terangkat.
+Dialogue: 0,0:01:30.11,0:01:30.55,Sub,,0,0,0,,kotoran dan {\c&H0000FFFF&}kuman{\c&H00FFFFFF&} pun terangkat.
+Dialogue: 0,0:01:30.55,0:01:30.81,Sub,,0,0,0,,kotoran dan kuman {\c&H0000FFFF&}pun{\c&H00FFFFFF&} terangkat.
+Dialogue: 0,0:01:30.81,0:01:31.69,Sub,,0,0,0,,kotoran dan kuman pun {\c&H0000FFFF&}terangkat.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:31.99,0:01:32.53,Sub,,0,0,0,,{\c&H0000FFFF&}Tanpa{\c&H00FFFFFF&} sabun, kuman menempel di tangan,
+Dialogue: 0,0:01:32.53,0:01:33.18,Sub,,0,0,0,,Tanpa {\c&H0000FFFF&}sabun,{\c&H00FFFFFF&} kuman menempel di tangan,
+Dialogue: 0,0:01:33.18,0:01:33.72,Sub,,0,0,0,,Tanpa sabun, {\c&H0000FFFF&}kuman{\c&H00FFFFFF&} menempel di tangan,
+Dialogue: 0,0:01:33.72,0:01:34.59,Sub,,0,0,0,,Tanpa sabun, kuman {\c&H0000FFFF&}menempel{\c&H00FFFFFF&} di tangan,
+Dialogue: 0,0:01:34.59,0:01:34.80,Sub,,0,0,0,,Tanpa sabun, kuman menempel {\c&H0000FFFF&}di{\c&H00FFFFFF&} tangan,
+Dialogue: 0,0:01:34.80,0:01:35.56,Sub,,0,0,0,,Tanpa sabun, kuman menempel di {\c&H0000FFFF&}tangan,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:35.56,0:01:36.43,Sub,,0,0,0,,{\c&H0000FFFF&}penyakit{\c&H00FFFFFF&} menular lebih mudah,
+Dialogue: 0,0:01:36.43,0:01:37.19,Sub,,0,0,0,,penyakit {\c&H0000FFFF&}menular{\c&H00FFFFFF&} lebih mudah,
+Dialogue: 0,0:01:37.19,0:01:37.73,Sub,,0,0,0,,penyakit menular {\c&H0000FFFF&}lebih{\c&H00FFFFFF&} mudah,
+Dialogue: 0,0:01:37.73,0:01:38.38,Sub,,0,0,0,,penyakit menular lebih {\c&H0000FFFF&}mudah,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:38.38,0:01:38.81,Sub,,0,0,0,,{\c&H0000FFFF&}kota{\c&H00FFFFFF&} padat berubah jadi sarang wabah.
+Dialogue: 0,0:01:38.81,0:01:39.35,Sub,,0,0,0,,kota {\c&H0000FFFF&}padat{\c&H00FFFFFF&} berubah jadi sarang wabah.
+Dialogue: 0,0:01:39.35,0:01:40.11,Sub,,0,0,0,,kota padat {\c&H0000FFFF&}berubah{\c&H00FFFFFF&} jadi sarang wabah.
+Dialogue: 0,0:01:40.11,0:01:40.54,Sub,,0,0,0,,kota padat berubah {\c&H0000FFFF&}jadi{\c&H00FFFFFF&} sarang wabah.
+Dialogue: 0,0:01:40.54,0:01:41.19,Sub,,0,0,0,,kota padat berubah jadi {\c&H0000FFFF&}sarang{\c&H00FFFFFF&} wabah.
+Dialogue: 0,0:01:41.19,0:01:41.84,Sub,,0,0,0,,kota padat berubah jadi sarang {\c&H0000FFFF&}wabah.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:42.14,0:01:42.51,Sub,,0,0,0,,{\c&H0000FFFF&}Hari{\c&H00FFFFFF&} ini, menurut CDC,
+Dialogue: 0,0:01:42.51,0:01:42.88,Sub,,0,0,0,,Hari {\c&H0000FFFF&}ini,{\c&H00FFFFFF&} menurut CDC,
+Dialogue: 0,0:01:42.88,0:01:43.53,Sub,,0,0,0,,Hari ini, {\c&H0000FFFF&}menurut{\c&H00FFFFFF&} CDC,
+Dialogue: 0,0:01:43.53,0:01:43.90,Sub,,0,0,0,,Hari ini, menurut {\c&H0000FFFF&}CDC,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:43.90,0:01:44.27,Sub,,0,0,0,,{\c&H0000FFFF&}cuci{\c&H00FFFFFF&} tangan pakai sabun mencegah sekitar 30
+Dialogue: 0,0:01:44.27,0:01:44.82,Sub,,0,0,0,,cuci {\c&H0000FFFF&}tangan{\c&H00FFFFFF&} pakai sabun mencegah sekitar 30
+Dialogue: 0,0:01:44.82,0:01:45.28,Sub,,0,0,0,,cuci tangan {\c&H0000FFFF&}pakai{\c&H00FFFFFF&} sabun mencegah sekitar 30
+Dialogue: 0,0:01:45.28,0:01:45.75,Sub,,0,0,0,,cuci tangan pakai {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} mencegah sekitar 30
+Dialogue: 0,0:01:45.75,0:01:46.49,Sub,,0,0,0,,cuci tangan pakai sabun {\c&H0000FFFF&}mencegah{\c&H00FFFFFF&} sekitar 30
+Dialogue: 0,0:01:46.49,0:01:47.13,Sub,,0,0,0,,cuci tangan pakai sabun mencegah {\c&H0000FFFF&}sekitar{\c&H00FFFFFF&} 30
+Dialogue: 0,0:01:47.13,0:01:47.32,Sub,,0,0,0,,cuci tangan pakai sabun mencegah sekitar {\c&H0000FFFF&}30{\c&H00FFFFFF&}
+Dialogue: 0,0:01:47.32,0:01:47.87,Sub,,0,0,0,,{\c&H0000FFFF&}persen{\c&H00FFFFFF&} penyakit diare dan 20 persen infeksi pernapasan.
+Dialogue: 0,0:01:47.87,0:01:48.61,Sub,,0,0,0,,persen {\c&H0000FFFF&}penyakit{\c&H00FFFFFF&} diare dan 20 persen infeksi pernapasan.
+Dialogue: 0,0:01:48.61,0:01:49.07,Sub,,0,0,0,,persen penyakit {\c&H0000FFFF&}diare{\c&H00FFFFFF&} dan 20 persen infeksi pernapasan.
+Dialogue: 0,0:01:49.07,0:01:49.35,Sub,,0,0,0,,persen penyakit diare {\c&H0000FFFF&}dan{\c&H00FFFFFF&} 20 persen infeksi pernapasan.
+Dialogue: 0,0:01:49.35,0:01:49.53,Sub,,0,0,0,,persen penyakit diare dan {\c&H0000FFFF&}20{\c&H00FFFFFF&} persen infeksi pernapasan.
+Dialogue: 0,0:01:49.53,0:01:50.09,Sub,,0,0,0,,persen penyakit diare dan 20 {\c&H0000FFFF&}persen{\c&H00FFFFFF&} infeksi pernapasan.
+Dialogue: 0,0:01:50.09,0:01:50.74,Sub,,0,0,0,,persen penyakit diare dan 20 persen {\c&H0000FFFF&}infeksi{\c&H00FFFFFF&} pernapasan.
+Dialogue: 0,0:01:50.74,0:01:51.75,Sub,,0,0,0,,persen penyakit diare dan 20 persen infeksi {\c&H0000FFFF&}pernapasan.{\c&H00FFFFFF&}
+Dialogue: 0,0:01:52.05,0:01:52.41,Sub,,0,0,0,,{\c&H0000FFFF&}Satu{\c&H00FFFFFF&} batang sabun kecil mengubah sejarah kesehatan,
+Dialogue: 0,0:01:52.41,0:01:52.94,Sub,,0,0,0,,Satu {\c&H0000FFFF&}batang{\c&H00FFFFFF&} sabun kecil mengubah sejarah kesehatan,
+Dialogue: 0,0:01:52.94,0:01:53.38,Sub,,0,0,0,,Satu batang {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} kecil mengubah sejarah kesehatan,
+Dialogue: 0,0:01:53.38,0:01:53.83,Sub,,0,0,0,,Satu batang sabun {\c&H0000FFFF&}kecil{\c&H00FFFFFF&} mengubah sejarah kesehatan,
+Dialogue: 0,0:01:53.83,0:01:54.54,Sub,,0,0,0,,Satu batang sabun kecil {\c&H0000FFFF&}mengubah{\c&H00FFFFFF&} sejarah kesehatan,
+Dialogue: 0,0:01:54.54,0:01:55.16,Sub,,0,0,0,,Satu batang sabun kecil mengubah {\c&H0000FFFF&}sejarah{\c&H00FFFFFF&} kesehatan,
+Dialogue: 0,0:01:55.16,0:01:56.05,Sub,,0,0,0,,Satu batang sabun kecil mengubah sejarah {\c&H0000FFFF&}kesehatan,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:56.05,0:01:56.31,Sub,,0,0,0,,{\c&H0000FFFF&}tim{\c&H00FFFFFF&} sabun batang,
+Dialogue: 0,0:01:56.31,0:01:56.76,Sub,,0,0,0,,tim {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} batang,
+Dialogue: 0,0:01:56.76,0:01:57.38,Sub,,0,0,0,,tim sabun {\c&H0000FFFF&}batang,{\c&H00FFFFFF&}
+Dialogue: 0,0:01:57.38,0:01:57.73,Sub,,0,0,0,,{\c&H0000FFFF&}atau{\c&H00FFFFFF&} tim sabun cair yang praktis?
+Dialogue: 0,0:01:57.73,0:01:58.00,Sub,,0,0,0,,atau {\c&H0000FFFF&}tim{\c&H00FFFFFF&} sabun cair yang praktis?
+Dialogue: 0,0:01:58.00,0:01:58.44,Sub,,0,0,0,,atau tim {\c&H0000FFFF&}sabun{\c&H00FFFFFF&} cair yang praktis?
+Dialogue: 0,0:01:58.44,0:01:58.80,Sub,,0,0,0,,atau tim sabun {\c&H0000FFFF&}cair{\c&H00FFFFFF&} yang praktis?
+Dialogue: 0,0:01:58.80,0:01:59.15,Sub,,0,0,0,,atau tim sabun cair {\c&H0000FFFF&}yang{\c&H00FFFFFF&} praktis?
+Dialogue: 0,0:01:59.15,0:01:59.86,Sub,,0,0,0,,atau tim sabun cair yang {\c&H0000FFFF&}praktis?{\c&H00FFFFFF&}
