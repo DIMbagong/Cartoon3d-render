@@ -65,21 +65,112 @@
     <button data-light="golden">Golden hour</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA<br>SABUN TIDAK PERNAH<br>DITEMUKAN?</div><div class="sub">Satu resep tanah liat berusia ±5.000 tahun</div></div>
-  <div class="ocard mini" id="card-gauge"><span class="bignum" id="gauge-h">6,2 m</span><small id="gauge-sub">sabun raksasa dilepas dari 6,2 meter</small></div>
-  <div class="ocard mini" id="card-bab">±2800 SM · Babilonia<small>lemak hewan direbus dengan abu kayu</small></div>
-  <div class="ocard mini" id="card-reaksi">REAKSI KIMIA TERTUA<small>pasta licin ini membersihkan wol — dan dicatat di tablet tanah liat</small></div>
-  <div class="ocard mini" id="card-ebers">±1550 SM · Papirus Ebers<small>Mesir memakai campuran lemak + garam alkali untuk obat</small></div>
-  <div class="ocard mini" id="card-roma">Pemandian raksasa Romawi<small>membersihkan badan: minyak + pengikis logam — tanpa busa</small></div>
-  <div class="ocard mini" id="card-hilang">ANDAIKAN RESEPNYA HILANG<small>tak ada busa, tak ada sabun — selamanya</small></div>
-  <div class="ocard mini" id="card-kuman">Kuman berpindah dari tangan ke tangan<small>air saja tak cukup mengusirnya</small></div>
-  <div class="ocard mini" id="card-rs">Rumah sakit tanpa senjata<small>melawan penyakit yang menular lewat sentuhan</small></div>
-  <div class="ocard mini" id="card-1847">1847 · Wina<small>Semmelweis mewajibkan cuci tangan sebelum persalinan</small></div>
-  <div class="ocard mini" id="card-mort"><span class="bignum" id="mort-n">18,3%</span><small>kematian ibu melahirkan di klinik Semmelweis</small></div>
-  <div class="ocard mini" id="card-cdc">Cuci tangan pakai sabun: diare −30%<small>dan infeksi pernapasan −20% (CDC)</small></div>
-  <div class="ocard mini" id="card-juta"><span class="bignum" id="juta-n">0</span><small>nyawa bisa diselamatkan tiap tahun bila semua rutin cuci tangan</small></div>
-  <div class="ocard mini" id="card-origin">Lemak + abu, direbus di Babilonia<small>resep yang sama sampai hari ini</small></div>
-  <div class="ocard" id="card-q"><div class="big">TIM SABUN BATANG KLASIK<br>atau TIM SABUN CAIR PRAKTIS?</div><div class="sub">Tulis pilihanmu di komentar</div></div>
+<style>
+  #card-live, #card-babel, #card-sumer, #card-ebers, #card-roma, #card-without,
+  #card-germs, #card-hospital, #card-wina, #card-death, #card-cdc, #card-balita,
+  #card-juta, #card-asal { left: 24px; right: 24px; }
+  #card-live { top: 400px; }
+  #card-babel, #card-sumer, #card-ebers, #card-roma, #card-without,
+  #card-germs, #card-hospital, #card-wina, #card-death, #card-cdc,
+  #card-balita, #card-juta, #card-asal { top: 64px; }
+  .ocard .kicker { font-size: 17px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: #ff7a1a; margin-bottom: 6px; }
+  .ocard .lead { font-size: 24px; font-weight: 800; line-height: 1.2; }
+  .ocard .sub2 { font-size: 18px; font-weight: 600; opacity: .72; margin-top: 6px; line-height: 1.25; }
+</style>
+
+<div class="ocard" id="card-hook">
+  <div class="big">Bagaimana jika sabun tidak pernah ditemukan?</div>
+  <div class="sub">Resep 5.000 tahun yang mengubah sejarah.</div>
+</div>
+
+<div class="ocard mini" id="card-live">
+  <div class="bignum" id="live-num">5,0 m</div>
+  <div class="sub2" id="live-sub">tinggi jatuh</div>
+</div>
+
+<div class="ocard mini" id="card-babel">
+  <div class="kicker">Babilonia</div>
+  <div class="lead">±2800 SM</div>
+  <div class="sub2">Lemak direbus bersama abu.</div>
+</div>
+
+<div class="ocard mini" id="card-sumer">
+  <div class="kicker">Sumeria</div>
+  <div class="lead">Tablet 2500 SM</div>
+  <div class="sub2">Minyak + abu kayu untuk mencuci wol.</div>
+</div>
+
+<div class="ocard mini" id="card-ebers">
+  <div class="kicker">Mesir</div>
+  <div class="lead">Papirus Ebers · 1550 SM</div>
+  <div class="sub2">Lemak + trona untuk pengobatan.</div>
+</div>
+
+<div class="ocard mini" id="card-roma">
+  <div class="kicker">Roma</div>
+  <div class="lead">Thermae raksasa</div>
+  <div class="sub2">Tapi mandinya pakai minyak zaitun + strigil.</div>
+</div>
+
+<div class="ocard mini" id="card-without">
+  <div class="kicker">Andaikan</div>
+  <div class="lead">Semua resep itu hilang</div>
+  <div class="sub2">Tak ada busa, tak ada batang sabun.</div>
+</div>
+
+<div class="ocard mini" id="card-germs">
+  <div class="kicker">Cuci tangan</div>
+  <div class="lead">Hanya air</div>
+  <div class="sub2">Kuman tetap menempel → infeksi merajalela.</div>
+</div>
+
+<div class="ocard mini" id="card-hospital">
+  <div class="kicker">Tanpa penghalang</div>
+  <div class="lead">Rumah sakit tanpa tembok</div>
+  <div class="sub2">Penyakit menular bebas antarkota.</div>
+</div>
+
+<div class="ocard mini" id="card-wina">
+  <div class="kicker">1847</div>
+  <div class="lead">Wina</div>
+  <div class="sub2">Semmelweis: cuci tangan larutan kapur terklorinasi.</div>
+</div>
+
+<div class="ocard mini" id="card-death">
+  <div class="kicker">Hasil</div>
+  <div class="lead">Kematian ibu melahirkan</div>
+  <div class="bignum"><span id="death-num">18,3%</span> → 2,0%</div>
+</div>
+
+<div class="ocard mini" id="card-cdc">
+  <div class="kicker">CDC</div>
+  <div class="lead">Sabun itu bekerja</div>
+  <div class="sub2">±30% diare & ±20% infeksi pernapasan dicegah.</div>
+</div>
+
+<div class="ocard mini" id="card-balita">
+  <div class="kicker">Namun</div>
+  <div class="lead">1,8 juta balita</div>
+  <div class="sub2">Meninggal tiap tahun: diare + pneumonia.</div>
+</div>
+
+<div class="ocard mini" id="card-juta">
+  <div class="kicker">Rutin cuci tangan</div>
+  <div class="lead">Kematian dicegah per tahun</div>
+  <div class="bignum" id="lives-num">0</div>
+</div>
+
+<div class="ocard mini" id="card-asal">
+  <div class="kicker">Asal-usul</div>
+  <div class="lead">Lemak + abu, Babilonia</div>
+  <div class="sub2">Berakhir di tangan bersih yang menyelamatkan nyawa.</div>
+</div>
+
+<div class="ocard" id="card-q">
+  <div class="big">TIM SABUN BATANG KLASIK atau TIM SABUN CAIR PRAKTIS?</div>
+  <div class="sub">Tulis pilihanmu di komentar</div>
+</div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>

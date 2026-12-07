@@ -1,1 +1,139 @@
-{"chunks":[{"aa":1,"frames":294,"len":9.8,"light":"morning","name":"c01","shadow":2048,"toff":0},{"aa":0,"frames":294,"len":9.8,"light":"morning","name":"c02","shadow":1024,"toff":9.8},{"aa":0,"frames":294,"len":9.8,"light":"morning","name":"c03","shadow":1024,"toff":19.6},{"aa":0,"frames":294,"len":9.8,"light":"morning","name":"c04","shadow":1024,"toff":29.4},{"aa":0,"frames":294,"len":9.8,"light":"morning","name":"c05","shadow":1024,"toff":39.2},{"aa":0,"frames":294,"len":9.8,"light":"morning","name":"c06","shadow":1024,"toff":49.0},{"aa":1,"frames":294,"len":9.8,"light":"morning","name":"c07","shadow":2048,"toff":58.8},{"aa":0,"frames":171,"len":5.69,"light":"morning","name":"c08","shadow":1024,"toff":68.6},{"aa":0,"frames":291,"len":9.71,"light":"golden","name":"c09","shadow":1024,"toff":74.29},{"aa":0,"frames":291,"len":9.7,"light":"golden","name":"c10","shadow":1024,"toff":84.0},{"aa":0,"frames":291,"len":9.7,"light":"golden","name":"c11","shadow":1024,"toff":93.7},{"aa":0,"frames":111,"len":3.7,"light":"golden","name":"c12","shadow":1024,"toff":103.4}],"comment":"Chunk manifest for open-3d full production. Generated from production-sabun/record_all.sh (definitive local table). frames = expected frame count per chunk (verified against record.log). Total must be 3213 frames / 107.10 s."}
+{
+ "chunks": [
+  {
+   "name": "c01",
+   "toff": 0.0,
+   "len": 5.2333,
+   "light": "morning",
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 157
+  },
+  {
+   "name": "c02",
+   "toff": 5.2333,
+   "len": 5.2,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 156
+  },
+  {
+   "name": "c03",
+   "toff": 10.4333,
+   "len": 6.6667,
+   "light": "morning",
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 200
+  },
+  {
+   "name": "c04",
+   "toff": 17.1,
+   "len": 6.7,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 201
+  },
+  {
+   "name": "c05",
+   "toff": 23.8,
+   "len": 6.6333,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 199
+  },
+  {
+   "name": "c06",
+   "toff": 30.4333,
+   "len": 6.6667,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 200
+  },
+  {
+   "name": "c07",
+   "toff": 37.1,
+   "len": 8.7333,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 262
+  },
+  {
+   "name": "c08",
+   "toff": 45.8333,
+   "len": 8.7667,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 263
+  },
+  {
+   "name": "c09",
+   "toff": 54.6,
+   "len": 6.4,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 192
+  },
+  {
+   "name": "c10",
+   "toff": 61.0,
+   "len": 6.4,
+   "light": "morning",
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 192
+  },
+  {
+   "name": "c11",
+   "toff": 67.4,
+   "len": 9.6,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 288
+  },
+  {
+   "name": "c12",
+   "toff": 77.0,
+   "len": 9.6,
+   "light": "golden",
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 288
+  },
+  {
+   "name": "c13",
+   "toff": 86.6,
+   "len": 9.6,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 288
+  },
+  {
+   "name": "c14",
+   "toff": 96.2,
+   "len": 8.1333,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 244
+  },
+  {
+   "name": "c15",
+   "toff": 104.3333,
+   "len": 2.6667,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 80
+  }
+ ]
+}
