@@ -3,137 +3,137 @@
   {
    "name": "c01",
    "toff": 0.0,
-   "len": 5.2333,
+   "len": 5.2,
    "light": "morning",
    "shadow": 2048,
    "aa": 1,
-   "frames": 157
+   "frames": 156
   },
   {
    "name": "c02",
-   "toff": 5.2333,
-   "len": 5.2,
+   "toff": 5.2,
+   "len": 5.1333,
    "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 154
+  },
+  {
+   "name": "c03",
+   "toff": 10.3333,
+   "len": 7.3333,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 220
+  },
+  {
+   "name": "c04",
+   "toff": 17.6667,
+   "len": 8.6333,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 259
+  },
+  {
+   "name": "c05",
+   "toff": 26.3,
+   "len": 7.8,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 234
+  },
+  {
+   "name": "c06",
+   "toff": 34.1,
+   "len": 8.4,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 252
+  },
+  {
+   "name": "c07",
+   "toff": 42.5,
+   "len": 9.5,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 285
+  },
+  {
+   "name": "c08",
+   "toff": 52.0,
+   "len": 4.6,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 138
+  },
+  {
+   "name": "c09",
+   "toff": 56.6,
+   "len": 7.4333,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 223
+  },
+  {
+   "name": "c10",
+   "toff": 64.0333,
+   "len": 8.5667,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 257
+  },
+  {
+   "name": "c11",
+   "toff": 72.6,
+   "len": 8.2,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 246
+  },
+  {
+   "name": "c12",
+   "toff": 80.8,
+   "len": 7.1667,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0,
+   "frames": 215
+  },
+  {
+   "name": "c13",
+   "toff": 87.9667,
+   "len": 5.2,
+   "light": "golden",
    "shadow": 1024,
    "aa": 0,
    "frames": 156
   },
   {
-   "name": "c03",
-   "toff": 10.4333,
-   "len": 6.6667,
-   "light": "morning",
-   "shadow": 2048,
-   "aa": 1,
-   "frames": 200
-  },
-  {
-   "name": "c04",
-   "toff": 17.1,
-   "len": 6.7,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 201
-  },
-  {
-   "name": "c05",
-   "toff": 23.8,
-   "len": 6.6333,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 199
-  },
-  {
-   "name": "c06",
-   "toff": 30.4333,
-   "len": 6.6667,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 200
-  },
-  {
-   "name": "c07",
-   "toff": 37.1,
-   "len": 8.7333,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 262
-  },
-  {
-   "name": "c08",
-   "toff": 45.8333,
-   "len": 8.7667,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 263
-  },
-  {
-   "name": "c09",
-   "toff": 54.6,
-   "len": 6.4,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 192
-  },
-  {
-   "name": "c10",
-   "toff": 61.0,
-   "len": 6.4,
-   "light": "morning",
-   "shadow": 2048,
-   "aa": 1,
-   "frames": 192
-  },
-  {
-   "name": "c11",
-   "toff": 67.4,
-   "len": 9.6,
-   "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 288
-  },
-  {
-   "name": "c12",
-   "toff": 77.0,
-   "len": 9.6,
-   "light": "golden",
-   "shadow": 2048,
-   "aa": 1,
-   "frames": 288
-  },
-  {
-   "name": "c13",
-   "toff": 86.6,
-   "len": 9.6,
-   "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 288
-  },
-  {
    "name": "c14",
-   "toff": 96.2,
-   "len": 8.1333,
+   "toff": 93.1667,
+   "len": 8.5333,
    "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 244
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 256
   },
   {
    "name": "c15",
-   "toff": 104.3333,
-   "len": 2.6667,
+   "toff": 101.7,
+   "len": 5.8,
    "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 80
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 174
   }
  ]
 }
