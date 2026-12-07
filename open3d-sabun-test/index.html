@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Bagaimana Jika Sabun Tidak Pernah Ditemukan? · three.js</title>
+  <script type="importmap">
+    { "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+    } }
+  </script>
+  <style>
+    :root { color-scheme: light; --ink: #20303c; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0d0f12; overflow: hidden; }
+    canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    .title { position: fixed; left: 20px; top: 18px; color: #fff; font: 600 20px/1.15 ui-sans-serif, system-ui, sans-serif;
+      text-shadow: 0 1px 10px rgba(0,0,0,.4); pointer-events: none; }
+    .title small { display: block; margin-top: 6px; font-weight: 400; font-size: 13px; opacity: .75; }
+    .bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px;
+      border-radius: 999px; background: rgba(16,18,22,.55); backdrop-filter: blur(14px); }
+    .bar button { appearance: none; border: 0; border-radius: 999px; padding: 9px 14px; min-height: 40px;
+      font: 500 13px/1 ui-sans-serif, system-ui, sans-serif; color: #f4efe6; background: transparent; cursor: pointer; }
+    .bar button[aria-pressed="true"] { background: rgba(255,255,255,.16); }
+    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0f12; color: #9aa;
+      font: 14px ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease; }
+    #loader.done { opacity: 0; pointer-events: none; }
+    /* ---- content overlay cards: ALL inside the top 55% of the frame (safe-zone
+       standard 2026-12-07); the subtitle band (~62-80% height) stays clear. */
+    .ocard { position: fixed; z-index: 5; opacity: 0; pointer-events: none; background: rgba(255,255,255,.96);
+      color: var(--ink); border-radius: 16px; box-shadow: 0 10px 34px rgba(20,35,50,.28);
+      font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+    #card-hook { left: 36px; right: 36px; top: 64px; padding: 26px 28px; }
+    #card-hook .big { font-size: 43px; font-weight: 800; line-height: 1.14; letter-spacing: .005em; }
+    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
+    .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
+    .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b76; }
+    .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
+    #card-gauge { left: 50%; transform: translateX(-50%); top: 400px; white-space: nowrap; text-align: center; }
+    #card-bab { left: 36px; top: 64px; }
+    #card-reaksi { left: 36px; top: 64px; max-width: 460px; }
+    #card-ebers { left: 36px; top: 64px; }
+    #card-roma { left: 36px; top: 64px; max-width: 470px; }
+    #card-hilang { left: 36px; top: 64px; max-width: 440px; }
+    #card-kuman { left: 36px; top: 64px; max-width: 460px; }
+    #card-rs { left: 36px; top: 64px; max-width: 460px; }
+    #card-1847 { left: 36px; top: 64px; }
+    #card-mort { left: 36px; top: 64px; }
+    #card-mort .bignum { color: #b3402f; }
+    #card-cdc { left: 36px; top: 64px; }
+    #card-juta { left: 36px; top: 64px; max-width: 470px; }
+    #card-origin { left: 36px; top: 64px; max-width: 440px; }
+    #card-q { left: 36px; right: 36px; top: 64px; padding: 26px 28px; text-align: center; }
+    #card-q .big { font-size: 37px; font-weight: 800; line-height: 1.22; }
+    #card-q .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" tabindex="0" aria-label="Sabun prosedural three.js"></canvas>
+  <div class="title">Sabun — What If<small>open-3d-skills · three.js prosedural</small></div>
+  <nav class="bar" aria-label="Light">
+    <button data-light="morning">Morning</button>
+    <button data-light="golden">Golden hour</button>
+    <button data-light="night">Night</button>
+  </nav>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA<br>SABUN TIDAK PERNAH<br>DITEMUKAN?</div><div class="sub">Satu resep tanah liat berusia ±5.000 tahun</div></div>
+  <div class="ocard mini" id="card-gauge"><span class="bignum" id="gauge-h">6,2 m</span><small id="gauge-sub">sabun raksasa dilepas dari 6,2 meter</small></div>
+  <div class="ocard mini" id="card-bab">±2800 SM · Babilonia<small>lemak hewan direbus dengan abu kayu</small></div>
+  <div class="ocard mini" id="card-reaksi">REAKSI KIMIA TERTUA<small>pasta licin ini membersihkan wol — dan dicatat di tablet tanah liat</small></div>
+  <div class="ocard mini" id="card-ebers">±1550 SM · Papirus Ebers<small>Mesir memakai campuran lemak + garam alkali untuk obat</small></div>
+  <div class="ocard mini" id="card-roma">Pemandian raksasa Romawi<small>membersihkan badan: minyak + pengikis logam — tanpa busa</small></div>
+  <div class="ocard mini" id="card-hilang">ANDAIKAN RESEPNYA HILANG<small>tak ada busa, tak ada sabun — selamanya</small></div>
+  <div class="ocard mini" id="card-kuman">Kuman berpindah dari tangan ke tangan<small>air saja tak cukup mengusirnya</small></div>
+  <div class="ocard mini" id="card-rs">Rumah sakit tanpa senjata<small>melawan penyakit yang menular lewat sentuhan</small></div>
+  <div class="ocard mini" id="card-1847">1847 · Wina<small>Semmelweis mewajibkan cuci tangan sebelum persalinan</small></div>
+  <div class="ocard mini" id="card-mort"><span class="bignum" id="mort-n">18,3%</span><small>kematian ibu melahirkan di klinik Semmelweis</small></div>
+  <div class="ocard mini" id="card-cdc">Cuci tangan pakai sabun: diare −30%<small>dan infeksi pernapasan −20% (CDC)</small></div>
+  <div class="ocard mini" id="card-juta"><span class="bignum" id="juta-n">0</span><small>nyawa bisa diselamatkan tiap tahun bila semua rutin cuci tangan</small></div>
+  <div class="ocard mini" id="card-origin">Lemak + abu, direbus di Babilonia<small>resep yang sama sampai hari ini</small></div>
+  <div class="ocard" id="card-q"><div class="big">TIM SABUN BATANG KLASIK<br>atau TIM SABUN CAIR PRAKTIS?</div><div class="sub">Tulis pilihanmu di komentar</div></div>
+  <div id="loader">Building the scene</div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

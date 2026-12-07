@@ -1,0 +1,52 @@
+name: open3d-test
+
+# Benchmark ONLY: record one open-3d chunk (Sabun c02) on a GitHub runner and
+# compare against the local VM recording. Dispatch-only on purpose — a push
+# trigger here would fire alongside every other workflow in this repo.
+on:
+  workflow_dispatch:
+
+jobs:
+  record-c02:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright + Chromium
+        run: |
+          pip install "playwright==1.65.3"
+          python3 -m playwright install --with-deps chromium
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffmpeg -version | head -1
+
+      - name: Record Sabun c02 (toff=9.8, morning, shadow=1024, aa=0)
+        working-directory: open3d-sabun-test
+        run: |
+          mkdir -p chunks
+          python3 serve.py . --port 8135 &
+          SRVPID=$!
+          for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:8135/index.html && break; sleep 0.5; done
+          echo "RECORD_START_EPOCH=$(date +%s)" | tee -a "$GITHUB_STEP_SUMMARY"
+          START=$(date +%s)
+          python3 record.py \
+            "http://127.0.0.1:8135/index.html?record=1&light=morning&toff=9.8&shadow=1024&aa=0" \
+            "chunks/c02.mp4" --seconds 9.8 --fps 30 --size 720x1280 --dpr 1 \
+            --ready "window.__ready === true" --crf 16
+          END=$(date +%s)
+          echo "RECORD_SECONDS=$((END-START))" | tee -a "$GITHUB_STEP_SUMMARY"
+          kill $SRVPID 2>/dev/null || true
+          ls -la chunks/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open3d-test-c02
+          path: open3d-sabun-test/chunks/c02.mp4
+          if-no-files-found: error
