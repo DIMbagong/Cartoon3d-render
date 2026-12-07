@@ -769,6 +769,7 @@ export function buildScene() {
     [16.50, [53.0, 2.1, 5.6], [60.3, 1.5, -0.8]],      // B: push-in to the cauldron
     [20.50, [55.2, 1.85, 4.2], [60.6, 1.35, -0.6]],
     [24.90, [54.2, 2.6, 6.8], [60, 2.0, -0.5]],
+    [25.13, [78, 8.0, 6.0], [102, 9.0, 2.0]],         // B->C fly arcs OVER the east wall, looking over its top (was: through it)
     [25.36, [103.8, 2.6, 3.6], [111, 1.7, 5.2]],      // C cut: over the pool toward the strigil figure
     [30.50, [107.5, 2.2, 3.4], [112, 1.6, 5.0]],       // tracking along the pool
     [35.50, [112.5, 2.1, 3.2], [120, 1.3, 0.5]],
