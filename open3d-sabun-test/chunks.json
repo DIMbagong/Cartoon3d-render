@@ -3,128 +3,101 @@
   {
    "name": "c01",
    "toff": 0.0,
-   "len": 5.2,
-   "light": "morning",
+   "len": 10.0,
+   "light": "golden",
    "shadow": 2048,
    "aa": 1,
-   "frames": 156
+   "frames": 300
   },
   {
    "name": "c02",
-   "toff": 5.2,
-   "len": 3.2333,
+   "toff": 10.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 97
+   "frames": 300
   },
   {
    "name": "c03",
-   "toff": 8.4333,
-   "len": 7.5,
+   "toff": 20.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 225
+   "frames": 300
   },
   {
    "name": "c04",
-   "toff": 15.9333,
-   "len": 8.0,
+   "toff": 30.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 240
+   "frames": 300
   },
   {
    "name": "c05",
-   "toff": 23.9333,
-   "len": 7.0,
+   "toff": 40.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 210
+   "frames": 300
   },
   {
    "name": "c06",
-   "toff": 30.9333,
-   "len": 6.9667,
+   "toff": 50.0,
+   "len": 10.0,
    "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 209
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 300
   },
   {
    "name": "c07",
-   "toff": 37.9,
-   "len": 7.2,
+   "toff": 60.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 216
+   "frames": 300
   },
   {
    "name": "c08",
-   "toff": 45.1,
-   "len": 7.2,
+   "toff": 70.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 216
+   "frames": 300
   },
   {
    "name": "c09",
-   "toff": 52.3,
-   "len": 7.7,
+   "toff": 80.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 231
+   "frames": 300
   },
   {
    "name": "c10",
-   "toff": 60.0,
-   "len": 7.7333,
+   "toff": 90.0,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 232
+   "frames": 300
   },
   {
    "name": "c11",
-   "toff": 67.7333,
-   "len": 7.2667,
-   "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 218
-  },
-  {
-   "name": "c12",
-   "toff": 75.0,
-   "len": 7.3,
-   "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 219
-  },
-  {
-   "name": "c13",
-   "toff": 82.3,
-   "len": 7.2667,
-   "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 218
-  },
-  {
-   "name": "c14",
-   "toff": 89.5667,
-   "len": 7.2333,
-   "light": "golden",
+   "toff": 100.0,
+   "len": 4.5,
+   "light": "morning",
    "shadow": 2048,
    "aa": 1,
-   "frames": 217
+   "frames": 135
   }
  ]
 }
