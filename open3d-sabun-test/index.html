@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Karet Tidak Pernah Ditemukan? · three.js</title>
+  <title>Bagaimana Jika Beton Tidak Pernah Ditemukan? · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -27,59 +27,16 @@
     #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0f12; color: #9aa;
       font: 14px ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease; }
     #loader.done { opacity: 0; pointer-events: none; }
-    /* ---- content overlay cards (part of the film, driven by the choreography clock) */
-    .ocard { position: fixed; z-index: 5; opacity: 0; pointer-events: none; background: rgba(255,255,255,.96);
-      color: var(--ink); border-radius: 16px; box-shadow: 0 10px 34px rgba(20,35,50,.28);
-      font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
-    #card-hook { left: 36px; right: 36px; top: 64px; padding: 26px 28px; }
-    #card-hook .big { font-size: 43px; font-weight: 800; line-height: 1.14; letter-spacing: .005em; }
-    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
-    .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
-    .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b76; }
-    .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-gauge { left: 50%; transform: translateX(-50%); top: 400px; white-space: nowrap; text-align: center; }
-    #card-1839 { left: 36px; top: 64px; }
-    #card-vulk { left: 36px; top: 64px; max-width: 460px; }
-    #card-hot { left: 36px; top: 64px; }
-    #card-cold { right: 36px; top: 64px; text-align: right; }
-    #card-patent { left: 50%; transform: translateX(-50%); top: 64px; white-space: nowrap; }
-    #card-norubber { left: 36px; top: 64px; max-width: 440px; }
-    #card-wheel { left: 36px; top: 64px; }
-    #card-nolist { right: 36px; top: 64px; text-align: right; max-width: 400px; }
-    #card-indo { left: 36px; top: 64px; max-width: 440px; }
-    #card-ton { left: 36px; top: 64px; }
-    #card-pct { right: 36px; top: 64px; text-align: right; }
-    #card-tires { left: 36px; top: 64px; }
-    #card-origin { left: 36px; top: 64px; max-width: 440px; }
-    #card-q { left: 36px; right: 36px; top: 64px; padding: 26px 28px; text-align: center; }
-    #card-q .big { font-size: 37px; font-weight: 800; line-height: 1.22; }
-    #card-q .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Karet prosedural three.js"></canvas>
-  <div class="title">Karet — What If<small>open-3d-skills · three.js prosedural</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Beton prosedural three.js"></canvas>
+  <div class="title">Beton — What If<small>open-3d-skills · three.js prosedural</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="morning">Morning</button>
     <button data-light="golden">Golden hour</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA<br>KARET TIDAK PERNAH<br>DITEMUKAN?</div><div class="sub">Satu tumpahan getah di tungku, 1839</div></div>
-  <div class="ocard mini" id="card-gauge"><span class="bignum" id="gauge-h">15,0 m</span><small id="gauge-sub">bola dilepas dari 15 meter · restitusi 0,82</small></div>
-  <div class="ocard mini" id="card-1839">1839 · Woburn, Amerika<small>campuran karet + belerang jatuh ke tungku panas</small></div>
-  <div class="ocard mini" id="card-vulk">VULKANISASI<small>tidak meleleh — justru kenyal, kuat, tahan panas</small></div>
-  <div class="ocard mini" id="card-hot">PANAS: meleleh lengket<small>pantulan: 0 cm</small></div>
-  <div class="ocard mini" id="card-cold">DINGIN: membeku, lalu retak<small>pantulan: 0 cm</small></div>
-  <div class="ocard mini" id="card-patent">1844 · DIPATENKAN<small>dunia berubah selamanya</small></div>
-  <div class="ocard mini" id="card-norubber">ANDAIKAN TAK PERNAH ADA<small>tak ada vulkanisasi, tak ada karet andal</small></div>
-  <div class="ocard mini" id="card-wheel">Roda kayu &amp; besi<small>keras · berisik · tanpa ban empuk</small></div>
-  <div class="ocard mini" id="card-nolist">Penghapus? Segel kedap air?<small>sarung tangan operasi? Semua hilang</small></div>
-  <div class="ocard mini" id="card-indo">Dari Amazon ke Asia Tenggara<small>getah pohon Hevea disadap di perkebunan luas</small></div>
-  <div class="ocard mini" id="card-ton"><span class="bignum" id="ton-n">0</span> ton<small>karet alam Indonesia per tahun · nomor 2 dunia</small></div>
-  <div class="ocard mini" id="card-pct"><span class="bignum" id="pct-n">0%</span><small>karet alam dunia berakhir sebagai ban</small></div>
-  <div class="ocard mini" id="card-tires"><span class="bignum" id="tires-n">0</span><small>ban baru diproduksi setiap tahun</small></div>
-  <div class="ocard mini" id="card-origin">Satu tumpahan lengket<small>di tungku penemu yang pantang menyerah</small></div>
-  <div class="ocard" id="card-q"><div class="big">KADANG DUNIA BERUBAH BUKAN<br>KARENA PENEMUAN BESAR —</div><div class="sub">tapi karena satu tumpahan getah di tungku yang tepat.</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>

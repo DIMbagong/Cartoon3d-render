@@ -4,7 +4,7 @@
    "name": "c01",
    "toff": 0.0,
    "len": 10.0,
-   "light": "morning",
+   "light": "golden",
    "shadow": 2048,
    "aa": 1,
    "frames": 300
@@ -75,29 +75,29 @@
   {
    "name": "c09",
    "toff": 80.0,
-   "len": 6.52,
+   "len": 10.0,
    "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 196
+   "frames": 300
   },
   {
    "name": "c10",
-   "toff": 86.52,
-   "len": 7.38,
-   "light": "golden",
+   "toff": 90.0,
+   "len": 10.0,
+   "light": "morning",
    "shadow": 1024,
    "aa": 0,
-   "frames": 221
+   "frames": 300
   },
   {
    "name": "c11",
-   "toff": 93.9,
-   "len": 6.0,
-   "light": "golden",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 180
+   "toff": 100.0,
+   "len": 2.9,
+   "light": "morning",
+   "shadow": 2048,
+   "aa": 1,
+   "frames": 87
   }
  ]
 }
