@@ -1,4452 +1,4654 @@
-import * as THREE from 'three';
-import { Kit, place, lathe, canvasTex, rng, arc, sweep } from './kit.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-
-export const TOTAL = 104.5;
-
-const SET_X = { A: 0, B: 120, C: 240, D: 360, E: 480, F: 600 };
-
-const WINDOWS = {
-  A: [0, 7.8],
-  B: [7.8, 40.0],
-  C: [40.0, 64.7],
-  D: [64.7, 71.5],
-  E: [71.5, 89.3],
-  F: [89.3, 104.5],
-};
-
-// Tabel kamera terpadu [t, pos, target] (opsional elemen ke-4: roll rad)
-const CAM_SEGMENTS = [
-  // SET A: Kota metropolitan -> gelombang disintegrasi -> slow-mo -> terbang ke B
-  [0.0,   [0, 5.8, 38],      [0, 17.5, -8]],
-  [1.3,   [0, 9.8, 24],      [0, 17.0, -8]],
-  [2.1,   [-13.5, 15.0, 14], [4, 14.0, -7],  0.04],
-  [4.5,   [14.5, 18.8, 11],  [5, 13.0, -7], -0.04],
-  [6.6,   [5.5, 22.5, 17],   [0, 31.0, -6]],
-  [8.2,   [42, 34.0, 6],     [98, 30.0, 0]],
-  // SET B: Terbang masuk okulus Pantheon -> spiral -> makro retakan -> arsip 1824 & 1867
-  [9.6,   [147, 24.0, 10],   [120, 10.0, 0]],
-  [13.2,  [143, 13.0, 7],    [120, 10.0, 0]],
-  [16.6,  [140, 12.0, 4],    [121, 11.0, 0]],
-  [18.8,  [132.0, 6.4, 7.6], [132.0, 6.1, 0]],
-  [23.5,  [132.3, 5.9, 5.0], [132.0, 6.0, 0]],
-  [27.8,  [131.6, 6.3, 6.8], [132.0, 6.0, 0]],
-  [30.8,  [145.0, 8.8, 22],  [152.5, 5.8, 0]],
-  [34.5,  [153.5, 7.6, 20.5],[153.0, 5.6, 0]],
-  [38.6,  [166.0, 7.5, 19.0],[166.0, 6.0, 0]],
-  [39.8,  [192.0, 13.0, 24], [234.0, 6.5, 0]],
-  // SET C: Diorama kota menyusut -> wireframe runtuh -> Bendungan Hoover X-ray -> terbang ke D
-  [40.6,  [234, 18.5, 25],   [234, 4.5, 0]],
-  [45.5,  [236, 10.5, 24.5], [234, 4.2, 0]],
-  [49.8,  [252, 30.0, 26],   [246, 4.0, 0]],
-  [53.2,  [264, 24.0, 28],   [264, 8.5, -4]],
-  [58.8,  [274, 15.2, 22],   [264, 9.0, -4]],
-  [63.5,  [262, 11.2, 14.5], [264, 7.2, -4]],
-  [64.8,  [310, 8.0, 8.5],   [354, 3.0, -6]],
-  // SET D: Satu hari di kota kayu & jalan batu (pagi -> malam redup)
-  [65.3,  [353, 2.9, 18.5],  [360, 3.2, -10]],
-  [67.8,  [358, 2.7, 8.5],   [361, 3.0, -14]],
-  [70.3,  [360, 5.6, 20.5],  [360, 4.0, -6]],
-  [71.1,  [416, 15.5, 26],   [476, 7.5, 0]],
-  // SET E: Studio infografis skala 3D (air vs beton, 3 ton/orang, 60%, neraca biomassa)
-  [72.0,  [470, 14.0, 25],   [476, 6.0, 0]],
-  [76.0,  [474, 15.0, 30],   [478, 6.5, 0]],
-  [80.5,  [486, 6.8, 19.5],  [486, 5.5, 0]],
-  [85.0,  [498, 12.2, 28],   [498, 8.0, 0]],
-  [88.4,  [498, 11.0, 23.5], [498, 7.5, 0]],
-  // SET F: Globe emisi 8% CO2 -> split diorama penutup
-  [89.9,  [600, 7.2, 21.0],  [600, 6.0, 0]],
-  [94.5,  [610, 9.6, 19.5],  [600, 6.0, 0]],
-  [99.5,  [600, 7.6, 24.5],  [600, 6.2, 0]],
-  [104.5, [600, 7.6, 23.0],  [600, 6.2, 0]],
-];
-
-function clamp01(v) {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-function smooth(e0, e1, x) {
-  if (e1 === e0) return x < e0 ? 0 : 1;
-  const u = clamp01((x - e0) / (e1 - e0));
-  return u * u * (3 - 2 * u);
-}
-
-function easeIO(t) {
-  const u = clamp01(t);
-  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-}
-
-function makePrng(seed) {
-  let s = (seed >>> 0) || 1;
-  return function next() {
-    s = (s + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function eulerBasis(p0, v0, duration, opts = {}) {
-  const dt = 1 / 240;
-  const g = opts.g !== undefined ? opts.g : 9.81;
-  const drag = opts.drag || 0;
-  const axExt = opts.ax || 0;
-  const ayExt = opts.ay || 0;
-  const azExt = opts.az || 0;
-  const floorY = opts.floorY !== undefined ? opts.floorY : -Infinity;
-  const restitution = opts.restitution !== undefined ? opts.restitution : 0.3;
-  const outPos = opts.outPos || new THREE.Vector3();
-  const outVel = opts.outVel || new THREE.Vector3();
-
-  let px = p0.x, py = p0.y, pz = p0.z;
-  let vx = v0.x, vy = v0.y, vz = v0.z;
-
-  const totalT = Math.max(0, duration);
-  const steps = Math.floor(totalT / dt);
-  const rem = totalT - steps * dt;
-
-  for (let i = 0; i < steps; i++) {
-    const ax = axExt - drag * vx;
-    const ay = ayExt - g - drag * vy;
-    const az = azExt - drag * vz;
-    vx += ax * dt;
-    vy += ay * dt;
-    vz += az * dt;
-    px += vx * dt;
-    py += vy * dt;
-    pz += vz * dt;
-    if (py < floorY) {
-      py = floorY;
-      if (vy < 0) vy = -vy * restitution;
-      vx *= 0.86;
-      vz *= 0.86;
-    }
-  }
-  if (rem > 1e-6) {
-    const ax = axExt - drag * vx;
-    const ay = ayExt - g - drag * vy;
-    const az = azExt - drag * vz;
-    vx += ax * rem;
-    vy += ay * rem;
-    vz += az * rem;
-    px += vx * rem;
-    py += vy * rem;
-    pz += vz * rem;
-    if (py < floorY) {
-      py = floorY;
-      if (vy < 0) vy = -vy * restitution;
-    }
-  }
-  outPos.set(px, py, pz);
-  outVel.set(vx, vy, vz);
-  return { pos: outPos, vel: outVel };
-}
-
-function getSegForTime(t) {
-  if (t < WINDOWS.A[1]) return 'A';
-  if (t < WINDOWS.B[1]) return 'B';
-  if (t < WINDOWS.C[1]) return 'C';
-  if (t < WINDOWS.D[1]) return 'D';
-  if (t < WINDOWS.E[1]) return 'E';
-  return 'F';
-}
-
-function sampleCam(t) {
-  const tt = Math.max(0, Math.min(TOTAL, t));
-  const seg = getSegForTime(tt);
-  const n = CAM_SEGMENTS.length;
-  if (tt <= CAM_SEGMENTS[0][0]) {
-    const k = CAM_SEGMENTS[0];
-    return {
-      pos: new THREE.Vector3(k[1][0], k[1][1], k[1][2]),
-      tgt: new THREE.Vector3(k[2][0], k[2][1], k[2][2]),
-      roll: k[3] || 0,
-      fov: 42,
-      seg,
+    import * as THREE from 'three';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    
+    // ============================================================================
+    // BLOK 0 — KONSTANTA TERKUNCI
+    // ============================================================================
+    export const TOTAL = 104.5;
+    
+    const SET_X = { A: 0, B: 120, C: 240, D: 360, E: 480, F: 600 };
+    
+    const WINDOWS = {
+      A: [0.0, 7.8],
+      B: [7.8, 40.0],
+      C: [40.0, 64.7],
+      D: [64.7, 71.5],
+      E: [71.5, 89.3],
+      F: [89.3, 104.5],
     };
-  }
-  if (tt >= CAM_SEGMENTS[n - 1][0]) {
-    const k = CAM_SEGMENTS[n - 1];
-    return {
-      pos: new THREE.Vector3(k[1][0], k[1][1], k[1][2]),
-      tgt: new THREE.Vector3(k[2][0], k[2][1], k[2][2]),
-      roll: k[3] || 0,
-      fov: 42,
-      seg,
-    };
-  }
-  let idx = 0;
-  for (let i = 0; i < n - 1; i++) {
-    if (tt >= CAM_SEGMENTS[i][0] && tt <= CAM_SEGMENTS[i + 1][0]) {
-      idx = i;
-      break;
+    
+    const CAM_FOV = 42;
+    const CAM_ASPECT = 720 / 1280;
+    
+    // ============================================================================
+    // HELPER MATEMATIKA, PRNG DETERMINISTIK & FISIKA SEMI-IMPLICIT EULER (dt=1/240)
+    // ============================================================================
+    function clamp01(x) {
+      return x < 0 ? 0 : x > 1 ? 1 : x;
     }
-  }
-  const k0 = CAM_SEGMENTS[idx];
-  const k1 = CAM_SEGMENTS[idx + 1];
-  const u = smooth(k0[0], k1[0], tt);
-  const pos = new THREE.Vector3(
-    lerp(k0[1][0], k1[1][0], u),
-    lerp(k0[1][1], k1[1][1], u),
-    lerp(k0[1][2], k1[1][2], u)
-  );
-  const tgt = new THREE.Vector3(
-    lerp(k0[2][0], k1[2][0], u),
-    lerp(k0[2][1], k1[2][1], u),
-    lerp(k0[2][2], k1[2][2], u)
-  );
-  const roll = lerp(k0[3] || 0, k1[3] || 0, u);
-  return { pos, tgt, roll, fov: 42, seg };
-}
-
-function drawRoundedRectPath(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function createInfoCard({
-  badge = 'INFO',
-  lines = [],
-  accent = '#E8A85A',
-  bgTop = '#16202C',
-  bgBottom = '#0B1017',
-}) {
-  const W = 1020;
-  const H = 320;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  ctx.clearRect(0, 0, W, H);
-
-  // Panel background
-  const pad = 12;
-  const rad = 28;
-  drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, rad);
-  const grad = ctx.createLinearGradient(0, pad, 0, H - pad);
-  grad.addColorStop(0, bgTop);
-  grad.addColorStop(1, bgBottom);
-  ctx.globalAlpha = 0.92;
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.globalAlpha = 1.0;
-
-  // Border
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = accent;
-  ctx.globalAlpha = 0.65;
-  ctx.stroke();
-  ctx.globalAlpha = 1.0;
-
-  // Left accent bar
-  drawRoundedRectPath(ctx, pad + 18, pad + 26, 10, H - (pad + 26) * 2, 5);
-  ctx.fillStyle = accent;
-  ctx.fill();
-
-  const textX = pad + 54;
-  const maxTextW = W - textX - pad - 34;
-
-  // Badge pill
-  const badgeText = String(badge).toUpperCase();
-  ctx.font = '800 28px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  const badgeMetrics = ctx.measureText(badgeText);
-  const badgeW = Math.min(maxTextW, badgeMetrics.width + 40);
-  const badgeH = 48;
-  const badgeY = pad + 28;
-
-  drawRoundedRectPath(ctx, textX, badgeY, badgeW, badgeH, 12);
-  ctx.fillStyle = accent;
-  ctx.fill();
-
-  ctx.fillStyle = '#0D131A';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(badgeText, textX + 20, badgeY + badgeH * 0.52);
-
-  // Body lines (max 2 lines, max 34 chars, measured to prevent overflow)
-  const cleanLines = lines.slice(0, 2).map((s) => String(s).slice(0, 34));
-  let fontSize = 44;
-  while (fontSize > 24) {
-    ctx.font = `700 ${fontSize}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
-    let fits = true;
-    for (let i = 0; i < cleanLines.length; i++) {
-      if (ctx.measureText(cleanLines[i]).width > maxTextW) {
-        fits = false;
-        break;
+    
+    function lerp(a, b, u) {
+      return a + (b - a) * u;
+    }
+    
+    function smooth(u) {
+      const c = clamp01(u);
+      return c * c * (3 - 2 * c);
+    }
+    
+    function smoothRange(t, a, b) {
+      if (b <= a) return t >= a ? 1 : 0;
+      return smooth((t - a) / (b - a));
+    }
+    
+    function easeIO(u) {
+      const c = clamp01(u);
+      return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+    }
+    
+    function makePrng(seed) {
+      let s = seed >>> 0;
+      return function next() {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    
+    function randRange(rng, min, max) {
+      return min + (max - min) * rng();
+    }
+    
+    // Integrator semi-implicit Euler (symplectic Euler) deterministik dt = 1/240
+    function eulerBasis(init, elapsed, forceFn, dt = 1 / 240) {
+      const st = {
+        px: init.px || 0,
+        py: init.py || 0,
+        pz: init.pz || 0,
+        vx: init.vx || 0,
+        vy: init.vy || 0,
+        vz: init.vz || 0,
+        rx: init.rx || 0,
+        ry: init.ry || 0,
+        rz: init.rz || 0,
+        wx: init.wx || 0,
+        wy: init.wy || 0,
+        wz: init.wz || 0,
+      };
+      if (elapsed <= 0) return st;
+      const steps = Math.floor(elapsed / dt);
+      const rem = elapsed - steps * dt;
+      const groundY = init.groundY !== undefined ? init.groundY : 0.25;
+      const rest = init.restitution !== undefined ? init.restitution : 0.28;
+      const drag = init.drag !== undefined ? init.drag : 0.16;
+      const acc = { ax: 0, ay: -9.81, az: 0 };
+    
+      const integrateStep = (h, tCur) => {
+        acc.ax = 0;
+        acc.ay = -9.81;
+        acc.az = 0;
+        if (forceFn) forceFn(st, tCur, acc, init);
+        // Semi-implicit: update kecepatan terlebih dahulu, lalu posisi
+        const damp = Math.max(0, 1 - drag * h);
+        st.vx = (st.vx + acc.ax * h) * damp;
+        st.vy = (st.vy + acc.ay * h) * damp;
+        st.vz = (st.vz + acc.az * h) * damp;
+        st.px += st.vx * h;
+        st.py += st.vy * h;
+        st.pz += st.vz * h;
+        st.rx += st.wx * h;
+        st.ry += st.wy * h;
+        st.rz += st.wz * h;
+        if (st.py < groundY) {
+          st.py = groundY;
+          if (st.vy < 0) st.vy = -st.vy * rest;
+          st.vx *= 0.72;
+          st.vz *= 0.72;
+          st.wx *= 0.7;
+          st.wy *= 0.7;
+          st.wz *= 0.7;
+        }
+      };
+    
+      let tCur = 0;
+      for (let i = 0; i < steps; i++) {
+        integrateStep(dt, tCur);
+        tCur += dt;
+      }
+      if (rem > 1e-6) integrateStep(rem, tCur);
+      return st;
+    }
+    
+    // Pre-bake lintasan semi-implicit Euler dt=1/240 agar sampling per frame O(1)
+    function bakeEulerTrack(items, maxDur, forceFn, dt = 1 / 240, sampleHz = 60) {
+      const subPerSample = Math.max(1, Math.round((1 / sampleHz) / dt));
+      const numSamples = Math.ceil(maxDur * sampleHz) + 2;
+      const stride = 6; // px, py, pz, rx, ry, rz
+      const tracks = new Array(items.length);
+      const acc = { ax: 0, ay: -9.81, az: 0 };
+    
+      for (let idx = 0; idx < items.length; idx++) {
+        const it = items[idx];
+        const buf = new Float32Array(numSamples * stride);
+        const st = {
+          px: it.px, py: it.py, pz: it.pz,
+          vx: it.vx, vy: it.vy, vz: it.vz,
+          rx: it.rx || 0, ry: it.ry || 0, rz: it.rz || 0,
+          wx: it.wx || 0, wy: it.wy || 0, wz: it.wz || 0,
+        };
+        const groundY = it.groundY !== undefined ? it.groundY : 0.25;
+        const rest = it.restitution !== undefined ? it.restitution : 0.26;
+        const drag = it.drag !== undefined ? it.drag : 0.14;
+        let tCur = 0;
+    
+        for (let s = 0; s < numSamples; s++) {
+          const o = s * stride;
+          buf[o] = st.px;
+          buf[o + 1] = st.py;
+          buf[o + 2] = st.pz;
+          buf[o + 3] = st.rx;
+          buf[o + 4] = st.ry;
+          buf[o + 5] = st.rz;
+          for (let k = 0; k < subPerSample; k++) {
+            acc.ax = 0;
+            acc.ay = -9.81;
+            acc.az = 0;
+            if (forceFn) forceFn(st, tCur, acc, it);
+            const damp = Math.max(0, 1 - drag * dt);
+            st.vx = (st.vx + acc.ax * dt) * damp;
+            st.vy = (st.vy + acc.ay * dt) * damp;
+            st.vz = (st.vz + acc.az * dt) * damp;
+            st.px += st.vx * dt;
+            st.py += st.vy * dt;
+            st.pz += st.vz * dt;
+            st.rx += st.wx * dt;
+            st.ry += st.wy * dt;
+            st.rz += st.wz * dt;
+            if (st.py < groundY) {
+              st.py = groundY;
+              if (st.vy < 0) st.vy = -st.vy * rest;
+              st.vx *= 0.72;
+              st.vz *= 0.72;
+              st.wx *= 0.68;
+              st.wy *= 0.68;
+              st.wz *= 0.68;
+            }
+            tCur += dt;
+          }
+        }
+        tracks[idx] = buf;
+      }
+      return { tracks, sampleHz, numSamples, stride };
+    }
+    
+    function sampleEulerTrack(baked, idx, elapsed, outObj) {
+      const buf = baked.tracks[idx];
+      const f = Math.max(0, Math.min(baked.numSamples - 1.0001, elapsed * baked.sampleHz));
+      const i0 = Math.floor(f);
+      const i1 = Math.min(baked.numSamples - 1, i0 + 1);
+      const a = f - i0;
+      const o0 = i0 * baked.stride;
+      const o1 = i1 * baked.stride;
+      outObj.position.set(
+        lerp(buf[o0], buf[o1], a),
+        lerp(buf[o0 + 1], buf[o1 + 1], a),
+        lerp(buf[o0 + 2], buf[o1 + 2], a)
+      );
+      outObj.rotation.set(
+        lerp(buf[o0 + 3], buf[o1 + 3], a),
+        lerp(buf[o0 + 4], buf[o1 + 4], a),
+        lerp(buf[o0 + 5], buf[o1 + 5], a)
+      );
+    }
+    
+    // ============================================================================
+    // HELPER TEKSTUR KANVAS PROSEDURAL & KARTU INFO BILLBOARD
+    // ============================================================================
+    function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+    
+    function createInfoCard(badge, lines, accent = '#FFB35C') {
+      const tex = makeCanvasTex(1020, 320, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        const r = 28;
+        const drawRoundRect = (x, y, rw, rh, rad) => {
+          ctx.beginPath();
+          ctx.moveTo(x + rad, y);
+          ctx.lineTo(x + rw - rad, y);
+          ctx.quadraticCurveTo(x + rw, y, x + rw, y + rad);
+          ctx.lineTo(x + rw, y + rh - rad);
+          ctx.quadraticCurveTo(x + rw, y + rh, x + rw - rad, y + rh);
+          ctx.lineTo(x + rad, y + rh);
+          ctx.quadraticCurveTo(x, y + rh, x, y + rh - rad);
+          ctx.lineTo(x, y + rad);
+          ctx.quadraticCurveTo(x, y, x + rad, y);
+          ctx.closePath();
+        };
+    
+        // Panel kaca gelap kontras tinggi agar terbaca di latar terang & gelap
+        drawRoundRect(16, 16, w - 32, h - 32, r);
+        const bg = ctx.createLinearGradient(0, 16, w, h - 16);
+        bg.addColorStop(0, 'rgba(16, 22, 32, 0.88)');
+        bg.addColorStop(1, 'rgba(24, 34, 48, 0.84)');
+        ctx.fillStyle = bg;
+        ctx.fill();
+    
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.stroke();
+    
+        // Garis aksen kiri
+        drawRoundRect(34, 36, 12, h - 72, 6);
+        ctx.fillStyle = accent;
+        ctx.fill();
+    
+        // Pill badge
+        ctx.font = '800 32px system-ui, -apple-system, Segoe UI, sans-serif';
+        const bw = Math.min(w - 140, ctx.measureText(badge).width + 52);
+        drawRoundRect(68, 42, bw, 56, 28);
+        ctx.fillStyle = accent;
+        ctx.fill();
+    
+        ctx.fillStyle = '#11161F';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badge, 94, 71);
+    
+        // Baris teks utama (maks 34 karakter/baris)
+        ctx.fillStyle = '#F7F9FC';
+        ctx.font = '700 44px system-ui, -apple-system, Segoe UI, sans-serif';
+        if (lines[0]) ctx.fillText(lines[0], 68, 158);
+        ctx.fillStyle = 'rgba(232, 239, 248, 0.92)';
+        ctx.font = '500 40px system-ui, -apple-system, Segoe UI, sans-serif';
+        if (lines[1]) ctx.fillText(lines[1], 68, 232);
+      });
+    
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.6 / 5.1), mat);
+      mesh.renderOrder = 999;
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      return mesh;
+    }
+    
+    function cardWindowAlpha(t, fullStart, fullEnd, fade = 0.38) {
+      if (t < fullStart - fade || t > fullEnd + fade) return 0;
+      const fadeIn = fullStart <= 0.01 ? 1 : smoothRange(t, fullStart - fade, fullStart);
+      const fadeOut = 1 - smoothRange(t, fullEnd, fullEnd + fade);
+      return clamp01(Math.min(fadeIn, fadeOut));
+    }
+    
+    const _refCam = new THREE.PerspectiveCamera(CAM_FOV, CAM_ASPECT, 0.1, 500);
+    const _vFwd = new THREE.Vector3();
+    const _vUp = new THREE.Vector3();
+    const _vPos = new THREE.Vector3();
+    
+    function updateCardBillboard(card, camOrT, groupOffsetX, alpha) {
+      if (!card) return;
+      if (alpha <= 0.004) {
+        card.visible = false;
+        card.material.opacity = 0;
+        return;
+      }
+      const cam = typeof camOrT === 'number' ? syncRefCam(camOrT) : (camOrT || _refCam);
+      const d = 4.2;
+      const halfH = d * Math.tan(THREE.MathUtils.degToRad((cam.fov || CAM_FOV) * 0.5));
+      const halfW = halfH * (cam.aspect || CAM_ASPECT);
+    
+      _vFwd.set(0, 0, -1).applyQuaternion(cam.quaternion);
+      _vUp.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    
+      // Tampil di 55% atas frame (+0.61 * halfH aman dari tepi atas)
+      const slideOffset = (1 - smooth(alpha)) * 0.045 * halfH;
+      _vPos
+        .copy(cam.position)
+        .addScaledVector(_vFwd, d)
+        .addScaledVector(_vUp, halfH * 0.61 + slideOffset);
+    
+      card.position.set(_vPos.x - groupOffsetX, _vPos.y, _vPos.z);
+      card.quaternion.copy(cam.quaternion);
+      const cardW = halfW * 2 * 0.88;
+      card.scale.set(cardW, cardW, 1);
+      card.material.opacity = alpha;
+      card.visible = true;
+    }
+    
+    // ============================================================================
+    // TEKSTUR ARSITEKTUR & ALAM (UNTUK SEMUA SET)
+    // ============================================================================
+    function makeSkyBackdropTex(topHex, midHex, botHex, sunCfg, silhouetteCfg, seed) {
+      const rng = makePrng(seed);
+      return makeCanvasTex(1024, 512, (ctx, w, h) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0.0, topHex);
+        grad.addColorStop(0.55, midHex);
+        grad.addColorStop(1.0, botHex);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+    
+        if (sunCfg) {
+          const sx = sunCfg.x * w;
+          const sy = sunCfg.y * h;
+          const sr = sunCfg.r * h;
+          const sg = ctx.createRadialGradient(sx, sy, sr * 0.08, sx, sy, sr);
+          sg.addColorStop(0, sunCfg.core || 'rgba(255,248,225,0.95)');
+          sg.addColorStop(0.35, sunCfg.halo || 'rgba(255,195,110,0.45)');
+          sg.addColorStop(1, 'rgba(255,180,92,0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(0, 0, w, h);
+        }
+    
+        // Awan siang/sore lembut
+        for (let i = 0; i < 16; i++) {
+          const cx = rng() * w;
+          const cy = h * (0.12 + rng() * 0.42);
+          const cw = 70 + rng() * 140;
+          const ch = 16 + rng() * 24;
+          ctx.fillStyle = sunCfg && sunCfg.cloudColor ? sunCfg.cloudColor : 'rgba(255,252,245,0.52)';
+          for (let p = 0; p < 4; p++) {
+            ctx.beginPath();
+            ctx.ellipse(
+              cx + (p - 1.5) * cw * 0.25,
+              cy + (rng() - 0.5) * ch * 0.5,
+              cw * (0.28 + rng() * 0.16),
+              ch * (0.55 + rng() * 0.35),
+              0, 0, Math.PI * 2
+            );
+            ctx.fill();
+          }
+        }
+    
+        // Siluet horizon (skyline kota atau perbukitan + akuaduk Romawi)
+        if (silhouetteCfg && silhouetteCfg.type === 'skyline') {
+          const baseY = h * 0.78;
+          // Lapis jauh
+          ctx.fillStyle = silhouetteCfg.farColor || '#7C8FA6';
+          ctx.fillRect(0, baseY, w, h - baseY);
+          let x = 0;
+          while (x < w) {
+            const bw = 18 + rng() * 38;
+            const bh = 35 + rng() * 115;
+            ctx.fillRect(x, baseY - bh, bw - 3, bh + 4);
+            x += bw;
+          }
+          // Lapis agak dekat
+          ctx.fillStyle = silhouetteCfg.nearColor || '#667587';
+          x = 0;
+          while (x < w) {
+            const bw = 22 + rng() * 44;
+            const bh = 25 + rng() * 88;
+            ctx.fillRect(x, baseY + 12 - bh, bw - 4, bh + 18);
+            x += bw;
+          }
+        } else if (silhouetteCfg && silhouetteCfg.type === 'hills') {
+          const drawRidge = (yFrac, amp, freq, phase, col) => {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let x = 0; x <= w; x += 16) {
+              const u = x / w;
+              const y = h * yFrac - Math.sin(u * Math.PI * freq + phase) * amp
+                - Math.cos(u * Math.PI * freq * 2.1 + phase) * amp * 0.35;
+              ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fill();
+          };
+          drawRidge(0.75, 34, 3.2, 0.5, silhouetteCfg.farColor || '#8BA4BD');
+          drawRidge(0.84, 24, 4.6, 1.9, silhouetteCfg.nearColor || '#9E8D74');
+          // Siluet akuaduk jauh
+          ctx.fillStyle = '#8F7B63';
+          const aqY = h * 0.77;
+          ctx.fillRect(w * 0.14, aqY, w * 0.32, 9);
+          for (let i = 0; i < 12; i++) {
+            ctx.fillRect(w * 0.15 + i * (w * 0.026), aqY + 9, 8, 36);
+          }
+        }
+      });
+    }
+    
+    function makeAsphaltTex(seed = 11) {
+      const rng = makePrng(seed);
+      return makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#4A5058';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 3500; i++) {
+          const v = 64 + Math.floor(rng() * 34);
+          ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+          ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 2, 2 + rng() * 2);
+        }
+        // Marka tepi putih
+        ctx.fillStyle = '#E6EAEE';
+        ctx.fillRect(26, 0, 10, h);
+        ctx.fillRect(w - 36, 0, 10, h);
+        // Marka tengah putus-putus kuning-hangat
+        ctx.fillStyle = '#F2C15A';
+        for (let y = 16; y < h; y += 96) {
+          ctx.fillRect(w * 0.5 - 6, y, 12, 52);
+        }
+      }, 1, 5);
+    }
+    
+    function makeFacadeTex(baseHex, litHex, cols, rows, seed) {
+      const rng = makePrng(seed);
+      return makeCanvasTex(256, 512, (ctx, w, h) => {
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, w, h);
+        // Garis panel beton horizontal
+        ctx.fillStyle = 'rgba(20, 28, 38, 0.14)';
+        const rowH = h / rows;
+        const colW = w / cols;
+        for (let r = 0; r < rows; r++) {
+          ctx.fillRect(0, r * rowH, w, 4);
+          for (let c = 0; c < cols; c++) {
+            const padX = colW * 0.16;
+            const padY = rowH * 0.2;
+            const wx = c * colW + padX;
+            const wy = r * rowH + padY;
+            const ww = colW - padX * 2;
+            const wh = rowH - padY * 2;
+            const isLit = rng() < 0.34;
+            ctx.fillStyle = isLit ? litHex : (rng() < 0.5 ? '#5E7C99' : '#4B657E');
+            ctx.fillRect(wx, wy, ww, wh);
+            // Refleksi langit miring pada kaca
+            ctx.fillStyle = 'rgba(255,255,255,0.16)';
+            ctx.fillRect(wx + 2, wy + 2, ww * 0.45, wh * 0.35);
+          }
+        }
+      });
+    }
+    
+    function makeStonePlazaTex(seed = 23) {
+      const rng = makePrng(seed);
+      return makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#CFC0A5';
+        ctx.fillRect(0, 0, w, h);
+        const rows = 8;
+        const cols = 8;
+        const rw = w / cols;
+        const rh = h / rows;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (rw * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const x = c * rw + off;
+            const y = r * rh;
+            const shade = Math.floor((rng() - 0.5) * 24);
+            const R = Math.min(255, Math.max(0, 224 + shade));
+            const G = Math.min(255, Math.max(0, 210 + shade));
+            const B = Math.min(255, Math.max(0, 184 + shade));
+            ctx.fillStyle = `rgb(${R},${G},${B})`;
+            ctx.fillRect(x + 3, y + 3, rw - 6, rh - 6);
+          }
+        }
+        ctx.fillStyle = 'rgba(130, 108, 84, 0.12)';
+        for (let i = 0; i < 1200; i++) {
+          ctx.fillRect(rng() * w, rng() * h, 3, 3);
+        }
+      }, 6, 6);
+    }
+    
+    function makeRomanBrickTex(baseHex = '#C08552', seed = 31) {
+      const rng = makePrng(seed);
+      return makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#D9C8AE';
+        ctx.fillRect(0, 0, w, h);
+        const rows = 12;
+        const cols = 4;
+        const rh = h / rows;
+        const rw = w / cols;
+        const base = new THREE.Color(baseHex);
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (rw * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const k = 0.86 + rng() * 0.26;
+            const R = Math.min(255, Math.floor(base.r * 255 * k));
+            const G = Math.min(255, Math.floor(base.g * 255 * k));
+            const B = Math.min(255, Math.floor(base.b * 255 * k));
+            ctx.fillStyle = `rgb(${R},${G},${B})`;
+            ctx.fillRect(c * rw + off + 2, r * rh + 2, rw - 4, rh - 4);
+          }
+        }
+      }, 3, 2);
+    }
+    
+    function makeConcreteTex(baseHex = '#B8B0A0', seed = 41) {
+      const rng = makePrng(seed);
+      return makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2400; i++) {
+          const lum = 130 + Math.floor(rng() * 85);
+          ctx.fillStyle = `rgba(${lum},${lum - 4},${lum - 10},0.35)`;
+          const sz = 1 + rng() * 3.5;
+          ctx.fillRect(rng() * w, rng() * h, sz, sz);
+        }
+        // Bintik kapur putih halus (lime clasts)
+        ctx.fillStyle = 'rgba(248, 244, 232, 0.72)';
+        for (let i = 0; i < 42; i++) {
+          ctx.beginPath();
+          ctx.arc(rng() * w, rng() * h, 1.4 + rng() * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+    
+    function makePatentSheetTex(yearStr, titleStr, subStr, diagramType) {
+      return makeCanvasTex(512, 384, (ctx, w, h) => {
+        ctx.fillStyle = '#EFE3C8';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#6E553B';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(16, 16, w - 32, h - 32);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(26, 26, w - 52, h - 52);
+    
+        ctx.fillStyle = '#3C2A1A';
+        ctx.font = '800 54px Georgia, serif';
+        ctx.fillText(yearStr, 46, 86);
+        ctx.font = '700 28px Georgia, serif';
+        ctx.fillText(titleStr, 46, 130);
+        ctx.font = 'italic 22px Georgia, serif';
+        ctx.fillStyle = '#5E4630';
+        ctx.fillText(subStr, 46, 164);
+    
+        // Sketsa teknis
+        ctx.strokeStyle = '#4B3624';
+        ctx.lineWidth = 3;
+        if (diagramType === 'kiln') {
+          // Sketsa tanur semen Portland 1824
+          ctx.beginPath();
+          ctx.moveTo(150, 326);
+          ctx.lineTo(185, 200);
+          ctx.lineTo(245, 200);
+          ctx.lineTo(280, 326);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.fillStyle = '#C96A32';
+          ctx.beginPath();
+          ctx.arc(215, 294, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeRect(320, 225, 130, 95);
+          ctx.font = '600 18px monospace';
+          ctx.fillStyle = '#3C2A1A';
+          ctx.fillText('CaO + SiO2', 334, 264);
+          ctx.fillText('1450 C', 350, 296);
+        } else {
+          // Sketsa kisi besi beton bertulang 1867
+          ctx.strokeRect(72, 212, 368, 108);
+          ctx.strokeStyle = '#3D536B';
+          ctx.lineWidth = 4;
+          for (let x = 96; x <= 416; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, 224);
+            ctx.lineTo(x, 308);
+            ctx.stroke();
+          }
+          for (let y = 236; y <= 296; y += 30) {
+            ctx.beginPath();
+            ctx.moveTo(84, y);
+            ctx.lineTo(428, y);
+            ctx.stroke();
+          }
+        }
+      });
+    }
+    
+    function addSimpleTree(parent, x, y, z, scale, foliageHex, trunkHex = '#6A4B33', style = 'round') {
+      const tg = new THREE.Group();
+      tg.position.set(x, y, z);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14 * scale, 0.22 * scale, 1.9 * scale, 7),
+        new THREE.MeshStandardMaterial({ color: trunkHex, roughness: 0.9 })
+      );
+      trunk.position.y = 0.95 * scale;
+      tg.add(trunk);
+    
+      const crown = new THREE.Group();
+      crown.position.y = 2.0 * scale;
+      const fMat = new THREE.MeshStandardMaterial({ color: foliageHex, roughness: 0.82 });
+      if (style === 'cypress') {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.68 * scale, 3.6 * scale, 8), fMat);
+        cone.position.y = 1.4 * scale;
+        crown.add(cone);
+      } else {
+        const p1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05 * scale, 1), fMat);
+        p1.position.y = 0.65 * scale;
+        const p2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78 * scale, 1), fMat);
+        p2.position.set(0.55 * scale, 0.3 * scale, 0.35 * scale);
+        const p3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75 * scale, 1), fMat);
+        p3.position.set(-0.5 * scale, 0.35 * scale, -0.3 * scale);
+        crown.add(p1, p2, p3);
+      }
+      tg.add(crown);
+      parent.add(tg);
+      return { root: tg, crown };
+    }
+    
+    // ============================================================================
+    // BLOK 4 — CAM_SEGMENTS LENGKAP A–F
+    // Kontrak koordinat lintas bagian:
+    //   Set A (X=0):   Menara hero (0,0,-10), koridor jalan Z=[-50..26], gedung kiri/kanan X=±14
+    //   Set B (X=120): Pantheon sumbu (120,0,-14) terbuka sektor +X (dx>14 & r>=16 di luar),
+    //                  meja uji retak (138,0,10), ruang arsip X=[147..163] pintu (147,2.8,2)
+    //   Set C (X=240): Desa kayu/bata/batu Z=[8..26], jurang & menara hantu Z=[-4..10],
+    //                  Bendungan Hoover melengkung Z=-12 dgn pipa pendingin di muka +Z
+    //   Set D (X=360): Gang kota kayu/bata/batu rendah Z=[-22..18], senja ke malam berlentera
+    //   Set E (X=480): Plaza skala 30 miliar ton & kubus 3 ton (477,0,-4),
+    //                  timbangan massa buatan 60% vs biomassa (486,0,-8)
+    //   Set F (X=600): Aula planetarium melingkar R=24, bola Bumi & cincin tanur (600,6.8,-4)
+    // ============================================================================
+    const CAM_SEGMENTS = [
+      // --- SET A (0.0 – 7.8): Kota Sore Cerah & Menara Disintegrasi ---
+      { t0: 0.0, t1: 2.2, p0: [2.4, 9.6, 21.5], p1: [-3.4, 11.8, 12.2], l0: [0, 11.5, -10], l1: [0, 12.6, -10], r0: 0.0, r1: -0.015 },
+      { t0: 2.2, t1: 4.6, p0: [-3.4, 11.8, 12.2], p1: [3.8, 10.2, 6.2], l0: [0, 12.6, -10], l1: [0, 9.8, -10], r0: -0.015, r1: 0.02 },
+      { t0: 4.6, t1: 6.9, p0: [3.8, 10.2, 6.2], p1: [6.4, 7.6, 11.2], l0: [0, 9.8, -10], l1: [0.5, 8.5, -10], r0: 0.02, r1: 0.032 },
+      // Terbang keluar menyapu awan debu & arkade sisi kanan kota A menuju kolonnade B
+      { t0: 6.9, t1: 7.8, p0: [6.4, 7.6, 11.2], p1: [11.2, 8.2, 5.2], l0: [0.5, 8.5, -10], l1: [14.5, 8.0, -4.0], r0: 0.032, r1: 0.0 },
+    
+      // --- SET B (7.8 – 40.0): Plaza Romawi, Pantheon (sektor +X), Makro Retak, Ruang Arsip ---
+      // Masuk di atas deretan atap terakota & plaza Romawi (dx=+24 > 14, r=39.2 >= 16)
+      { t0: 7.8, t1: 10.6, p0: [144.0, 11.0, 17.5], p1: [141.5, 10.5, 12.0], l0: [122.0, 7.4, -10.5], l1: [121.0, 8.5, -12.5], r0: 0.0, r1: 0.0 },
+      // Melintasi plaza melewati obelisk & tenda pasar menuju sektor terbuka +X (dx=+18.5 > 14, r=19.6 >= 16)
+      { t0: 10.6, t1: 14.5, p0: [141.5, 10.5, 12.0], p1: [139.5, 9.5, -2.0], l0: [121.0, 8.5, -12.5], l1: [120.0, 9.5, -14.0], r0: 0.0, r1: 0.0 },
+      // Mendekati tepat di depan sektor potong +X (dx=+16.6 > 14, r=16.61 >= 16)
+      { t0: 14.5, t1: 17.2, p0: [139.5, 9.5, -2.0], p1: [136.6, 7.6, -13.5], l0: [120.0, 8.9, -14.0], l1: [118.2, 9.2, -14.0], r0: 0.0, r1: 0.0 },
+      // Masuk langsung lewat sektor potong +X ke interior Pantheon
+      { t0: 17.2, t1: 20.0, p0: [136.6, 7.6, -13.5], p1: [128.0, 4.2, -14.0], l0: [118.2, 9.2, -14.0], l1: [115.0, 2.2, -14.0], r0: 0.0, r1: 0.0 },
+      // Pan interior kubah kaset, kolom Korintus, dan berkas cahaya okulus
+      { t0: 20.0, t1: 22.4, p0: [128.0, 4.2, -14.0], p1: [126.5, 4.0, -10.5], l0: [115.0, 2.2, -14.0], l1: [117.0, 3.0, -17.0], r0: 0.0, r1: 0.0 },
+      // Keluar lewat sektor potong +X kembali ke plaza (dx=+16.5 > 14, r=18.3 >= 16)
+      { t0: 22.4, t1: 24.4, p0: [126.5, 4.0, -10.5], p1: [136.5, 5.8, -6.0], l0: [117.0, 3.0, -17.0], l1: [137.8, 2.2, 9.6], r0: 0.0, r1: 0.0 },
+      // Turun menuju meja batu uji retak di plaza
+      { t0: 24.4, t1: 26.2, p0: [136.5, 5.8, -6.0], p1: [136.9, 3.35, 13.5], l0: [137.8, 2.2, 9.6], l1: [138.0, 1.85, 10.0], r0: 0.0, r1: 0.0 },
+      // Makro retak menyembuh sendiri di atas lempeng beton uji
+      { t0: 26.2, t1: 29.5, p0: [136.9, 3.35, 13.5], p1: [138.8, 2.95, 12.4], l0: [138.0, 1.85, 10.0], l1: [138.0, 1.85, 10.0], r0: 0.0, r1: 0.0 },
+      // L6 ilmu hilang: bergerak melintasi plaza sejajar pintu Ruang Arsip (x=147, z=2)
+      { t0: 29.5, t1: 33.2, p0: [138.8, 2.95, 12.4], p1: [142.8, 3.35, 2.2], l0: [138.0, 1.85, 10.0], l1: [154.5, 2.5, 2.0], r0: 0.0, r1: 0.0 },
+      // L7: masuk lewat pintu lengkung Ruang Arsip berdinding
+      { t0: 33.2, t1: 35.6, p0: [142.8, 3.35, 2.2], p1: [150.6, 3.2, 2.4], l0: [154.5, 2.5, 2.0], l1: [155.5, 2.2, 1.8], r0: 0.0, r1: 0.0 },
+      // Sorot arsip Semen Portland 1824 (sisi kiri meja)
+      { t0: 35.6, t1: 37.6, p0: [150.6, 3.2, 2.4], p1: [152.2, 2.85, 0.9], l0: [155.5, 2.2, 1.8], l1: [155.5, 2.1, 0.8], r0: 0.0, r1: 0.0 },
+      // Sorot arsip Beton Bertulang 1867 (sisi kanan meja)
+      { t0: 37.6, t1: 39.3, p0: [152.2, 2.85, 0.9], p1: [152.0, 2.95, 3.7], l0: [155.5, 2.1, 0.8], l1: [155.5, 2.1, 3.1], r0: 0.0, r1: 0.0 },
+      // Terbang keluar melewati jendela lengkung timur ruang arsip menuju ngarai C
+      { t0: 39.3, t1: 40.0, p0: [152.0, 2.95, 3.7], p1: [161.2, 3.6, 2.1], l0: [155.5, 2.1, 3.1], l1: [168.0, 4.0, 2.0], r0: 0.0, r1: 0.0 },
+    
+      // --- SET C (40.0 – 64.7): Kayu/Bata/Batu, Pencakar Langit Lenyap & Bendungan Hoover ---
+      { t0: 40.0, t1: 46.8, p0: [226.0, 15.0, 32.0], p1: [231.0, 13.5, 25.0], l0: [240.0, 4.0, 12.0], l1: [240.0, 5.0, 8.0], r0: 0.0, r1: 0.0 },
+      { t0: 46.8, t1: 52.8, p0: [231.0, 13.5, 25.0], p1: [236.0, 18.0, 20.0], l0: [240.0, 5.0, 8.0], l1: [240.0, 5.0, 2.0], r0: 0.0, r1: -0.012 },
+      { t0: 52.8, t1: 58.2, p0: [236.0, 18.0, 20.0], p1: [232.0, 21.0, 38.0], l0: [240.0, 5.0, 2.0], l1: [240.0, 9.0, -12.0], r0: -0.012, r1: 0.012 },
+      { t0: 58.2, t1: 63.9, p0: [232.0, 21.0, 38.0], p1: [250.0, 19.0, 36.0], l0: [240.0, 9.0, -12.0], l1: [240.0, 9.5, -12.0], r0: 0.012, r1: 0.0 },
+      { t0: 63.9, t1: 64.7, p0: [250.0, 19.0, 36.0], p1: [258.0, 22.0, 30.0], l0: [240.0, 9.5, -12.0], l1: [256.0, 11.0, -12.0], r0: 0.0, r1: 0.0 },
+    
+      // --- SET D (64.7 – 71.5): Satu Hari Tanpa Beton (Kota Rendah Senja ke Malam) ---
+      { t0: 64.7, t1: 67.8, p0: [356.2, 6.2, 16.0], p1: [360.0, 4.8, 8.2], l0: [360.0, 4.2, -10.0], l1: [360.0, 4.3, -11.0], r0: 0.0, r1: 0.0 },
+      { t0: 67.8, t1: 70.9, p0: [360.0, 4.8, 8.2], p1: [362.8, 5.3, 2.2], l0: [360.0, 4.3, -11.0], l1: [359.5, 4.4, -12.5], r0: 0.0, r1: 0.0 },
+      { t0: 70.9, t1: 71.5, p0: [362.8, 5.3, 2.2], p1: [366.2, 6.0, -4.8], l0: [359.5, 4.4, -12.5], l1: [370.0, 5.6, -14.0], r0: 0.0, r1: 0.0 },
+    
+      // --- SET E (71.5 – 89.3): Skala Global 30 Miliar Ton & Massa Buatan vs Biomassa ---
+      { t0: 71.5, t1: 75.5, p0: [464.0, 8.0, 22.0], p1: [468.0, 7.0, 15.0], l0: [478.0, 5.0, -5.0], l1: [478.0, 5.5, -5.0], r0: 0.0, r1: 0.0 },
+      { t0: 75.5, t1: 80.5, p0: [468.0, 7.0, 15.0], p1: [464.0, 11.0, 4.0], l0: [478.0, 5.5, -5.0], l1: [482.0, 8.0, -7.0], r0: 0.0, r1: 0.0 },
+      { t0: 80.5, t1: 85.0, p0: [464.0, 11.0, 4.0], p1: [468.0, 10.0, 16.0], l0: [482.0, 8.0, -7.0], l1: [486.0, 7.5, -8.0], r0: 0.0, r1: 0.0 },
+      { t0: 85.0, t1: 88.7, p0: [468.0, 10.0, 16.0], p1: [474.0, 9.0, 18.0], l0: [486.0, 7.5, -8.0], l1: [486.0, 7.2, -8.0], r0: 0.0, r1: 0.0 },
+      { t0: 88.7, t1: 89.3, p0: [474.0, 9.0, 18.0], p1: [492.0, 7.0, 6.0], l0: [486.0, 7.2, -8.0], l1: [502.0, 5.5, -4.0], r0: 0.0, r1: 0.0 },
+    
+      // --- SET F (89.3 – 104.5): Aula Planetarium Jejak Karbon & Pilihan Masa Depan ---
+      { t0: 89.3, t1: 93.2, p0: [588.0, 8.0, 16.0], p1: [590.0, 7.5, 12.0], l0: [600.0, 6.8, -4.0], l1: [600.0, 6.9, -4.0], r0: 0.0, r1: 0.0 },
+      { t0: 93.2, t1: 97.2, p0: [590.0, 7.5, 12.0], p1: [610.0, 8.5, 11.0], l0: [600.0, 6.9, -4.0], l1: [600.0, 7.2, -4.0], r0: 0.0, r1: 0.01 },
+      { t0: 97.2, t1: 101.5, p0: [610.0, 8.5, 11.0], p1: [600.0, 7.5, 17.0], l0: [600.0, 7.2, -4.0], l1: [600.0, 7.2, -4.0], r0: 0.01, r1: 0.0 },
+      { t0: 101.5, t1: 104.5, p0: [600.0, 7.5, 17.0], p1: [600.0, 8.0, 19.0], l0: [600.0, 7.2, -4.0], l1: [600.0, 7.5, -4.0], r0: 0.0, r1: 0.0 },
+    ];
+    
+    const _camPos = new THREE.Vector3();
+    const _camTgt = new THREE.Vector3();
+    
+    function evalCamState(t) {
+      const tt = Math.max(0, Math.min(TOTAL, t));
+      let seg = CAM_SEGMENTS[CAM_SEGMENTS.length - 1];
+      for (let i = 0; i < CAM_SEGMENTS.length; i++) {
+        const s = CAM_SEGMENTS[i];
+        if (tt >= s.t0 && tt <= s.t1) {
+          seg = s;
+          break;
+        }
+      }
+      const u = seg.t1 > seg.t0 ? easeIO((tt - seg.t0) / (seg.t1 - seg.t0)) : 0;
+      _camPos.set(
+        lerp(seg.p0[0], seg.p1[0], u),
+        lerp(seg.p0[1], seg.p1[1], u),
+        lerp(seg.p0[2], seg.p1[2], u)
+      );
+      _camTgt.set(
+        lerp(seg.l0[0], seg.l1[0], u),
+        lerp(seg.l0[1], seg.l1[1], u),
+        lerp(seg.l0[2], seg.l1[2], u)
+      );
+      const roll = lerp(seg.r0 || 0, seg.r1 || 0, u);
+      return { pos: _camPos, target: _camTgt, roll };
+    }
+    
+    function syncRefCam(t) {
+      const { pos, target, roll } = evalCamState(t);
+      _refCam.fov = CAM_FOV;
+      _refCam.aspect = CAM_ASPECT;
+      _refCam.position.copy(pos);
+      _refCam.lookAt(target);
+      if (Math.abs(roll) > 1e-5) _refCam.rotateZ(roll);
+      _refCam.updateMatrixWorld(true);
+      return _refCam;
+    }
+    
+    function sampleCam(t) {
+      const { pos, target, roll } = evalCamState(t);
+      syncRefCam(t);
+      const app = typeof window !== 'undefined' ? window.__app : null;
+      if (app && app.camera) {
+        app.camera.position.copy(pos);
+        if (app.controls && app.controls.target) {
+          app.controls.target.copy(target);
+        }
+        app.camera.lookAt(target);
+        if (Math.abs(roll) > 1e-5) app.camera.rotateZ(roll);
+        app.camera.updateMatrixWorld(true);
       }
     }
-    if (fits) break;
-    fontSize -= 2;
-  }
-
-  ctx.font = `700 ${fontSize}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
-  ctx.textBaseline = 'middle';
-  const startY = cleanLines.length === 1 ? pad + 186 : pad + 148;
-  const lineGap = Math.round(fontSize * 1.42);
-  for (let i = 0; i < cleanLines.length; i++) {
-    ctx.fillStyle = i === 0 ? '#F7FAFC' : '#D5E0EB';
-    ctx.fillText(cleanLines[i], textX, startY + i * lineGap);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-
-  const geo = new THREE.PlaneGeometry(1, 1.6 / 5.1);
-  const mat = new THREE.MeshBasicMaterial({
-    map: tex,
-    transparent: true,
-    opacity: 0,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.renderOrder = 999;
-  mesh.frustumCulled = false;
-  mesh.visible = false;
-  return mesh;
-}
-
-const _bbFwd = new THREE.Vector3();
-const _bbRight = new THREE.Vector3();
-const _bbUp = new THREE.Vector3();
-const _bbWorldUp = new THREE.Vector3(0, 1, 0);
-const _bbFallbackUp = new THREE.Vector3(0, 0, -1);
-const _bbMat = new THREE.Matrix4();
-const _bbPos = new THREE.Vector3();
-const _bbBack = new THREE.Vector3();
-
-function updateCardBillboard(card, camState, setX, alpha) {
-  const a = clamp01(alpha);
-  card.material.opacity = a;
-  card.visible = a > 0.002;
-  if (!card.visible) return;
-
-  const fov = camState.fov || 42;
-  const aspect = 720 / 1280;
-  const dist = 6.0;
-  const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
-  const visW = visH * aspect;
-
-  _bbFwd.copy(camState.tgt).sub(camState.pos).normalize();
-  _bbRight.crossVectors(_bbFwd, _bbWorldUp);
-  if (_bbRight.lengthSq() < 1e-6) {
-    _bbRight.crossVectors(_bbFwd, _bbFallbackUp);
-  }
-  _bbRight.normalize();
-  _bbUp.crossVectors(_bbRight, _bbFwd).normalize();
-
-  const roll = camState.roll || 0;
-  if (Math.abs(roll) > 1e-6) {
-    _bbRight.applyAxisAngle(_bbFwd, roll);
-    _bbUp.applyAxisAngle(_bbFwd, roll);
-  }
-
-  // Offset tengah kartu +25.5% dari tinggi tampak -> berada di 55% atas frame
-  const yOffset = visH * 0.255;
-  _bbPos.copy(camState.pos)
-    .addScaledVector(_bbFwd, dist)
-    .addScaledVector(_bbUp, yOffset);
-
-  card.position.set(_bbPos.x - setX, _bbPos.y, _bbPos.z);
-
-  _bbBack.copy(_bbFwd).negate();
-  _bbMat.makeBasis(_bbRight, _bbUp, _bbBack);
-  card.quaternion.setFromRotationMatrix(_bbMat);
-
-  const cardW = visW * 0.88;
-  card.scale.set(cardW, cardW, 1);
-}
-
-function cardWindowAlpha(t, tStart, tEnd, fade, instantStart = false) {
-  const fadeIn = instantStart ? (t >= tStart ? 1 : 0) : smooth(tStart - fade, tStart, t);
-  const fadeOut = 1 - smooth(tEnd, tEnd + fade, t);
-  return clamp01(fadeIn * fadeOut);
-}
-
-export function buildScene() {
-  const group = new THREE.Group();
-  group.name = 'BetonRoot';
-
-  const gA = new THREE.Group();
-  const gB = new THREE.Group();
-  const gC = new THREE.Group();
-  const gD = new THREE.Group();
-  const gE = new THREE.Group();
-  const gF = new THREE.Group();
-
-  gA.position.x = SET_X.A;
-  gB.position.x = SET_X.B;
-  gC.position.x = SET_X.C;
-  gD.position.x = SET_X.D;
-  gE.position.x = SET_X.E;
-  gF.position.x = SET_X.F;
-
-  group.add(gA, gB, gC, gD, gE, gF);
-
-  const _dummy = new THREE.Object3D();
-  const _tmpPos = new THREE.Vector3();
-  const _tmpVel = new THREE.Vector3();
-  const _tmpCol = new THREE.Color();
-
-  // =========================================================================
-  // SET A (0 - 9 dtk): KOTA METROPOLITAN SENJA + DISINTEGRASI RADIAL + SLOW-MO
-  // =========================================================================
-  const randA = makePrng(1001);
-
-  // Pencahayaan khusus Set A
-  const lightASun = new THREE.DirectionalLight(0xE8A85A, 2.6);
-  lightASun.position.set(-28, 36, 26);
-  const lightASky = new THREE.HemisphereLight(0x4E78A8, 0x2B2520, 1.15);
-  const lightARim = new THREE.PointLight(0xF6C078, 45, 95, 1.6);
-  lightARim.position.set(0, 26, -24);
-  gA.add(lightASun, lightASky, lightARim);
-
-  // Kubah langit senja & pita atmosfer tipis di atas kota
-  const skyCanvasA = document.createElement('canvas');
-  skyCanvasA.width = 256;
-  skyCanvasA.height = 512;
-  const sCtxA = skyCanvasA.getContext('2d');
-  const skyGradA = sCtxA.createLinearGradient(0, 0, 0, 512);
-  skyGradA.addColorStop(0.0, '#0B1726');
-  skyGradA.addColorStop(0.28, '#1F3B5C');
-  skyGradA.addColorStop(0.54, '#566A82');
-  skyGradA.addColorStop(0.74, '#D29252');
-  skyGradA.addColorStop(0.88, '#E8A85A');
-  skyGradA.addColorStop(1.0, '#4E433B');
-  sCtxA.fillStyle = skyGradA;
-  sCtxA.fillRect(0, 0, 256, 512);
-  const skyTexA = new THREE.CanvasTexture(skyCanvasA);
-  skyTexA.colorSpace = THREE.SRGBColorSpace;
-  const skyDomeA = new THREE.Mesh(
-    new THREE.SphereGeometry(85, 28, 20),
-    new THREE.MeshBasicMaterial({ map: skyTexA, side: THREE.BackSide, fog: false })
-  );
-  skyDomeA.position.set(0, 16, -6);
-  gA.add(skyDomeA);
-
-  // Lapisan atmosfer tipis melengkung di ketinggian untuk beat baris 2
-  const atmoArcA = new THREE.Mesh(
-    new THREE.TorusGeometry(42, 0.45, 12, 64, Math.PI * 0.72),
-    new THREE.MeshBasicMaterial({
-      color: 0x89C4F4,
-      transparent: true,
-      opacity: 0.0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  atmoArcA.position.set(0, 22, -26);
-  atmoArcA.rotation.z = Math.PI * 0.14;
-  gA.add(atmoArcA);
-
-  // Tekstur fasad beton & jendela menara
-  const facadeCanvasA = document.createElement('canvas');
-  facadeCanvasA.width = 256;
-  facadeCanvasA.height = 512;
-  const fCtxA = facadeCanvasA.getContext('2d');
-  fCtxA.fillStyle = '#8D9499';
-  fCtxA.fillRect(0, 0, 256, 512);
-  for (let row = 0; row < 24; row++) {
-    const y = 10 + row * 21;
-    for (let col = 0; col < 6; col++) {
-      const x = 14 + col * 39;
-      const lit = randA() > 0.56;
-      fCtxA.fillStyle = lit ? '#F2C17D' : '#263547';
-      fCtxA.fillRect(x, y, 26, 12);
-    }
-    fCtxA.fillStyle = 'rgba(40,46,52,0.22)';
-    fCtxA.fillRect(0, y + 15, 256, 3);
-  }
-  const facadeTexA = new THREE.CanvasTexture(facadeCanvasA);
-  facadeTexA.colorSpace = THREE.SRGBColorSpace;
-  facadeTexA.wrapS = THREE.RepeatWrapping;
-  facadeTexA.wrapT = THREE.RepeatWrapping;
-
-  // Landasan jalan kota & marka
-  const roadCanvasA = document.createElement('canvas');
-  roadCanvasA.width = 256;
-  roadCanvasA.height = 512;
-  const rCtxA = roadCanvasA.getContext('2d');
-  rCtxA.fillStyle = '#4B5056';
-  rCtxA.fillRect(0, 0, 256, 512);
-  rCtxA.fillStyle = '#7C8389';
-  rCtxA.fillRect(0, 0, 26, 512);
-  rCtxA.fillRect(230, 0, 26, 512);
-  rCtxA.fillStyle = '#E8C47A';
-  for (let y = 12; y < 512; y += 44) {
-    rCtxA.fillRect(124, y, 8, 24);
-  }
-  const roadTexA = new THREE.CanvasTexture(roadCanvasA);
-  roadTexA.colorSpace = THREE.SRGBColorSpace;
-  roadTexA.wrapS = THREE.RepeatWrapping;
-  roadTexA.wrapT = THREE.RepeatWrapping;
-  roadTexA.repeat.set(1, 5);
-
-  const groundA = new THREE.Mesh(
-    new THREE.PlaneGeometry(110, 120),
-    new THREE.MeshStandardMaterial({ color: 0x3D4349, roughness: 0.92, metalness: 0.05 })
-  );
-  groundA.rotation.x = -Math.PI / 2;
-  groundA.position.set(0, 0, -4);
-  gA.add(groundA);
-
-  const roadA = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 96),
-    new THREE.MeshStandardMaterial({ map: roadTexA, roughness: 0.88 })
-  );
-  roadA.rotation.x = -Math.PI / 2;
-  roadA.position.set(0, 0.04, 2);
-  gA.add(roadA);
-
-  // Jembatan layang beton melintang koridor
-  const overpassGroupA = new THREE.Group();
-  const deckGeoA = new RoundedBoxGeometry(36, 1.35, 5.2, 2, 0.14);
-  const concreteMatA = new THREE.MeshStandardMaterial({ color: 0x8D9499, roughness: 0.85, metalness: 0.06 });
-  const overpassDeckA = new THREE.Mesh(deckGeoA, concreteMatA);
-  overpassDeckA.position.set(0, 7.6, 8.5);
-  overpassGroupA.add(overpassDeckA);
-
-  const railGeoA = new THREE.BoxGeometry(36, 0.65, 0.35);
-  const railFrontA = new THREE.Mesh(railGeoA, concreteMatA);
-  railFrontA.position.set(0, 8.5, 10.9);
-  const railBackA = new THREE.Mesh(railGeoA, concreteMatA);
-  railBackA.position.set(0, 8.5, 6.1);
-  overpassGroupA.add(railFrontA, railBackA);
-
-  const pierGeoA = new THREE.CylinderGeometry(0.85, 1.05, 7.6, 10);
-  const pierXsA = [-12, -5.5, 5.5, 12];
-  for (let i = 0; i < pierXsA.length; i++) {
-    const pier = new THREE.Mesh(pierGeoA, concreteMatA);
-    pier.position.set(pierXsA[i], 3.8, 8.5);
-    overpassGroupA.add(pier);
-  }
-  gA.add(overpassGroupA);
-
-  // Menara Hero (terbelah bagian tengah saat disintegrasi untuk frame poster)
-  const heroTowerMatA = new THREE.MeshStandardMaterial({
-    map: facadeTexA,
-    color: 0xB8C0C7,
-    roughness: 0.72,
-    metalness: 0.12,
-  });
-  const heroBottomA = new THREE.Mesh(new RoundedBoxGeometry(6.8, 13.5, 6.8, 2, 0.18), heroTowerMatA);
-  heroBottomA.position.set(0, 6.75, -8);
-  const heroMidA = new THREE.Mesh(new RoundedBoxGeometry(6.5, 9.5, 6.5, 2, 0.15), heroTowerMatA);
-  heroMidA.position.set(0, 18.25, -8);
-  const heroTopA = new THREE.Mesh(new RoundedBoxGeometry(5.6, 12.0, 5.6, 2, 0.16), heroTowerMatA);
-  heroTopA.position.set(0, 29.0, -8);
-  const heroSpireA = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.35, 6.5, 8), concreteMatA);
-  heroSpireA.position.set(0, 38.2, -8);
-  gA.add(heroBottomA, heroMidA, heroTopA, heroSpireA);
-
-  // Menara kota instanced di kiri & kanan koridor
-  const towerSpecsA = [];
-  for (let side = -1; side <= 1; side += 2) {
-    for (let row = 0; row < 10; row++) {
-      const z = 24 - row * 6.8 + (randA() - 0.5) * 1.4;
-      const xBase = side * (10.5 + (row % 2) * 3.8 + randA() * 3.2);
-      const w = 3.8 + randA() * 3.4;
-      const d = 3.8 + randA() * 3.4;
-      const h = 14 + randA() * 26 + (row >= 3 && row <= 6 ? 8 : 0);
-      const dist = Math.hypot(xBase, z + 8);
-      towerSpecsA.push({ x: xBase, z, w, d, h, dist });
-    }
-    // Baris belakang lebih tinggi untuk siluet metropolitan
-    for (let row = 0; row < 6; row++) {
-      const z = 14 - row * 9.5;
-      const xBase = side * (20 + randA() * 6.5);
-      const w = 4.6 + randA() * 3.6;
-      const d = 4.6 + randA() * 3.6;
-      const h = 18 + randA() * 24;
-      const dist = Math.hypot(xBase, z + 8);
-      towerSpecsA.push({ x: xBase, z, w, d, h, dist });
-    }
-  }
-  const towerGeoA = new RoundedBoxGeometry(1, 1, 1, 2, 0.04);
-  const towerMatA = new THREE.MeshStandardMaterial({
-    map: facadeTexA,
-    color: 0xFFFFFF,
-    roughness: 0.78,
-    metalness: 0.08,
-  });
-  const towersInstA = new THREE.InstancedMesh(towerGeoA, towerMatA, towerSpecsA.length);
-  for (let i = 0; i < towerSpecsA.length; i++) {
-    const shade = 0.78 + randA() * 0.22;
-    _tmpCol.setRGB(shade * 0.94, shade * 0.96, shade);
-    towersInstA.setColorAt(i, _tmpCol);
-  }
-  towersInstA.instanceColor.needsUpdate = true;
-  gA.add(towersInstA);
-
-  // Gelombang kejut disintegrasi radial
-  const shockRingA = new THREE.Mesh(
-    new THREE.RingGeometry(0.82, 1.0, 48),
-    new THREE.MeshBasicMaterial({
-      color: 0xF5C27A,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  shockRingA.rotation.x = -Math.PI / 2;
-  shockRingA.position.set(0, 0.25, -8);
-  gA.add(shockRingA);
-
-  const shockSphereA = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 24, 16),
-    new THREE.MeshBasicMaterial({
-      color: 0xE8A85A,
-      transparent: true,
-      opacity: 0,
-      wireframe: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  shockSphereA.position.set(0, 16, -8);
-  gA.add(shockSphereA);
-
-  // Fragmen kubus beton hero (integrasi eulerBasis semi-implicit Euler)
-  const HERO_FRAG_COUNT = 260;
-  const heroFragsA = [];
-  for (let i = 0; i < HERO_FRAG_COUNT; i++) {
-    const isCenter = i < 110;
-    let sx, sy, sz;
-    if (isCenter) {
-      sx = (randA() - 0.5) * 6.8;
-      sy = 11.5 + randA() * 14.0;
-      sz = -8 + (randA() - 0.5) * 6.8;
-    } else {
-      const tw = towerSpecsA[Math.floor(randA() * towerSpecsA.length)];
-      sx = tw.x + (randA() - 0.5) * tw.w;
-      sy = 4 + randA() * (tw.h - 4);
-      sz = tw.z + (randA() - 0.5) * tw.d;
-    }
-    const rDist = Math.hypot(sx, sz + 8);
-    const delay = rDist * 0.022 + randA() * 0.16;
-    const ang = Math.atan2(sz + 8, sx) + (randA() - 0.5) * 0.8;
-    const spd = 4.2 + randA() * 8.5;
-    heroFragsA.push({
-      p0: new THREE.Vector3(sx, sy, sz),
-      v0: new THREE.Vector3(Math.cos(ang) * spd, 2.2 + randA() * 6.5, Math.sin(ang) * spd),
-      delay,
-      scale: 0.35 + randA() * 0.65,
-      rx: randA() * 6.28,
-      ry: randA() * 6.28,
-      rz: randA() * 6.28,
-      vrx: (randA() - 0.5) * 7.5,
-      vry: (randA() - 0.5) * 7.5,
-      vrz: (randA() - 0.5) * 7.5,
-      windPhase: randA() * 6.28,
-    });
-  }
-  const heroFragGeoA = new THREE.BoxGeometry(1, 1, 1);
-  const heroFragMatA = new THREE.MeshStandardMaterial({
-    color: 0xFFFFFF,
-    roughness: 0.85,
-    metalness: 0.05,
-  });
-  const heroFragsInstA = new THREE.InstancedMesh(heroFragGeoA, heroFragMatA, HERO_FRAG_COUNT);
-  for (let i = 0; i < HERO_FRAG_COUNT; i++) {
-    const gShade = 0.58 + randA() * 0.34;
-    _tmpCol.setRGB(gShade * 0.98, gShade * 0.96, gShade * 0.92);
-    heroFragsInstA.setColorAt(i, _tmpCol);
-  }
-  heroFragsInstA.instanceColor.needsUpdate = true;
-  gA.add(heroFragsInstA);
-
-  // Ribuan mikro-fragmen debu kubus instanced yang tersapu angin ke atas
-  const DUST_FRAG_COUNT = 1500;
-  const dustFragsA = [];
-  for (let i = 0; i < DUST_FRAG_COUNT; i++) {
-    const srcHero = i < 420;
-    let sx, sy, sz;
-    if (srcHero) {
-      sx = (randA() - 0.5) * 7.2;
-      sy = 6 + randA() * 27;
-      sz = -8 + (randA() - 0.5) * 7.2;
-    } else {
-      const tw = towerSpecsA[Math.floor(randA() * towerSpecsA.length)];
-      sx = tw.x + (randA() - 0.5) * tw.w;
-      sy = 2 + randA() * tw.h;
-      sz = tw.z + (randA() - 0.5) * tw.d;
-    }
-    const rDist = Math.hypot(sx, sz + 8);
-    const delay = rDist * 0.02 + randA() * 0.25;
-    const ang = Math.atan2(sz + 8, sx) + (randA() - 0.5) * 1.1;
-    const spd = 2.5 + randA() * 7.2;
-    dustFragsA.push({
-      sx, sy, sz,
-      vx: Math.cos(ang) * spd,
-      vy: 1.5 + randA() * 5.2,
-      vz: Math.sin(ang) * spd,
-      delay,
-      size: 0.1 + randA() * 0.24,
-      phase: randA() * 6.28,
-      liftRate: 5.5 + randA() * 9.5,
-      swirlR: 1.2 + randA() * 4.0,
-    });
-  }
-  const dustFragGeoA = new THREE.BoxGeometry(1, 1, 1);
-  const dustFragMatA = new THREE.MeshStandardMaterial({
-    color: 0xFFFFFF,
-    roughness: 0.95,
-    metalness: 0.0,
-  });
-  const dustFragsInstA = new THREE.InstancedMesh(dustFragGeoA, dustFragMatA, DUST_FRAG_COUNT);
-  for (let i = 0; i < DUST_FRAG_COUNT; i++) {
-    const v = 0.72 + randA() * 0.25;
-    _tmpCol.setRGB(v, v * 0.97, v * 0.91);
-    dustFragsInstA.setColorAt(i, _tmpCol);
-  }
-  dustFragsInstA.instanceColor.needsUpdate = true;
-  gA.add(dustFragsInstA);
-
-  // Kabut debu lembut (soft radial puff instanced)
-  const puffCanvasA = document.createElement('canvas');
-  puffCanvasA.width = 128;
-  puffCanvasA.height = 128;
-  const pCtxA = puffCanvasA.getContext('2d');
-  const pGradA = pCtxA.createRadialGradient(64, 64, 6, 64, 64, 62);
-  pGradA.addColorStop(0.0, 'rgba(232,218,200,0.62)');
-  pGradA.addColorStop(0.45, 'rgba(217,212,204,0.28)');
-  pGradA.addColorStop(1.0, 'rgba(217,212,204,0.0)');
-  pCtxA.fillStyle = pGradA;
-  pCtxA.fillRect(0, 0, 128, 128);
-  const puffTexA = new THREE.CanvasTexture(puffCanvasA);
-  puffTexA.colorSpace = THREE.SRGBColorSpace;
-
-  const PUFF_COUNT = 220;
-  const puffsA = [];
-  for (let i = 0; i < PUFF_COUNT; i++) {
-    const ang = randA() * Math.PI * 2;
-    const rad = 2 + randA() * 24;
-    puffsA.push({
-      x: Math.cos(ang) * rad,
-      y: 3 + randA() * 24,
-      z: -8 + Math.sin(ang) * rad,
-      size: 4.5 + randA() * 7.5,
-      delay: rad * 0.02 + randA() * 0.3,
-      phase: randA() * 6.28,
-      driftX: (randA() - 0.5) * 4.5,
-      liftY: 4.0 + randA() * 7.5,
-    });
-  }
-  const puffMatA = new THREE.MeshBasicMaterial({
-    map: puffTexA,
-    color: 0xD9D4CC,
-    transparent: true,
-    opacity: 0.45,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const puffsInstA = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), puffMatA, PUFF_COUNT);
-  gA.add(puffsInstA);
-
-  // Kartu Info Set A
-  const cardA = createInfoCard({
-    badge: 'SKENARIO',
-    lines: ['Dunia tanpa beton dalam sekejap', 'Zat kedua terbanyak setelah air'],
-    accent: '#E8A85A',
-    bgTop: '#1A2B3F',
-    bgBottom: '#0E1722',
-  });
-  gA.add(cardA);
-
-  // Fungsi waktu fisika Set A: normal 1..2, HERO SLOW-MOTION (0.12x) 2..4.5, lalu sapuan angin 4.5..9
-  function simTimeA(t) {
-    if (t <= 1.0) return 0;
-    if (t <= 2.0) return t - 1.0;
-    if (t <= 4.5) return 1.0 + (t - 2.0) * 0.12;
-    return 1.3 + (t - 4.5) * 1.15;
-  }
-
-  function applySetA(t, camState) {
-    const active = t >= -0.5 && t <= 10.6;
-    gA.visible = active;
-    if (!active) return;
-
-    const lightBlend = 1 - smooth(8.2, 9.8, t);
-    lightASun.intensity = 2.6 * lightBlend;
-    lightASky.intensity = 1.15 * lightBlend;
-    lightARim.intensity = 45 * lightBlend;
-
-    const sim = simTimeA(t);
-    const waveR = sim * 22.0;
-    const windPhase = smooth(4.5, 8.8, t);
-
-    // Pita atmosfer muncul lembut saat kamera tilt-up (detik 5-8)
-    atmoArcA.material.opacity = smooth(4.8, 6.2, t) * (1 - smooth(7.8, 9.0, t)) * 0.55;
-
-    // Gelombang kejut radial
-    const shockVis = smooth(0.95, 1.15, t) * (1 - smooth(2.6, 4.6, t));
-    shockRingA.visible = shockVis > 0.005;
-    shockRingA.scale.setScalar(Math.max(0.1, waveR * 1.15));
-    shockRingA.material.opacity = shockVis * 0.72;
-
-    shockSphereA.visible = shockVis > 0.005;
-    shockSphereA.scale.setScalar(Math.max(0.1, waveR * 0.38));
-    shockSphereA.material.opacity = shockVis * 0.25;
-
-    // Menara Hero: utuh pada t<=1.0, terbelah tengah saat slow-mo (poster frame), lalu lenyap jadi debu
-    const heroMidErode = smooth(0.05, 0.72, sim);
-    const heroOuterErode = smooth(0.55, 2.25, sim);
-
-    heroMidA.visible = heroMidErode < 0.98;
-    heroMidA.scale.set(1 - heroMidErode * 0.55, Math.max(0.01, 1 - heroMidErode), 1 - heroMidErode * 0.55);
-
-    const topRemain = 1 - heroOuterErode;
-    heroTopA.visible = topRemain > 0.02;
-    heroTopA.scale.set(1, Math.max(0.01, topRemain), 1);
-    heroTopA.position.y = 29.0 + heroMidErode * 1.4 + windPhase * 4.5;
-    heroTopA.rotation.z = heroMidErode * 0.045;
-
-    heroSpireA.visible = topRemain > 0.02;
-    heroSpireA.scale.setScalar(Math.max(0.01, topRemain));
-    heroSpireA.position.y = 38.2 + heroMidErode * 1.4 + windPhase * 4.5;
-
-    heroBottomA.visible = topRemain > 0.02;
-    heroBottomA.scale.set(1, Math.max(0.01, topRemain), 1);
-    heroBottomA.position.y = 6.75 * Math.max(0.01, topRemain);
-
-    // Jembatan layang ikut terkikis oleh gelombang
-    const bridgeErode = smooth(0.75, 2.35, sim);
-    overpassGroupA.visible = bridgeErode < 0.98;
-    overpassGroupA.scale.set(1, Math.max(0.01, 1 - bridgeErode), 1);
-
-    // Menara kota instanced: utuh pada frame 0, terkikis saat gelombang lewat
-    for (let i = 0; i < towerSpecsA.length; i++) {
-      const tw = towerSpecsA[i];
-      const localAge = sim - tw.dist * 0.022;
-      const erode = smooth(0.0, 1.45, localAge);
-      const remH = Math.max(0.0001, 1 - erode);
-      if (remH <= 0.01) {
-        _dummy.position.set(0, -100, 0);
-        _dummy.scale.setScalar(0.0001);
-      } else {
-        const curH = tw.h * remH;
-        _dummy.position.set(tw.x, curH * 0.5, tw.z);
-        _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.set(tw.w, curH, tw.d);
+    
+    // ============================================================================
+    // BUILD SCENE — SCAFFOLD GRUP & PENCAHAYAAN DINAMIS PER SET
+    // ============================================================================
+    export function buildScene() {
+      const group = new THREE.Group();
+    
+      // Grup A..F dibuat SEKALI pada posisi SET_X
+      const gA = new THREE.Group(); gA.position.x = SET_X.A; group.add(gA);
+      const gB = new THREE.Group(); gB.position.x = SET_X.B; group.add(gB);
+      const gC = new THREE.Group(); gC.position.x = SET_X.C; group.add(gC);
+      const gD = new THREE.Group(); gD.position.x = SET_X.D; group.add(gD);
+      const gE = new THREE.Group(); gE.position.x = SET_X.E; group.add(gE);
+      const gF = new THREE.Group(); gF.position.x = SET_X.F; group.add(gF);
+    
+      // Rig cahaya terarah & langit bersama yang berpindah mengikuti set aktif
+      const hemiLight = new THREE.HemisphereLight('#A8C6E8', '#9B8974', 1.15);
+      group.add(hemiLight);
+      const keySun = new THREE.DirectionalLight('#FFF0D4', 1.85);
+      keySun.position.set(24, 34, 22);
+      group.add(keySun);
+      group.add(keySun.target);
+    
+      const _bgCol = new THREE.Color('#7FB2E5');
+      function applyEnvRig(setX, skyHex, groundHex, hemiInt, sunHex, sunInt, sunOffset, bgHex) {
+        hemiLight.color.set(skyHex);
+        hemiLight.groundColor.set(groundHex);
+        hemiLight.intensity = hemiInt;
+        keySun.color.set(sunHex);
+        keySun.intensity = sunInt;
+        keySun.position.set(setX + sunOffset[0], sunOffset[1], sunOffset[2]);
+        keySun.target.position.set(setX, 2, -6);
+        keySun.target.updateMatrixWorld();
+        const app = typeof window !== 'undefined' ? window.__app : null;
+        if (app && app.scene) {
+          _bgCol.set(bgHex);
+          if (!app.scene.background || !app.scene.background.isColor) {
+            app.scene.background = _bgCol.clone();
+          } else {
+            app.scene.background.copy(_bgCol);
+          }
+        }
       }
-      _dummy.updateMatrix();
-      towersInstA.setMatrixAt(i, _dummy.matrix);
-    }
-    towersInstA.instanceMatrix.needsUpdate = true;
-
-    // Fragmen beton hero memakai integrasi eulerBasis semi-implicit Euler
-    const windAy = windPhase * 18.5;
-    const windAx = windPhase * 9.0;
-    for (let i = 0; i < HERO_FRAG_COUNT; i++) {
-      const f = heroFragsA[i];
-      const age = sim - f.delay;
-      if (age <= 0) {
-        _dummy.position.set(0, -100, 0);
-        _dummy.scale.setScalar(0.0001);
-      } else {
-        const res = eulerBasis(f.p0, f.v0, age, {
-          g: 9.81 * (1 - windPhase * 0.72),
-          drag: 0.42,
-          ax: windAx + Math.sin(f.windPhase + age * 2.0) * windPhase * 3.5,
-          ay: windAy,
-          az: Math.cos(f.windPhase + age * 1.7) * windPhase * 2.5,
-          floorY: 0.3,
-          restitution: 0.22,
-          outPos: _tmpPos,
-          outVel: _tmpVel,
-        });
-        const fadeScale = f.scale * (1 - smooth(3.6, 5.8, age));
-        _dummy.position.copy(res.pos);
-        _dummy.rotation.set(
-          f.rx + f.vrx * age,
-          f.ry + f.vry * age,
-          f.rz + f.vrz * age
+    
+      // ==========================================================================
+      // SET A (0 – 7.8) — KOTA SORE CERAH
+      // Palet: biru langit #7FB2E5, abu beton #9AA3AB, oranye matahari #FFB35C, hijau pohon #5E9C4F
+      // ==========================================================================
+      const rngA = makePrng(101);
+    
+      // 1. Lantai kota berbatas (blok aspal + trotoar + tepi jalan jelas)
+      const asphaltTex = makeAsphaltTex(11);
+      const cityPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(70, 0.6, 94),
+        new THREE.MeshStandardMaterial({ color: '#7C858D', roughness: 0.92 })
+      );
+      cityPlinth.position.set(0, -0.3, -14);
+      gA.add(cityPlinth);
+    
+      const mainRoad = new THREE.Mesh(
+        new THREE.PlaneGeometry(15.5, 90),
+        new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88 })
+      );
+      mainRoad.rotation.x = -Math.PI / 2;
+      mainRoad.position.set(0, 0.02, -14);
+      gA.add(mainRoad);
+    
+      const crossRoad = new THREE.Mesh(
+        new THREE.PlaneGeometry(66, 11.5),
+        new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88 })
+      );
+      crossRoad.rotation.x = -Math.PI / 2;
+      crossRoad.rotation.z = Math.PI / 2;
+      crossRoad.position.set(0, 0.03, 2);
+      gA.add(crossRoad);
+    
+      // Zebra cross di persimpangan
+      const stripeMat = new THREE.MeshStandardMaterial({ color: '#EEF2F6', roughness: 0.8 });
+      for (let i = -3; i <= 3; i++) {
+        const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 3.2), stripeMat);
+        s1.position.set(i * 1.9, 0.04, 8.6);
+        gA.add(s1);
+        const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 3.2), stripeMat);
+        s2.position.set(i * 1.9, 0.04, -4.5);
+        gA.add(s2);
+      }
+    
+      // Trotoar kiri & kanan bertepi jelas
+      const curbMat = new THREE.MeshStandardMaterial({ color: '#B4BCC4', roughness: 0.85 });
+      [-1, 1].forEach((side) => {
+        const swFront = new THREE.Mesh(new THREE.BoxGeometry(24, 0.24, 24), curbMat);
+        swFront.position.set(side * 20, 0.12, 20);
+        gA.add(swFront);
+        const swBack = new THREE.Mesh(new THREE.BoxGeometry(24, 0.24, 54), curbMat);
+        swBack.position.set(side * 20, 0.12, -31);
+        gA.add(swBack);
+      });
+    
+      // 2. Backdrop langit biru-keemasan TERANG + skyline jauh (menutup seluruh belakang & sayap)
+      const skyTexA = makeSkyBackdropTex(
+        '#7FB2E5',
+        '#B5D2EC',
+        '#FFB35C',
+        { x: 0.72, y: 0.56, r: 0.55, core: 'rgba(255,244,212,0.96)', halo: 'rgba(255,179,92,0.52)', cloudColor: 'rgba(255,244,225,0.68)' },
+        { type: 'skyline', farColor: '#8295A8', nearColor: '#6B7B8C' },
+        109
+      );
+      const skyMatA = new THREE.MeshBasicMaterial({ map: skyTexA, side: THREE.DoubleSide });
+      const backdropBackA = new THREE.Mesh(new THREE.PlaneGeometry(130, 68), skyMatA);
+      backdropBackA.position.set(0, 28, -60);
+      gA.add(backdropBackA);
+      const backdropLeftA = new THREE.Mesh(new THREE.PlaneGeometry(110, 68), skyMatA);
+      backdropLeftA.position.set(-46, 28, -12);
+      backdropLeftA.rotation.y = Math.PI / 2;
+      gA.add(backdropLeftA);
+      const backdropRightA = new THREE.Mesh(new THREE.PlaneGeometry(110, 68), skyMatA);
+      backdropRightA.position.set(46, 28, -12);
+      backdropRightA.rotation.y = -Math.PI / 2;
+      gA.add(backdropRightA);
+    
+      // 3. Dua baris gedung mengapit jalan + gedung penutup belakang
+      const facadePalette = ['#9AA3AB', '#8C969F', '#ABB2B8', '#838D96', '#A2A7AC'];
+      const roofMat = new THREE.MeshStandardMaterial({ color: '#6E7780', roughness: 0.9 });
+      const ledgeMat = new THREE.MeshStandardMaterial({ color: '#C6CDD4', roughness: 0.8 });
+    
+      const buildStreetBuilding = (x, z, w, h, d, idx) => {
+        const fTex = makeFacadeTex(
+          facadePalette[idx % facadePalette.length],
+          '#FFD28A',
+          Math.max(3, Math.round(w * 0.7)),
+          Math.max(5, Math.round(h * 0.55)),
+          200 + idx * 17
         );
-        _dummy.scale.setScalar(Math.max(0.0001, fadeScale));
-      }
-      _dummy.updateMatrix();
-      heroFragsInstA.setMatrixAt(i, _dummy.matrix);
-    }
-    heroFragsInstA.instanceMatrix.needsUpdate = true;
-
-    // Ribuan mikro-fragmen debu tersapu angin ke langit & meluncur ke kanan menuju Set B
-    const transFlight = smooth(7.4, 9.2, t);
-    for (let i = 0; i < DUST_FRAG_COUNT; i++) {
-      const d = dustFragsA[i];
-      const age = sim - d.delay;
-      if (age <= 0) {
-        _dummy.position.set(0, -100, 0);
-        _dummy.scale.setScalar(0.0001);
-      } else {
-        const dragT = (1 - Math.exp(-0.55 * age)) / 0.55;
-        const lift = windPhase * windPhase * d.liftRate * Math.max(0, age - 0.6);
-        const swirlAng = d.phase + age * 1.8;
-        const px = d.sx + d.vx * dragT + Math.cos(swirlAng) * d.swirlR * windPhase + transFlight * 48;
-        const py = Math.max(
-          0.15,
-          d.sy + d.vy * dragT - 0.5 * 3.2 * age * age * (1 - windPhase * 0.85) + lift
+        const bGrp = new THREE.Group();
+        bGrp.position.set(x, 0.24, z);
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.78 })
         );
-        const pz = d.sz + d.vz * dragT + Math.sin(swirlAng) * d.swirlR * windPhase;
-        const sc = d.size * (1 + windPhase * 0.45) * (1 - smooth(4.5, 6.6, age));
-        _dummy.position.set(px, py, pz);
-        _dummy.rotation.set(d.phase + age * 3.2, d.phase * 0.7 + age * 2.4, age * 1.9);
-        _dummy.scale.setScalar(Math.max(0.0001, sc));
-      }
-      _dummy.updateMatrix();
-      dustFragsInstA.setMatrixAt(i, _dummy.matrix);
-    }
-    dustFragsInstA.instanceMatrix.needsUpdate = true;
-
-    // Kabut debu lembut berubah dari abu pucat ke abu vulkanik pozzolan emas saat terbang ke B
-    const pozzolanMix = smooth(7.6, 9.2, t);
-    puffMatA.color.setHex(0xD9D4CC).lerp(new THREE.Color(0xD49A5E), pozzolanMix);
-    puffMatA.opacity = smooth(1.0, 2.2, t) * (0.42 + windPhase * 0.25) * (1 - smooth(9.2, 10.2, t));
-
-    for (let i = 0; i < PUFF_COUNT; i++) {
-      const p = puffsA[i];
-      const age = sim - p.delay;
-      if (age <= 0) {
-        _dummy.position.set(0, -100, 0);
-        _dummy.scale.setScalar(0.0001);
-      } else {
-        const px = p.x + p.driftX * age * 0.6 + transFlight * 55;
-        const py = p.y + p.liftY * windPhase * Math.max(0, age - 0.5) + Math.sin(p.phase + age) * 1.1;
-        const pz = p.z + Math.cos(p.phase + age * 0.9) * 1.4;
-        const sc = p.size * (0.55 + smooth(0, 1.5, age) * 1.05);
-        _dummy.position.set(px, py, pz);
-        _dummy.lookAt(camState.pos.x - SET_X.A, camState.pos.y, camState.pos.z);
-        _dummy.scale.setScalar(sc);
-      }
-      _dummy.updateMatrix();
-      puffsInstA.setMatrixAt(i, _dummy.matrix);
-    }
-    puffsInstA.instanceMatrix.needsUpdate = true;
-
-    // Kartu A: tampil penuh 0-7.2 (terbaca di frame 0), fade out 0.6
-    const aCard = cardWindowAlpha(t, 0.0, 7.2, 0.6, true);
-    updateCardBillboard(cardA, camState, SET_X.A, aCard);
-  }
-
-  // =========================================================================
-  // SET B (9 - 40 dtk): PANTHEON ROMAWI -> SELF-HEALING MAKRO -> ARSIP 1824 & 1867
-  // =========================================================================
-  const randB = makePrng(2002);
-
-  // Pencahayaan khusus Set B (Romawi hangat -> Arsip biru malam)
-  const lightBSun = new THREE.DirectionalLight(0xF6D9A8, 2.2);
-  lightBSun.position.set(8, 34, 18);
-  const lightBHemi = new THREE.HemisphereLight(0xE3D2B4, 0x3D2B22, 0.95);
-  const lightBOculus = new THREE.PointLight(0xFFE4B5, 65, 50, 1.5);
-  lightBOculus.position.set(0, 22, 0);
-  const lightBMacro = new THREE.PointLight(0xFFF3DE, 22, 22, 1.5);
-  lightBMacro.position.set(12.2, 7.5, 5.2);
-  const lightBArchive = new THREE.PointLight(0x6FA8DC, 45, 55, 1.4);
-  lightBArchive.position.set(40, 15, 14);
-  const lightBKilnGlow = new THREE.PointLight(0xFF7B33, 30, 18, 1.6);
-  lightBKilnGlow.position.set(33, 2.2, 2.5);
-  gB.add(lightBSun, lightBHemi, lightBOculus, lightBMacro, lightBArchive, lightBKilnGlow);
-
-  // ---- B1: KUBAH PANTHEON CUTAWAY + OKULUS + BERKAS CAHAYA VOLUMETRIK ----
-  const pantheonGroupB = new THREE.Group();
-  gB.add(pantheonGroupB);
-
-  const travertineMatB = new THREE.MeshStandardMaterial({
-    color: 0xE3D2B4,
-    roughness: 0.78,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  });
-  const terracottaMatB = new THREE.MeshStandardMaterial({
-    color: 0xB86B4B,
-    roughness: 0.86,
-    metalness: 0.04,
-    side: THREE.DoubleSide,
-  });
-  const cutSectionMatB = new THREE.MeshStandardMaterial({
-    color: 0xC99F78,
-    roughness: 0.9,
-    metalness: 0.02,
-  });
-
-  // Lantai marmer bundar Pantheon
-  const floorCanvasB = document.createElement('canvas');
-  floorCanvasB.width = 512;
-  floorCanvasB.height = 512;
-  const flCtxB = floorCanvasB.getContext('2d');
-  flCtxB.fillStyle = '#D9C5A3';
-  flCtxB.fillRect(0, 0, 512, 512);
-  flCtxB.strokeStyle = '#9E7858';
-  flCtxB.lineWidth = 4;
-  for (let i = 0; i < 8; i++) {
-    for (let j = 0; j < 8; j++) {
-      const x = i * 64, y = j * 64;
-      flCtxB.fillStyle = (i + j) % 2 === 0 ? '#E3D2B4' : '#CBB390';
-      flCtxB.fillRect(x + 2, y + 2, 60, 60);
-      if ((i + j) % 2 === 0) {
-        flCtxB.beginPath();
-        flCtxB.arc(x + 32, y + 32, 18, 0, Math.PI * 2);
-        flCtxB.fillStyle = '#B86B4B';
-        flCtxB.fill();
-      }
-    }
-  }
-  const floorTexB = new THREE.CanvasTexture(floorCanvasB);
-  floorTexB.colorSpace = THREE.SRGBColorSpace;
-  const pantheonFloorB = new THREE.Mesh(
-    new THREE.CylinderGeometry(13.2, 13.5, 0.8, 48),
-    new THREE.MeshStandardMaterial({ map: floorTexB, roughness: 0.55, metalness: 0.08 })
-  );
-  pantheonFloorB.position.y = -0.4;
-  pantheonGroupB.add(pantheonFloorB);
-
-  // Profil Lathe kubah Pantheon dengan ketebalan nyata & lubang okulus di puncak (r_okulus = 3.0)
-  const domePtsB = [];
-  const R_IN = 11.0;
-  const DRUM_H = 11.2;
-  // Mulai dari dinding luar bawah -> pundak bertingkat (step rings) -> luar kubah -> bibir okulus -> dalam kubah -> dinding dalam
-  domePtsB.push(new THREE.Vector2(13.0, 0));
-  domePtsB.push(new THREE.Vector2(13.0, DRUM_H + 1.2));
-  domePtsB.push(new THREE.Vector2(12.5, DRUM_H + 1.2));
-  domePtsB.push(new THREE.Vector2(12.5, DRUM_H + 2.4));
-  domePtsB.push(new THREE.Vector2(12.0, DRUM_H + 2.4));
-  domePtsB.push(new THREE.Vector2(12.0, DRUM_H + 3.6));
-  const domeSteps = 20;
-  for (let i = 0; i <= domeSteps; i++) {
-    const a = lerp(0.32, Math.PI * 0.5 - 0.27, i / domeSteps);
-    const thick = lerp(2.1, 0.85, i / domeSteps);
-    const r = (R_IN + thick) * Math.cos(a);
-    const y = DRUM_H + (R_IN + thick) * Math.sin(a);
-    domePtsB.push(new THREE.Vector2(Math.max(3.1, r), y));
-  }
-  // Bibir okulus dalam turun kembali ke lantai
-  for (let i = domeSteps; i >= 0; i--) {
-    const a = lerp(0.0, Math.PI * 0.5 - 0.27, i / domeSteps);
-    const r = R_IN * Math.cos(a);
-    const y = DRUM_H + R_IN * Math.sin(a);
-    domePtsB.push(new THREE.Vector2(Math.max(2.95, r), y));
-  }
-  domePtsB.push(new THREE.Vector2(R_IN, 0));
-  domePtsB.push(new THREE.Vector2(13.0, 0));
-
-  // Cutaway ~225 derajat menghadap belakang sehingga tampak depan terbuka dramatis
-  const phiStartB = Math.PI * 0.88;
-  const phiLenB = Math.PI * 1.24;
-  const domeGeoB = new THREE.LatheGeometry(domePtsB, 44, phiStartB, phiLenB);
-  const domeMeshB = new THREE.Mesh(domeGeoB, terracottaMatB);
-  pantheonGroupB.add(domeMeshB);
-
-  // Cincin perunggu di okulus
-  const oculusY = DRUM_H + R_IN * Math.sin(Math.PI * 0.5 - 0.27);
-  const oculusRingB = new THREE.Mesh(
-    new THREE.TorusGeometry(3.05, 0.28, 14, 48),
-    new THREE.MeshStandardMaterial({ color: 0xC89D54, roughness: 0.4, metalness: 0.72 })
-  );
-  oculusRingB.rotation.x = Math.PI / 2;
-  oculusRingB.position.y = oculusY + 0.1;
-  pantheonGroupB.add(oculusRingB);
-
-  // Coffer (panel kotak cekung konsentris di interior kubah)
-  const cofferDataB = [];
-  const tiers = 5;
-  const colsPerTier = 24;
-  for (let tr = 0; tr < tiers; tr++) {
-    const elev = lerp(0.18, 1.05, tr / (tiers - 1));
-    const r = R_IN - 0.15;
-    const w = 1.95 * Math.cos(elev);
-    const h = 1.65;
-    for (let c = 0; c < colsPerTier; c++) {
-      const ang = phiStartB + (c + 0.5) / colsPerTier * phiLenB;
-      // Tiga.js Lathe menggunakan x = r*sin(phi), z = r*cos(phi)
-      const x = r * Math.cos(elev) * Math.sin(ang);
-      const y = DRUM_H + r * Math.sin(elev);
-      const z = r * Math.cos(elev) * Math.cos(ang);
-      cofferDataB.push({ x, y, z, w, h });
-    }
-  }
-  const cofferGeoB = new THREE.BoxGeometry(1, 1, 0.22);
-  const cofferInstB = new THREE.InstancedMesh(cofferGeoB, travertineMatB, cofferDataB.length);
-  for (let i = 0; i < cofferDataB.length; i++) {
-    const cf = cofferDataB[i];
-    _dummy.position.set(cf.x, cf.y, cf.z);
-    _dummy.lookAt(0, DRUM_H, 0);
-    _dummy.scale.set(cf.w, cf.h, 1);
-    _dummy.updateMatrix();
-    cofferInstB.setMatrixAt(i, _dummy.matrix);
-  }
-  cofferInstB.instanceMatrix.needsUpdate = true;
-  pantheonGroupB.add(cofferInstB);
-
-  // Kolom interior & lis entablature
-  const colGeoB = new THREE.CylinderGeometry(0.42, 0.48, 8.6, 14);
-  const capGeoB = new THREE.BoxGeometry(1.25, 0.65, 1.25);
-  const colCountB = 12;
-  const colsInstB = new THREE.InstancedMesh(colGeoB, travertineMatB, colCountB);
-  const capsInstB = new THREE.InstancedMesh(capGeoB, cutSectionMatB, colCountB);
-  for (let i = 0; i < colCountB; i++) {
-    const ang = phiStartB + (i + 0.5) / colCountB * phiLenB;
-    const r = R_IN - 0.9;
-    const x = r * Math.sin(ang);
-    const z = r * Math.cos(ang);
-    _dummy.position.set(x, 4.3, z);
-    _dummy.rotation.set(0, 0, 0);
-    _dummy.scale.set(1, 1, 1);
-    _dummy.updateMatrix();
-    colsInstB.setMatrixAt(i, _dummy.matrix);
-    _dummy.position.set(x, 8.85, z);
-    _dummy.updateMatrix();
-    capsInstB.setMatrixAt(i, _dummy.matrix);
-  }
-  colsInstB.instanceMatrix.needsUpdate = true;
-  capsInstB.instanceMatrix.needsUpdate = true;
-  pantheonGroupB.add(colsInstB, capsInstB);
-
-  // Berkas cahaya volumetrik turun dari okulus
-  const beamCanvasB = document.createElement('canvas');
-  beamCanvasB.width = 128;
-  beamCanvasB.height = 256;
-  const bCtxB = beamCanvasB.getContext('2d');
-  const bGradB = bCtxB.createLinearGradient(0, 0, 0, 256);
-  bGradB.addColorStop(0.0, 'rgba(255,232,175,0.48)');
-  bGradB.addColorStop(0.55, 'rgba(242,202,135,0.22)');
-  bGradB.addColorStop(1.0, 'rgba(242,202,135,0.0)');
-  bCtxB.fillStyle = bGradB;
-  bCtxB.fillRect(0, 0, 128, 256);
-  const beamTexB = new THREE.CanvasTexture(beamCanvasB);
-  beamTexB.colorSpace = THREE.SRGBColorSpace;
-
-  const beamMatOuterB = new THREE.MeshBasicMaterial({
-    map: beamTexB,
-    transparent: true,
-    opacity: 0.52,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const beamOuterB = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 6.4, 24.5, 28, 1, true), beamMatOuterB);
-  beamOuterB.position.set(-1.6, 11.4, 1.2);
-  beamOuterB.rotation.z = 0.14;
-  beamOuterB.rotation.x = -0.09;
-  pantheonGroupB.add(beamOuterB);
-
-  const beamMatInnerB = new THREE.MeshBasicMaterial({
-    map: beamTexB,
-    transparent: true,
-    opacity: 0.38,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const beamInnerB = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 4.1, 24.2, 24, 1, true), beamMatInnerB);
-  beamInnerB.position.copy(beamOuterB.position);
-  beamInnerB.rotation.copy(beamOuterB.rotation);
-  pantheonGroupB.add(beamInnerB);
-
-  // Bercak cahaya matahari di lantai Pantheon
-  const sunSpotB = new THREE.Mesh(
-    new THREE.CircleGeometry(4.8, 32),
-    new THREE.MeshBasicMaterial({
-      color: 0xFFE8B0,
-      transparent: true,
-      opacity: 0.28,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  sunSpotB.rotation.x = -Math.PI / 2;
-  sunSpotB.position.set(-3.2, 0.06, 2.3);
-  pantheonGroupB.add(sunSpotB);
-
-  // Partikel abu vulkanik pozzolan & debu cahaya melayang di dalam berkas okulus
-  const MOTE_COUNT_B = 220;
-  const motesB = [];
-  for (let i = 0; i < MOTE_COUNT_B; i++) {
-    motesB.push({
-      ang: randB() * Math.PI * 2,
-      rad: randB() * 4.2,
-      y0: 1 + randB() * 23,
-      spd: 0.35 + randB() * 0.75,
-      size: 0.06 + randB() * 0.1,
-      phase: randB() * 6.28,
-    });
-  }
-  const motesInstB = new THREE.InstancedMesh(
-    new THREE.OctahedronGeometry(1, 0),
-    new THREE.MeshBasicMaterial({ color: 0xFFE3A8, transparent: true, opacity: 0.8 }),
-    MOTE_COUNT_B
-  );
-  pantheonGroupB.add(motesInstB);
-
-  // ---- B2: BEAT SELF-HEALING MAKRO (x_local = 12, y = 6, z = 0) ----
-  const macroGroupB = new THREE.Group();
-  macroGroupB.position.set(12.0, 6.0, 0);
-  gB.add(macroGroupB);
-
-  // Tekstur penampang dinding beton Romawi (agregat vulkanik + kapur)
-  const slabCanvasB = document.createElement('canvas');
-  slabCanvasB.width = 512;
-  slabCanvasB.height = 512;
-  const slCtxB = slabCanvasB.getContext('2d');
-  slCtxB.fillStyle = '#C9B596';
-  slCtxB.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 650; i++) {
-    const px = randB() * 512;
-    const py = randB() * 512;
-    const pr = 2 + randB() * 9;
-    const pick = randB();
-    slCtxB.fillStyle = pick < 0.4 ? '#9F7252' : pick < 0.75 ? '#8D8173' : '#EFE6D5';
-    slCtxB.beginPath();
-    slCtxB.arc(px, py, pr, 0, Math.PI * 2);
-    slCtxB.fill();
-  }
-  const slabTexB = new THREE.CanvasTexture(slabCanvasB);
-  slabTexB.colorSpace = THREE.SRGBColorSpace;
-
-  const macroSlabB = new THREE.Mesh(
-    new RoundedBoxGeometry(4.4, 5.2, 0.9, 3, 0.08),
-    new THREE.MeshStandardMaterial({ map: slabTexB, roughness: 0.88, metalness: 0.04 })
-  );
-  macroSlabB.position.set(0, 0, -0.45);
-  macroGroupB.add(macroSlabB);
-
-  // Jalur retakan zig-zag gelap di permukaan beton
-  const crackPtsB = [
-    new THREE.Vector3(-0.25, 2.25, 0.03),
-    new THREE.Vector3(0.18, 1.55, 0.03),
-    new THREE.Vector3(-0.28, 0.82, 0.03),
-    new THREE.Vector3(0.24, 0.15, 0.03),
-    new THREE.Vector3(-0.14, -0.58, 0.03),
-    new THREE.Vector3(0.22, -1.28, 0.03),
-    new THREE.Vector3(-0.12, -2.05, 0.03),
-  ];
-  const crackCurveB = new THREE.CatmullRomCurve3(crackPtsB);
-  const crackDarkGeoB = new THREE.TubeGeometry(crackCurveB, 64, 0.075, 8, false);
-  const crackDarkMatB = new THREE.MeshStandardMaterial({
-    color: 0x161210,
-    roughness: 0.98,
-    metalness: 0.0,
-  });
-  const crackDarkMeshB = new THREE.Mesh(crackDarkGeoB, crackDarkMatB);
-  macroGroupB.add(crackDarkMeshB);
-
-  // Cabang retakan sekunder
-  const branchPtsB = [
-    new THREE.Vector3(-0.28, 0.82, 0.03),
-    new THREE.Vector3(-0.78, 0.52, 0.03),
-    new THREE.Vector3(-1.12, 0.12, 0.03),
-  ];
-  const branchCurveB = new THREE.CatmullRomCurve3(branchPtsB);
-  const branchDarkMeshB = new THREE.Mesh(
-    new THREE.TubeGeometry(branchCurveB, 20, 0.048, 6, false),
-    crackDarkMatB
-  );
-  macroGroupB.add(branchDarkMeshB);
-
-  // Aliran air masuk ke retakan (instanced tetesan biru jernih sepanjang kurva retakan)
-  const WATER_DROPS_B = 56;
-  const waterDropsB = [];
-  for (let i = 0; i < WATER_DROPS_B; i++) {
-    waterDropsB.push({
-      offset: i / WATER_DROPS_B,
-      jitter: (randB() - 0.5) * 0.04,
-      size: 0.045 + randB() * 0.035,
-    });
-  }
-  const waterMatB = new THREE.MeshStandardMaterial({
-    color: 0x4FD6FF,
-    emissive: 0x1E88C7,
-    emissiveIntensity: 0.65,
-    roughness: 0.15,
-    metalness: 0.1,
-    transparent: true,
-    opacity: 0.88,
-  });
-  const waterInstB = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), waterMatB, WATER_DROPS_B);
-  macroGroupB.add(waterInstB);
-
-  // Butiran kapur reaktif (lime clasts) tertanam di kanan-kiri retakan
-  const LIME_COUNT_B = 22;
-  const limeClastsB = [];
-  for (let i = 0; i < LIME_COUNT_B; i++) {
-    const u = 0.08 + (i / (LIME_COUNT_B - 1)) * 0.84;
-    const basePt = crackCurveB.getPoint(u);
-    const side = i % 2 === 0 ? 1 : -1;
-    const dist = 0.24 + randB() * 0.42;
-    limeClastsB.push({
-      x: basePt.x + side * dist,
-      y: basePt.y + (randB() - 0.5) * 0.18,
-      z: 0.04,
-      r: 0.09 + randB() * 0.085,
-      u,
-    });
-  }
-  const limeMatB = new THREE.MeshStandardMaterial({
-    color: 0xFFFBF2,
-    emissive: 0xFFE6A3,
-    emissiveIntensity: 0.0,
-    roughness: 0.55,
-  });
-  const limeInstB = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), limeMatB, LIME_COUNT_B);
-  macroGroupB.add(limeInstB);
-
-  // Kristal kalsit putih yang tumbuh menutup retakan secara bertahap
-  const CALCITE_COUNT_B = 120;
-  const calcitesB = [];
-  for (let i = 0; i < CALCITE_COUNT_B; i++) {
-    const isBranch = i >= 100;
-    const u = isBranch ? (i - 100) / 20 : i / 100;
-    const pt = isBranch ? branchCurveB.getPoint(u) : crackCurveB.getPoint(u);
-    calcitesB.push({
-      x: pt.x + (randB() - 0.5) * 0.05,
-      y: pt.y + (randB() - 0.5) * 0.05,
-      z: 0.065 + randB() * 0.02,
-      sx: 0.075 + randB() * 0.055,
-      sy: 0.09 + randB() * 0.075,
-      sz: 0.055 + randB() * 0.04,
-      rx: randB() * 6.28,
-      ry: randB() * 6.28,
-      rz: randB() * 6.28,
-      triggerU: u,
-    });
-  }
-  const calciteMatB = new THREE.MeshStandardMaterial({
-    color: 0xFFFFFF,
-    emissive: 0xFFF2CC,
-    emissiveIntensity: 0.45,
-    roughness: 0.32,
-    metalness: 0.12,
-  });
-  const calciteInstB = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), calciteMatB, CALCITE_COUNT_B);
-  macroGroupB.add(calciteInstB);
-
-  // ---- B3: RUANG ARSIP BIRU GELAP — TANUR PORTLAND 1824 & BETON BERTULANG MONIER 1867 ----
-  const archiveGroupB = new THREE.Group();
-  archiveGroupB.position.set(39.0, 0, 0);
-  gB.add(archiveGroupB);
-
-  // Latar cetak biru gelap (Biru Malam Arsip #1A2639)
-  const bpCanvasB = document.createElement('canvas');
-  bpCanvasB.width = 512;
-  bpCanvasB.height = 512;
-  const bpCtxB = bpCanvasB.getContext('2d');
-  bpCtxB.fillStyle = '#1A2639';
-  bpCtxB.fillRect(0, 0, 512, 512);
-  bpCtxB.strokeStyle = 'rgba(159,179,200,0.18)';
-  bpCtxB.lineWidth = 2;
-  for (let i = 0; i <= 512; i += 32) {
-    bpCtxB.beginPath();
-    bpCtxB.moveTo(i, 0);
-    bpCtxB.lineTo(i, 512);
-    bpCtxB.stroke();
-    bpCtxB.beginPath();
-    bpCtxB.moveTo(0, i);
-    bpCtxB.lineTo(512, i);
-    bpCtxB.stroke();
-  }
-  const bpTexB = new THREE.CanvasTexture(bpCanvasB);
-  bpTexB.colorSpace = THREE.SRGBColorSpace;
-  bpTexB.wrapS = THREE.RepeatWrapping;
-  bpTexB.wrapT = THREE.RepeatWrapping;
-  bpTexB.repeat.set(6, 4);
-
-  const archiveWallB = new THREE.Mesh(
-    new THREE.PlaneGeometry(46, 28),
-    new THREE.MeshBasicMaterial({ map: bpTexB })
-  );
-  archiveWallB.position.set(0, 11, -9);
-  archiveGroupB.add(archiveWallB);
-
-  const archiveFloorB = new THREE.Mesh(
-    new THREE.PlaneGeometry(46, 26),
-    new THREE.MeshStandardMaterial({ map: bpTexB, roughness: 0.72, metalness: 0.15 })
-  );
-  archiveFloorB.rotation.x = -Math.PI / 2;
-  archiveFloorB.position.set(0, 0.02, 2);
-  archiveGroupB.add(archiveFloorB);
-
-  // Fungsi penanda tahun cetak biru di alas (1824 & 1867)
-  function makeYearTag(yearStr, subStr) {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 160;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = 'rgba(20, 32, 48, 0.92)';
-    drawRoundedRectPath(ctx, 8, 8, 496, 144, 18);
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#9FB3C8';
-    ctx.stroke();
-    ctx.fillStyle = '#F0C070';
-    ctx.font = '800 62px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(yearStr, 256, 62);
-    ctx.fillStyle = '#D5E3F0';
-    ctx.font = '600 28px system-ui, sans-serif';
-    ctx.fillText(subStr, 256, 118);
-    const tx = new THREE.CanvasTexture(c);
-    tx.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, 1.44),
-      new THREE.MeshBasicMaterial({ map: tx, transparent: true })
-    );
-    return m;
-  }
-
-  // --- Stasiun 1824: Tanur Semen Portland (x_local di gB = 33 -> x di archiveGroupB = -6) ---
-  const kilnGroupB = new THREE.Group();
-  kilnGroupB.position.set(-6.0, 0, 0);
-  archiveGroupB.add(kilnGroupB);
-
-  const kilnPtsB = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(2.45, 0.0),
-    new THREE.Vector2(2.45, 2.2),
-    new THREE.Vector2(2.15, 3.0),
-    new THREE.Vector2(1.55, 5.2),
-    new THREE.Vector2(1.15, 7.6),
-    new THREE.Vector2(1.32, 7.9),
-    new THREE.Vector2(1.0, 8.2),
-    new THREE.Vector2(0.82, 8.2),
-    new THREE.Vector2(0.92, 2.2),
-  ];
-  const kilnMeshB = new THREE.Mesh(
-    new THREE.LatheGeometry(kilnPtsB, 24),
-    new THREE.MeshStandardMaterial({ color: 0xA85E45, roughness: 0.84, metalness: 0.08 })
-  );
-  kilnGroupB.add(kilnMeshB);
-
-  // Sabuk baja pengikat tanur
-  const steelMatB = new THREE.MeshStandardMaterial({
-    color: 0x9FB3C8,
-    roughness: 0.28,
-    metalness: 0.86,
-  });
-  const bandHeightsB = [2.2, 3.8, 5.5, 7.2];
-  const bandRadiiB = [2.47, 1.98, 1.52, 1.24];
-  for (let i = 0; i < bandHeightsB.length; i++) {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(bandRadiiB[i], 0.08, 8, 28), steelMatB);
-    band.rotation.x = Math.PI / 2;
-    band.position.y = bandHeightsB[i];
-    kilnGroupB.add(band);
-  }
-
-  // Tungku api menyala di dasar tanur
-  const hearthGlowB = new THREE.Mesh(
-    new RoundedBoxGeometry(1.4, 1.35, 0.5, 2, 0.14),
-    new THREE.MeshBasicMaterial({ color: 0xFF8C3A })
-  );
-  hearthGlowB.position.set(0, 1.05, 2.25);
-  kilnGroupB.add(hearthGlowB);
-
-  // Asap & partikel semen naik dari puncak tanur
-  const KILN_SMOKE_COUNT = 42;
-  const kilnSmokeDataB = [];
-  for (let i = 0; i < KILN_SMOKE_COUNT; i++) {
-    kilnSmokeDataB.push({
-      phase: i / KILN_SMOKE_COUNT,
-      ang: randB() * Math.PI * 2,
-      rad: 0.25 + randB() * 0.75,
-      size: 0.35 + randB() * 0.55,
-    });
-  }
-  const kilnSmokeInstB = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, 1),
-    new THREE.MeshStandardMaterial({
-      color: 0xCBD4DC,
-      transparent: true,
-      opacity: 0.42,
-      roughness: 0.95,
-    }),
-    KILN_SMOKE_COUNT
-  );
-  kilnGroupB.add(kilnSmokeInstB);
-
-  const tag1824B = makeYearTag('1824', 'SEMEN PORTLAND · ASPDIN');
-  tag1824B.position.set(0, 1.25, 3.8);
-  kilnGroupB.add(tag1824B);
-
-  // --- Stasiun 1867: Blok Beton + Jaring Tulangan Baja Monier (x_local di gB = 46 -> x di archiveGroupB = +7) ---
-  const monierGroupB = new THREE.Group();
-  monierGroupB.position.set(7.0, 5.4, 0);
-  archiveGroupB.add(monierGroupB);
-
-  // Batang baja tulangan vertikal & sengkang horizontal yang terakit di udara
-  const rebarEntriesB = [];
-  const barGeoLongB = new THREE.CylinderGeometry(0.085, 0.085, 5.4, 10);
-  const barPositions = [
-    [-1.15, -1.15], [0, -1.15], [1.15, -1.15],
-    [-1.15,  0.00],             [1.15,  0.00],
-    [-1.15,  1.15], [0,  1.15], [1.15,  1.15],
-  ];
-  for (let i = 0; i < barPositions.length; i++) {
-    const [bx, bz] = barPositions[i];
-    const bar = new THREE.Mesh(barGeoLongB, steelMatB);
-    monierGroupB.add(bar);
-    rebarEntriesB.push({
-      mesh: bar,
-      tx: bx, ty: 0, tz: bz,
-      ox: bx * 3.2, oy: 4.5 + (i % 3) * 1.4, oz: bz * 3.2,
-      delay: i * 0.04,
-    });
-  }
-
-  // Sengkang baja persegi (stirrups) 6 tingkat
-  const stirrupBarGeoB = new THREE.CylinderGeometry(0.06, 0.06, 2.45, 8);
-  for (let lv = 0; lv < 6; lv++) {
-    const sy = -2.1 + lv * 0.84;
-    const ringGrp = new THREE.Group();
-    const s1 = new THREE.Mesh(stirrupBarGeoB, steelMatB);
-    s1.rotation.z = Math.PI / 2; s1.position.z = 1.15;
-    const s2 = new THREE.Mesh(stirrupBarGeoB, steelMatB);
-    s2.rotation.z = Math.PI / 2; s2.position.z = -1.15;
-    const s3 = new THREE.Mesh(stirrupBarGeoB, steelMatB);
-    s3.rotation.x = Math.PI / 2; s3.position.x = 1.15;
-    const s4 = new THREE.Mesh(stirrupBarGeoB, steelMatB);
-    s4.rotation.x = Math.PI / 2; s4.position.x = -1.15;
-    ringGrp.add(s1, s2, s3, s4);
-    monierGroupB.add(ringGrp);
-    rebarEntriesB.push({
-      mesh: ringGrp,
-      tx: 0, ty: sy, tz: 0,
-      ox: (lv % 2 === 0 ? -4.5 : 4.5), oy: sy + 1.2, oz: 2.5,
-      delay: 0.25 + lv * 0.055,
-    });
-  }
-
-  // Blok beton transparan yang membungkus jaring tulangan baja Monier
-  const concreteShellMatB = new THREE.MeshStandardMaterial({
-    color: 0xA8B3BC,
-    roughness: 0.65,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.0,
-    depthWrite: false,
-  });
-  const concreteShellB = new THREE.Mesh(
-    new RoundedBoxGeometry(3.2, 5.8, 3.2, 3, 0.14),
-    concreteShellMatB
-  );
-  monierGroupB.add(concreteShellB);
-
-  const concreteWireB = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(3.22, 5.82, 3.22)),
-    new THREE.LineBasicMaterial({ color: 0xBBD4EB, transparent: true, opacity: 0 })
-  );
-  monierGroupB.add(concreteWireB);
-
-  const tag1867B = makeYearTag('1867', 'BETON BERTULANG · MONIER');
-  tag1867B.position.set(7.0, 1.25, 3.6);
-  archiveGroupB.add(tag1867B);
-
-  // Kartu Info Set B
-  const cardB = createInfoCard({
-    badge: 'BETON ROMAWI',
-    lines: ['Pantheon 126 M, kokoh 1.900 tahun', 'Semen 1824 & beton bertulang 1867'],
-    accent: '#E3B274',
-    bgTop: '#241E22',
-    bgBottom: '#141B29',
-  });
-  gB.add(cardB);
-
-  function applySetB(t, camState) {
-    const active = t >= 7.5 && t <= 41.2;
-    gB.visible = active;
-    if (!active) return;
-
-    const enterB = smooth(7.8, 9.4, t);
-    const exitB = 1 - smooth(39.4, 40.8, t);
-    const envB = enterB * exitB;
-    const archiveBlend = smooth(28.5, 31.8, t);
-
-    // Transisi pencahayaan dari Pantheon hangat ke Arsip biru gelap
-    lightBSun.intensity = 2.2 * envB * (1 - archiveBlend * 0.72);
-    lightBHemi.intensity = 0.95 * envB;
-    lightBOculus.intensity = 65 * envB * (1 - archiveBlend * 0.85);
-    lightBMacro.intensity = 24 * smooth(17.5, 19.2, t) * (1 - smooth(28.0, 30.2, t));
-    lightBArchive.intensity = 48 * archiveBlend * exitB;
-    lightBKilnGlow.intensity = (28 + Math.sin(t * 9.0) * 6) * archiveBlend * exitB;
-
-    // 1) Berkas cahaya okulus & debu cahaya Pantheon
-    const beamPulse = 0.48 + 0.06 * Math.sin(t * 1.4);
-    beamMatOuterB.opacity = beamPulse * (1 - archiveBlend * 0.85);
-    beamMatInnerB.opacity = 0.36 * (1 - archiveBlend * 0.85);
-    for (let i = 0; i < MOTE_COUNT_B; i++) {
-      const m = motesB[i];
-      const y = ((m.y0 - t * m.spd) % 23 + 23) % 23 + 0.6;
-      const frac = 1 - y / 24;
-      const cx = -1.6 * frac * 1.6;
-      const cz = 1.2 * frac * 1.6;
-      const r = m.rad * (0.45 + frac * 0.95);
-      const a = m.ang + t * 0.25;
-      _dummy.position.set(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r);
-      _dummy.rotation.set(m.phase + t, m.phase + t * 0.7, 0);
-      _dummy.scale.setScalar(m.size);
-      _dummy.updateMatrix();
-      motesInstB.setMatrixAt(i, _dummy.matrix);
-    }
-    motesInstB.instanceMatrix.needsUpdate = true;
-
-    // 2) Beat Self-Healing Makro (t = 18..28)
-    const waterFlow = smooth(20.0, 23.2, t);
-    const waterFade = 1 - smooth(25.2, 27.6, t);
-    const healProg = smooth(22.2, 26.8, t);
-    const limeGlow = smooth(21.6, 23.4, t) * (1 - smooth(26.6, 28.4, t));
-
-    // Retakan gelap mengecil seiring penutupan kristal kalsit
-    const crackOpen = 1 - healProg * 0.92;
-    crackDarkMeshB.scale.set(Math.max(0.08, crackOpen), 1, 1);
-    branchDarkMeshB.scale.set(Math.max(0.08, crackOpen), 1, 1);
-
-    // Tetesan air mengalir turun sepanjang retakan
-    waterMatB.opacity = 0.88 * waterFlow * waterFade;
-    for (let i = 0; i < WATER_DROPS_B; i++) {
-      const wd = waterDropsB[i];
-      const u = (wd.offset + Math.max(0, t - 20.0) * 0.26) % 1;
-      const visibleDrop = u <= waterFlow && waterFade > 0.02;
-      if (!visibleDrop) {
-        _dummy.position.set(0, -100, 0);
-        _dummy.scale.setScalar(0.0001);
-      } else {
-        const pt = crackCurveB.getPoint(u);
-        _dummy.position.set(pt.x + wd.jitter, pt.y, pt.z + 0.055);
-        _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.set(wd.size, wd.size * 1.45, wd.size * 0.75);
-      }
-      _dummy.updateMatrix();
-      waterInstB.setMatrixAt(i, _dummy.matrix);
-    }
-    waterInstB.instanceMatrix.needsUpdate = true;
-
-    // Butiran kapur reaktif menyala terang lalu meluruh sebagian mengisi retakan
-    limeMatB.emissiveIntensity = limeGlow * 1.85;
-    for (let i = 0; i < LIME_COUNT_B; i++) {
-      const lc = limeClastsB[i];
-      const localReact = smooth(21.8 + lc.u * 1.6, 24.5 + lc.u * 1.6, t);
-      const pulse = 1 + Math.sin(t * 10 + i) * 0.12 * limeGlow;
-      const sc = lc.r * (1 - localReact * 0.22) * pulse;
-      _dummy.position.set(lc.x, lc.y, lc.z);
-      _dummy.rotation.set(i * 0.7, i * 1.1, 0);
-      _dummy.scale.setScalar(sc);
-      _dummy.updateMatrix();
-      limeInstB.setMatrixAt(i, _dummy.matrix);
-    }
-    limeInstB.instanceMatrix.needsUpdate = true;
-
-    // Kristal kalsit tumbuh mengkristal menutup jalur retakan
-    calciteMatB.emissiveIntensity = 0.25 + limeGlow * 0.75;
-    for (let i = 0; i < CALCITE_COUNT_B; i++) {
-      const c = calcitesB[i];
-      const grow = smooth(22.2 + c.triggerU * 2.2, 24.4 + c.triggerU * 2.2, t);
-      if (grow <= 0.005) {
-        _dummy.position.set(0, -100, 0);
-        _dummy.scale.setScalar(0.0001);
-      } else {
-        _dummy.position.set(c.x, c.y, c.z);
-        _dummy.rotation.set(c.rx, c.ry, c.rz);
-        _dummy.scale.set(c.sx * grow, c.sy * grow, c.sz * grow);
-      }
-      _dummy.updateMatrix();
-      calciteInstB.setMatrixAt(i, _dummy.matrix);
-    }
-    calciteInstB.instanceMatrix.needsUpdate = true;
-
-    // 3) Ruang Arsip 1824 (Tanur) & 1867 (Jaring Baja + Beton Monier, t = 31..39)
-    const kilnActive = smooth(30.5, 32.5, t);
-    const emberPulse = 0.85 + 0.15 * Math.sin(t * 11.0);
-    hearthGlowB.material.color.setRGB(1.0 * emberPulse, 0.48 * emberPulse, 0.18 * emberPulse);
-
-    for (let i = 0; i < KILN_SMOKE_COUNT; i++) {
-      const sm = kilnSmokeDataB[i];
-      const u = (sm.phase + t * 0.22) % 1;
-      const y = 8.2 + u * 5.8;
-      const spread = 0.35 + u * 1.4;
-      const a = sm.ang + t * 0.7;
-      const sc = sm.size * (0.5 + u * 1.35) * (1 - u * 0.75) * kilnActive;
-      _dummy.position.set(Math.cos(a) * sm.rad * spread, y, Math.sin(a) * sm.rad * spread);
-      _dummy.rotation.set(u * 3.1, a, 0);
-      _dummy.scale.setScalar(Math.max(0.0001, sc));
-      _dummy.updateMatrix();
-      kilnSmokeInstB.setMatrixAt(i, _dummy.matrix);
-    }
-    kilnSmokeInstB.instanceMatrix.needsUpdate = true;
-
-    // Perakitan jaring baja Monier 1867 di udara + pengecoran blok beton transparan
-    const assembleBase = smooth(33.2, 37.2, t);
-    const pourProg = smooth(36.2, 38.6, t);
-    monierGroupB.rotation.y = (t - 33.0) * 0.32;
-
-    for (let i = 0; i < rebarEntriesB.length; i++) {
-      const rb = rebarEntriesB[i];
-      const u = easeIO(clamp01((assembleBase - rb.delay * 0.45) / (1 - rb.delay * 0.45)));
-      rb.mesh.position.set(
-        lerp(rb.ox, rb.tx, u),
-        lerp(rb.oy, rb.ty, u),
-        lerp(rb.oz, rb.tz, u)
-      );
-      rb.mesh.scale.setScalar(0.15 + 0.85 * smooth(32.0, 33.6, t));
-    }
-
-    concreteShellB.visible = pourProg > 0.01;
-    concreteShellB.scale.set(1, Math.max(0.02, pourProg), 1);
-    concreteShellB.position.y = -2.9 * (1 - pourProg);
-    concreteShellMatB.opacity = pourProg * 0.48;
-    concreteWireB.material.opacity = pourProg * 0.65;
-
-    // Kartu B: tampil penuh 9.8-38.6, fade 0.6
-    const bCard = cardWindowAlpha(t, 9.8, 38.6, 0.6, false);
-    updateCardBillboard(cardB, camState, SET_X.B, bCard);
-  }
-
-      // =========================================================================
-      // SET C (40.0 - 64.1 dtk, transisi C->D 64.1 - 65.4): DIORAMA + HOOVER X-RAY
-      // =========================================================================
-      const randC = makePrng(3003);
+        body.position.y = h * 0.5;
+        bGrp.add(body);
+        // Lis atap & unit AC
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.45, d + 0.45), ledgeMat);
+        cornice.position.y = h + 0.2;
+        bGrp.add(cornice);
+        const ac = new THREE.Mesh(new THREE.BoxGeometry(w * 0.42, 1.3, d * 0.36), roofMat);
+        ac.position.set(0, h + 1.05, 0);
+        bGrp.add(ac);
+        gA.add(bGrp);
+      };
     
-      // Pencahayaan khusus Set C
-      const lightCSun = new THREE.DirectionalLight(0xFFE0B8, 2.35);
-      lightCSun.position.set(14, 34, 28);
-      const lightCHemi = new THREE.HemisphereLight(0x9FBAD6, 0x4A3324, 1.0);
-      const lightCCore = new THREE.PointLight(0xFF5E2B, 0, 34, 1.4);
-      lightCCore.position.set(26.5, 8.0, 2.5);
-      const lightCPipes = new THREE.PointLight(0x2EC4E6, 0, 36, 1.4);
-      lightCPipes.position.set(28.5, 9.2, 6.2);
-      const lightCDiorama = new THREE.PointLight(0xF5D2A4, 36, 48, 1.5);
-      lightCDiorama.position.set(-4, 17, 12);
-      gC.add(lightCSun, lightCHemi, lightCCore, lightCPipes, lightCDiorama);
-    
-      // Kubah latar ngarai & studio diorama Set C
-      const skyCanvasC = document.createElement('canvas');
-      skyCanvasC.width = 256;
-      skyCanvasC.height = 512;
-      const sCtxC = skyCanvasC.getContext('2d');
-      const skyGradC = sCtxC.createLinearGradient(0, 0, 0, 512);
-      skyGradC.addColorStop(0.0, '#101C2C');
-      skyGradC.addColorStop(0.35, '#263D57');
-      skyGradC.addColorStop(0.68, '#7A6356');
-      skyGradC.addColorStop(0.86, '#C2855A');
-      skyGradC.addColorStop(1.0, '#3C281E');
-      sCtxC.fillStyle = skyGradC;
-      sCtxC.fillRect(0, 0, 256, 512);
-      const skyTexC = new THREE.CanvasTexture(skyCanvasC);
-      skyTexC.colorSpace = THREE.SRGBColorSpace;
-      const skyDomeC = new THREE.Mesh(
-        new THREE.SphereGeometry(96, 26, 18),
-        new THREE.MeshBasicMaterial({ map: skyTexC, side: THREE.BackSide, fog: false })
-      );
-      skyDomeC.position.set(16, 12, -4);
-      gC.add(skyDomeC);
-    
-      // ---- C1 (40.0 - 53.8): MEJA DIORAMA KOTA MENYUSUT + WIREFRAME RUNTUH ----
-      const dioramaGroupC = new THREE.Group();
-      dioramaGroupC.position.set(0, 0, 0);
-      gC.add(dioramaGroupC);
-    
-      // Meja diorama dengan grid arsitektur & kanal sungai di sisi kanan
-      const tableCanvasC = document.createElement('canvas');
-      tableCanvasC.width = 512;
-      tableCanvasC.height = 512;
-      const tCtxC = tableCanvasC.getContext('2d');
-      tCtxC.fillStyle = '#2B333C';
-      tCtxC.fillRect(0, 0, 512, 512);
-      tCtxC.strokeStyle = 'rgba(180,198,216,0.14)';
-      tCtxC.lineWidth = 2;
-      for (let i = 0; i <= 512; i += 32) {
-        tCtxC.beginPath(); tCtxC.moveTo(i, 0); tCtxC.lineTo(i, 512); tCtxC.stroke();
-        tCtxC.beginPath(); tCtxC.moveTo(0, i); tCtxC.lineTo(512, i); tCtxC.stroke();
-      }
-      // Kanal pelabuhan di bagian kanan meja
-      tCtxC.fillStyle = '#1E4663';
-      tCtxC.fillRect(340, 0, 172, 512);
-      const tableTexC = new THREE.CanvasTexture(tableCanvasC);
-      tableTexC.colorSpace = THREE.SRGBColorSpace;
-    
-      const dioramaPlinthC = new THREE.Mesh(
-        new RoundedBoxGeometry(30, 1.4, 20, 2, 0.16),
-        new THREE.MeshStandardMaterial({ map: tableTexC, roughness: 0.78, metalness: 0.12 })
-      );
-      dioramaPlinthC.position.set(0, -0.7, 0);
-      dioramaGroupC.add(dioramaPlinthC);
-    
-      const plinthTrimC = new THREE.Mesh(
-        new THREE.BoxGeometry(30.3, 0.22, 20.3),
-        new THREE.MeshStandardMaterial({ color: 0xC2855A, roughness: 0.45, metalness: 0.55 })
-      );
-      plinthTrimC.position.set(0, -1.32, 0);
-      dioramaGroupC.add(plinthTrimC);
-    
-      // Tekstur dinding bata & kayu rendah untuk hasil morph
-      const brickCanvasC = document.createElement('canvas');
-      brickCanvasC.width = 256;
-      brickCanvasC.height = 256;
-      const brCtxC = brickCanvasC.getContext('2d');
-      brCtxC.fillStyle = '#A64B3C';
-      brCtxC.fillRect(0, 0, 256, 256);
-      brCtxC.fillStyle = '#7D3529';
-      for (let row = 0; row < 16; row++) {
-        const y = row * 16;
-        const off = (row % 2) * 16;
-        for (let col = -1; col < 9; col++) {
-          brCtxC.fillRect(col * 32 + off + 2, y + 2, 28, 12);
-        }
-      }
-      brCtxC.fillStyle = '#3B281E';
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 4; c++) {
-          brCtxC.fillRect(22 + c * 58, 36 + r * 74, 24, 34);
-        }
-      }
-      const brickTexC = new THREE.CanvasTexture(brickCanvasC);
-      brickTexC.colorSpace = THREE.SRGBColorSpace;
-    
-      // Daftar tapak bangunan pada maket kota (x = -12.5 .. +2.5, z = -7 .. +7)
-      const morphLotsC = [];
-      for (let gx = 0; gx < 6; gx++) {
-        for (let gz = 0; gz < 5; gz++) {
-          const bx = -12.2 + gx * 2.85 + (randC() - 0.5) * 0.45;
-          const bz = -6.4 + gz * 3.15 + (randC() - 0.5) * 0.45;
-          // Kosongkan jalur jalan tengah sempit
-          if (Math.abs(bz) < 0.7) continue;
-          const w = 1.45 + randC() * 0.85;
-          const d = 1.45 + randC() * 0.85;
-          const hMod = 5.2 + randC() * 8.8 + (gx >= 1 && gx <= 4 ? 2.6 : 0);
-          const hLow = 1.05 + randC() * 1.45;
-          const delay = randC() * 0.35;
-          const matPick = randC();
-          morphLotsC.push({ x: bx, z: bz, w, d, hMod, hLow, delay, matPick });
-        }
-      }
-    
-      const modernMatC = new THREE.MeshStandardMaterial({
-        color: 0x9AA5AE,
-        roughness: 0.48,
-        metalness: 0.28,
-        transparent: true,
-        opacity: 1,
+      const zSlotsA = [22, 13, -8, -18, -28, -38, -48];
+      zSlotsA.forEach((zPos, i) => {
+        const hL = 14 + randRange(rngA, 0, 14);
+        const hR = 13 + randRange(rngA, 0, 15);
+        buildStreetBuilding(-14.8, zPos, 8.8, hL, 8.4, i * 2);
+        buildStreetBuilding(14.8, zPos, 8.8, hR, 8.4, i * 2 + 1);
       });
-      const modernInstC = new THREE.InstancedMesh(
-        new RoundedBoxGeometry(1, 1, 1, 2, 0.04),
-        modernMatC,
-        morphLotsC.length
-      );
-      for (let i = 0; i < morphLotsC.length; i++) {
-        const sh = 0.78 + randC() * 0.24;
-        _tmpCol.setRGB(sh * 0.88, sh * 0.94, sh);
-        modernInstC.setColorAt(i, _tmpCol);
-      }
-      modernInstC.instanceColor.needsUpdate = true;
-      dioramaGroupC.add(modernInstC);
+      // Gedung penutup belakang jalan
+      buildStreetBuilding(-6.5, -49, 10.5, 22, 9.0, 20);
+      buildStreetBuilding(6.5, -49, 10.5, 19, 9.0, 21);
     
-      const lowBldgMatC = new THREE.MeshStandardMaterial({
-        map: brickTexC,
-        color: 0xFFFFFF,
-        roughness: 0.9,
-        metalness: 0.04,
-      });
-      const lowBldgInstC = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(1, 1, 1),
-        lowBldgMatC,
-        morphLotsC.length
-      );
-      const lowRoofMatC = new THREE.MeshStandardMaterial({
-        color: 0x6E4E37,
-        roughness: 0.92,
-        metalness: 0.02,
-      });
-      const lowRoofInstC = new THREE.InstancedMesh(
-        new THREE.ConeGeometry(0.76, 0.9, 4),
-        lowRoofMatC,
-        morphLotsC.length
-      );
-      for (let i = 0; i < morphLotsC.length; i++) {
-        const p = morphLotsC[i].matPick;
-        if (p < 0.4) _tmpCol.setHex(0xA64B3C);
-        else if (p < 0.72) _tmpCol.setHex(0x8C6B4E);
-        else _tmpCol.setHex(0x9E9589);
-        lowBldgInstC.setColorAt(i, _tmpCol);
-      }
-      lowBldgInstC.instanceColor.needsUpdate = true;
-      dioramaGroupC.add(lowBldgInstC, lowRoofInstC);
+      // Arkade gerbang penanda transisi fisik di tepi kanan jalan (x=11..15)
+      const transArchMat = new THREE.MeshStandardMaterial({ color: '#B4BAC0', roughness: 0.8 });
+      const transArch = new THREE.Mesh(new THREE.BoxGeometry(1.4, 12.5, 6.2), transArchMat);
+      transArch.position.set(13.2, 6.25, 2.0);
+      gA.add(transArch);
     
-      // Hantu wireframe: pencakar langit, jembatan modern, dan pelabuhan + crane yang runtuh (47.3 - 53.8)
-      const wireGhostGroupC = new THREE.Group();
-      dioramaGroupC.add(wireGhostGroupC);
+      // 4. Dressing jalanan: lampu jalan, pohon trotoar, bangku, 4 mobil sederhana
+      const poleMat = new THREE.MeshStandardMaterial({ color: '#3E4750', metalness: 0.4, roughness: 0.5 });
+      const lampGlowMat = new THREE.MeshBasicMaterial({ color: '#FFE0A3' });
+      const treesA = [];
+      [-1, 1].forEach((side) => {
+        [18, 9.5, -7.5, -17.5, -28, -38].forEach((zPos, idx) => {
+          // Lampu jalan
+          const lp = new THREE.Group();
+          lp.position.set(side * 8.6, 0.24, zPos);
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.4, 6), poleMat);
+          shaft.position.y = 2.7;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.1), poleMat);
+          arm.position.set(-side * 0.7, 5.3, 0);
+          const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), lampGlowMat);
+          bulb.position.set(-side * 1.35, 5.18, 0);
+          lp.add(shaft, arm, bulb);
+          gA.add(lp);
     
-      const wireMatSkyC = new THREE.LineBasicMaterial({
-        color: 0x7ED4F0,
-        transparent: true,
-        opacity: 0.85,
-      });
-      const wireMatInfraC = new THREE.LineBasicMaterial({
-        color: 0xF5B971,
-        transparent: true,
-        opacity: 0.88,
-      });
-    
-      const wirePiecesC = [];
-      function addWirePieceC(geo, mat, px, py, pz, delay, vx, vy, vz, vrx, vry, vrz) {
-        const edges = new THREE.EdgesGeometry(geo);
-        const segs = new THREE.LineSegments(edges, mat);
-        segs.position.set(px, py, pz);
-        wireGhostGroupC.add(segs);
-        wirePiecesC.push({
-          mesh: segs,
-          p0: new THREE.Vector3(px, py, pz),
-          v0: new THREE.Vector3(vx, vy, vz),
-          delay,
-          vrx, vry, vrz,
+          // Pohon trotoar #5E9C4F
+          if (idx < 5) {
+            const tr = addSimpleTree(gA, side * 9.5, 0.24, zPos - 3.6, 0.95 + (idx % 2) * 0.18, '#5E9C4F');
+            treesA.push({ crown: tr.crown, phase: idx * 1.1 + side });
+          }
         });
-      }
+      });
     
-      // 4 menara pencakar langit wireframe bertingkat (x = -4 .. +3.5)
-      const ghostTowersC = [
-        { x: -3.2, z: -2.6, w: 2.2, d: 2.2, tiers: 5, th: 2.2 },
-        { x:  0.8, z: -3.4, w: 2.5, d: 2.5, tiers: 6, th: 2.1 },
-        { x:  2.8, z:  2.6, w: 2.1, d: 2.1, tiers: 5, th: 2.0 },
-        { x: -0.6, z:  3.6, w: 2.0, d: 2.0, tiers: 4, th: 2.0 },
+      // 4 mobil sederhana (2 bergerak halus di jalur, 2 berhenti di persimpangan)
+      const makeCar = (colorHex, x, z, rotY) => {
+        const cg = new THREE.Group();
+        cg.position.set(x, 0.38, z);
+        cg.rotation.y = rotY;
+        const body = new THREE.Mesh(
+          new RoundedBoxGeometry(1.75, 0.68, 3.6, 2, 0.12),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.25 })
+        );
+        body.position.y = 0.28;
+        const cabin = new THREE.Mesh(
+          new RoundedBoxGeometry(1.48, 0.56, 1.85, 2, 0.1),
+          new THREE.MeshStandardMaterial({ color: '#4B647A', roughness: 0.25, metalness: 0.3 })
+        );
+        cabin.position.set(0, 0.82, -0.15);
+        const wMat = new THREE.MeshStandardMaterial({ color: '#22262B', roughness: 0.9 });
+        [[-0.84, 1.05], [0.84, 1.05], [-0.84, -1.05], [0.84, -1.05]].forEach(([wx, wz]) => {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 10), wMat);
+          wh.rotation.z = Math.PI / 2;
+          wh.position.set(wx, 0.0, wz);
+          cg.add(wh);
+        });
+        const hlMat = new THREE.MeshBasicMaterial({ color: '#FFF2C6' });
+        const tlMat = new THREE.MeshBasicMaterial({ color: '#FF5544' });
+        [-0.55, 0.55].forEach((lx) => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), hlMat);
+          hl.position.set(lx, 0.34, 1.81);
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), tlMat);
+          tl.position.set(lx, 0.34, -1.81);
+          cg.add(hl, tl);
+        });
+        cg.add(body, cabin);
+        gA.add(cg);
+        return cg;
+      };
+      const carsA = [
+        { mesh: makeCar('#D85A4A', -3.6, 15.0, Math.PI), z0: 15.0, speed: -2.2 },
+        { mesh: makeCar('#E3B84D', 3.6, 5.5, 0), z0: 5.5, speed: 1.9 },
+        { mesh: makeCar('#4B77A8', -3.6, -24.0, Math.PI), z0: -24.0, speed: 0 },
+        { mesh: makeCar('#DCE2E8', 3.6, 18.5, 0), z0: 18.5, speed: 0 },
       ];
-      for (let tIdx = 0; tIdx < ghostTowersC.length; tIdx++) {
-        const gt = ghostTowersC[tIdx];
-        for (let k = 0; k < gt.tiers; k++) {
-          const shrink = 1 - k * 0.06;
-          const geo = new THREE.BoxGeometry(gt.w * shrink, gt.th, gt.d * shrink);
-          const py = gt.th * 0.5 + k * gt.th;
-          const delay = tIdx * 0.22 + (gt.tiers - 1 - k) * 0.14;
-          addWirePieceC(
-            geo, wireMatSkyC,
-            gt.x, py, gt.z, delay,
-            (randC() - 0.5) * 2.8, 0.6 + randC() * 1.4, (randC() - 0.5) * 2.8,
-            (randC() - 0.5) * 2.6, (randC() - 0.5) * 1.8, (randC() - 0.5) * 2.6
-          );
+    
+      // Awan & burung ambient bergerak di langit A
+      const cloudsA = [];
+      const cloudMatA = new THREE.MeshBasicMaterial({ color: '#FFF3DF', transparent: true, opacity: 0.72 });
+      for (let i = 0; i < 6; i++) {
+        const cg = new THREE.Group();
+        const x0 = -32 + i * 13;
+        cg.position.set(x0, 29 + (i % 3) * 3.2, -46 - (i % 2) * 6);
+        for (let p = 0; p < 3; p++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(2.4 + p * 0.4, 10, 8), cloudMatA);
+          puff.scale.set(1.9, 0.55, 0.7);
+          puff.position.set((p - 1) * 2.6, (p % 2) * 0.45, 0);
+          cg.add(puff);
         }
+        gA.add(cg);
+        cloudsA.push({ mesh: cg, x0, speed: 0.55 + (i % 3) * 0.22 });
+      }
+      const birdsA = [];
+      const birdMatA = new THREE.MeshBasicMaterial({ color: '#394654' });
+      for (let i = 0; i < 5; i++) {
+        const bg = new THREE.Group();
+        const wL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.18), birdMatA);
+        wL.position.x = -0.28;
+        const wR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.18), birdMatA);
+        wR.position.x = 0.28;
+        bg.add(wL, wR);
+        gA.add(bg);
+        birdsA.push({ root: bg, wL, wR, x0: -14 + i * 5.2, y0: 21 + (i % 2) * 2.4, z0: -18 - i * 3.5, ph: i * 1.4 });
       }
     
-      // Jembatan gantung/beton modern wireframe membentang di atas kanal (x = 4.5 .. 13.5, z = 1.4)
-      const bridgePylonGeoC = new THREE.BoxGeometry(0.65, 6.4, 2.2);
-      addWirePieceC(bridgePylonGeoC, wireMatInfraC, 6.2, 3.2, 1.4, 0.85, -0.8, 0.2, 0.6, 0.4, 0.2, -1.6);
-      addWirePieceC(bridgePylonGeoC, wireMatInfraC, 11.4, 3.2, 1.4, 1.05, 1.1, 0.2, -0.5, -0.4, 0.2, 1.7);
+      // 5. MENARA HERO DI TENGAH JALAN (0, 0, -10) + BEAT DISINTEGRASI SLOW-MOTION
+      const towerGrp = new THREE.Group();
+      towerGrp.position.set(0, 0.04, -10);
+      gA.add(towerGrp);
     
-      const deckSegGeoC = new THREE.BoxGeometry(1.75, 0.45, 2.0);
-      for (let s = 0; s < 6; s++) {
-        const sx = 4.4 + s * 1.8;
-        addWirePieceC(
-          deckSegGeoC, wireMatInfraC,
-          sx, 2.8, 1.4, 0.55 + s * 0.16,
-          (randC() - 0.5) * 1.4, 0.4, (randC() - 0.5) * 1.2,
-          (randC() - 0.5) * 2.2, (randC() - 0.5) * 1.0, (randC() - 0.5) * 2.8
-        );
-      }
-    
-      // Pelabuhan modern & 3 crane dermaga wireframe (x = 7.0 .. 12.6, z = -4.2)
-      addWirePieceC(new THREE.BoxGeometry(6.8, 1.1, 3.2), wireMatInfraC, 9.6, 0.55, -4.4, 1.3, 0.4, 0.1, -0.6, 0.2, 0.1, -0.3);
-      for (let c = 0; c < 3; c++) {
-        const cx = 7.2 + c * 2.35;
-        addWirePieceC(
-          new THREE.BoxGeometry(0.9, 4.4, 1.2), wireMatInfraC,
-          cx, 3.3, -4.4, 1.1 + c * 0.24,
-          0.5, 0.3, 1.4, 1.8, 0.3, (c - 1) * 0.9
-        );
-        addWirePieceC(
-          new THREE.BoxGeometry(0.7, 0.65, 4.2), wireMatInfraC,
-          cx, 5.4, -3.2, 0.95 + c * 0.24,
-          0.7, 0.6, 2.1, 2.4, 0.5, (c - 1) * 1.2
-        );
-      }
-    
-      // ---- C2 (53.8 - 64.1): NGARAI BATU CURAM + BENDUNGAN HOOVER X-RAY ----
-      const hooverGroupC = new THREE.Group();
-      hooverGroupC.position.set(24.0, 0, 0);
-      gC.add(hooverGroupC);
-    
-      // Dinding ngarai batu curam di kiri & kanan (Batu Ngarai #C2855A)
-      const canyonMatC = new THREE.MeshStandardMaterial({
-        color: 0xC2855A,
-        roughness: 0.94,
-        metalness: 0.03,
-        flatShading: true,
-      });
-      const canyonDarkMatC = new THREE.MeshStandardMaterial({
-        color: 0x8F5938,
-        roughness: 0.96,
-        metalness: 0.02,
-        flatShading: true,
-      });
-    
-      function buildCanyonWallC(side) {
-        const wallGrp = new THREE.Group();
-        for (let i = 0; i < 14; i++) {
-          const zPos = 14 - i * 3.4;
-          const tierH = 18.5 + (i % 3) * 3.6 + randC() * 4.0;
-          const w = 7.5 + randC() * 5.0;
-          const d = 5.4 + randC() * 3.2;
-          // Ngarai menyempit tepat di posisi bendungan (z = -4..+2)
-          const pinch = Math.exp(-Math.pow((zPos + 1) / 9, 2)) * 2.2;
-          const xPos = side * (11.6 - pinch + w * 0.25);
-          const rock = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(1, 1),
-            i % 2 === 0 ? canyonMatC : canyonDarkMatC
-          );
-          rock.position.set(xPos, tierH * 0.42, zPos);
-          rock.scale.set(w * 0.58, tierH * 0.58, d * 0.62);
-          rock.rotation.set(randC() * 0.25, randC() * 1.2, side * (0.18 + randC() * 0.14));
-          wallGrp.add(rock);
-        }
-        return wallGrp;
-      }
-      hooverGroupC.add(buildCanyonWallC(-1), buildCanyonWallC(1));
-    
-      // Dasar ngarai di hilir bendungan
-      const gorgeFloorC = new THREE.Mesh(
-        new THREE.PlaneGeometry(34, 48),
-        canyonDarkMatC
+      const heroPodium = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 1.5, 7.2),
+        new THREE.MeshStandardMaterial({ color: '#8A949D', roughness: 0.85 })
       );
-      gorgeFloorC.rotation.x = -Math.PI / 2;
-      gorgeFloorC.position.set(0, -0.05, 8);
-      hooverGroupC.add(gorgeFloorC);
+      heroPodium.position.y = 0.75;
+      towerGrp.add(heroPodium);
     
-      // Air danau tenang (Lake Mead) di belakang bendungan (z = -4 .. -36, y = 14.8)
-      const lakeMatC = new THREE.MeshStandardMaterial({
-        color: 0x1B6284,
-        roughness: 0.18,
-        metalness: 0.35,
-        transparent: true,
-        opacity: 0.94,
-      });
-      const lakeMeshC = new THREE.Mesh(new THREE.PlaneGeometry(24, 34, 16, 16), lakeMatC);
-      lakeMeshC.rotation.x = -Math.PI / 2;
-      lakeMeshC.position.set(0, 14.8, -19.5);
-      hooverGroupC.add(lakeMeshC);
+      const heroCoreTex = makeFacadeTex('#9AA3AB', '#FFB35C', 5, 14, 303);
+      const heroCoreMat = new THREE.MeshStandardMaterial({ map: heroCoreTex, roughness: 0.7, transparent: true, opacity: 1 });
+      const heroCore = new THREE.Mesh(new THREE.BoxGeometry(5.6, 22.0, 5.6), heroCoreMat);
+      heroCore.position.y = 12.5;
+      towerGrp.add(heroCore);
     
-      // Permukaan sungai hilir tenang yang berubah menjadi arus deras saat transisi C -> D
-      const riverDownMatC = new THREE.MeshStandardMaterial({
-        color: 0x206E91,
-        roughness: 0.22,
-        metalness: 0.28,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const riverDownC = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 28), riverDownMatC);
-      riverDownC.rotation.x = -Math.PI / 2;
-      riverDownC.position.set(0, 0.28, 16);
-      hooverGroupC.add(riverDownC);
-    
-      // Aliran sungai penghubung terbang C -> D (menuju Set D di x_local = +120)
-      const transRiverCurveC = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0.45, 5),
-        new THREE.Vector3(18, 0.4, 9),
-        new THREE.Vector3(46, 0.35, 7),
-        new THREE.Vector3(76, 0.3, 1),
-        new THREE.Vector3(104, 0.25, -8),
-      ]);
-      const transRiverMatC = new THREE.MeshStandardMaterial({
-        color: 0x2980A6,
-        emissive: 0x0C344A,
-        emissiveIntensity: 0.35,
-        roughness: 0.2,
-        metalness: 0.25,
-        transparent: true,
-        opacity: 0,
-      });
-      const transRiverMeshC = new THREE.Mesh(
-        new THREE.TubeGeometry(transRiverCurveC, 48, 3.2, 8, false),
-        transRiverMatC
+      const heroCrown = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 3.4, 3.8),
+        new THREE.MeshStandardMaterial({ color: '#AEB7BF', roughness: 0.65, transparent: true, opacity: 1 })
       );
-      transRiverMeshC.scale.set(1, 0.08, 1);
-      hooverGroupC.add(transRiverMeshC);
+      heroCrown.position.y = 25.0;
+      towerGrp.add(heroCrown);
     
-      // Geometri parametrik Bendungan Hoover melengkung (terbelah diagonal: padat vs X-ray)
-      const DAM_H = 16.5;
-      const DAM_CZ = 14.0;
-      const DAM_RUP = 18.0;
-      const DAM_THETA_MAX = 0.56;
+      // Fragmen beton menara digerakkan oleh fisika semi-implicit Euler dt=1/240
+      const fragSpecsA = [];
+      const fragMeshesA = [];
+      const fragMat1 = new THREE.MeshStandardMaterial({ color: '#9AA3AB', roughness: 0.86 });
+      const fragMat2 = new THREE.MeshStandardMaterial({ color: '#B7BFC6', roughness: 0.82 });
+      const fragGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.08);
+      const numLayers = 12;
+      const perLayer = 9;
+      for (let ly = 0; ly < numLayers; ly++) {
+        const yBase = 2.8 + ly * 1.88;
+        for (let k = 0; k < perLayer; k++) {
+          const ang = (k / perLayer) * Math.PI * 2 + ly * 0.45;
+          const rad = 1.65 + (k % 2) * 0.85;
+          const sx = 0.75 + randRange(rngA, 0, 0.95);
+          const sy = 0.7 + randRange(rngA, 0, 0.85);
+          const sz = 0.65 + randRange(rngA, 0, 0.85);
+          const m = new THREE.Mesh(fragGeo, (ly + k) % 2 === 0 ? fragMat1 : fragMat2);
+          m.scale.set(sx, sy, sz);
+          m.visible = false;
+          towerGrp.add(m);
+          fragMeshesA.push(m);
     
-      function damSplitU(v) {
-        // Diagonal tegas: kiri-bawah padat (u <= split), kanan-atas X-ray (u >= split)
-        return lerp(0.66, 0.28, v);
-      }
-    
-      function damPoint(u, v, radFrac) {
-        // radFrac = 0 -> wajah hulu (upstream), radFrac = 1 -> wajah hilir (downstream)
-        const theta = lerp(-DAM_THETA_MAX, DAM_THETA_MAX, u);
-        const thick = lerp(8.2, 2.0, Math.pow(v, 0.82));
-        const r = DAM_RUP - radFrac * thick;
-        const x = r * Math.sin(theta);
-        const y = v * DAM_H;
-        const z = DAM_CZ - r * Math.cos(theta);
-        return new THREE.Vector3(x, y, z);
-      }
-    
-      function buildDamHalfGeometryC(isXray) {
-        const segU = 18;
-        const segV = 22;
-        const positions = [];
-        const uvs = [];
-        const indices = [];
-    
-        function pushQuad(p00, p10, p11, p01, uv00, uv10, uv11, uv01) {
-          const base = positions.length / 3;
-          positions.push(
-            p00.x, p00.y, p00.z,
-            p10.x, p10.y, p10.z,
-            p11.x, p11.y, p11.z,
-            p01.x, p01.y, p01.z
-          );
-          uvs.push(uv00[0], uv00[1], uv10[0], uv10[1], uv11[0], uv11[1], uv01[0], uv01[1]);
-          indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          const outSpd = 3.2 + (ly / numLayers) * 6.5 + randRange(rngA, 0, 2.8);
+          fragSpecsA.push({
+            px: Math.cos(ang) * rad,
+            py: yBase,
+            pz: Math.sin(ang) * rad,
+            vx: Math.cos(ang) * outSpd + randRange(rngA, -0.8, 0.8),
+            vy: 1.8 + (ly / numLayers) * 4.2 + randRange(rngA, 0, 2.2),
+            vz: Math.sin(ang) * outSpd + randRange(rngA, -0.8, 0.8),
+            rx: randRange(rngA, -1, 1),
+            ry: randRange(rngA, -1, 1),
+            rz: randRange(rngA, -1, 1),
+            wx: randRange(rngA, -3.5, 3.5),
+            wy: randRange(rngA, -3.5, 3.5),
+            wz: randRange(rngA, -3.5, 3.5),
+            delay: (numLayers - 1 - ly) * 0.085 + randRange(rngA, 0, 0.07),
+            groundY: 0.4 + sy * 0.45,
+            restitution: 0.24,
+            drag: 0.22,
+          });
         }
-    
-        function uAt(iu, v) {
-          const s = damSplitU(v);
-          const frac = iu / segU;
-          return isXray ? lerp(s, 1.0, frac) : lerp(0.0, s, frac);
-        }
-    
-        // Wajah hilir (depan, +Z) & wajah hulu (belakang, -Z)
-        for (let iv = 0; iv < segV; iv++) {
-          const v0 = iv / segV;
-          const v1 = (iv + 1) / segV;
-          for (let iu = 0; iu < segU; iu++) {
-            const u00 = uAt(iu, v0);
-            const u10 = uAt(iu + 1, v0);
-            const u11 = uAt(iu + 1, v1);
-            const u01 = uAt(iu, v1);
-    
-            // Downstream (+Z)
-            pushQuad(
-              damPoint(u00, v0, 1), damPoint(u10, v0, 1),
-              damPoint(u11, v1, 1), damPoint(u01, v1, 1),
-              [u00, v0], [u10, v0], [u11, v1], [u01, v1]
-            );
-            // Upstream (-Z, dibalik urutannya)
-            pushQuad(
-              damPoint(u10, v0, 0), damPoint(u00, v0, 0),
-              damPoint(u01, v1, 0), damPoint(u11, v1, 0),
-              [u10, v0], [u00, v0], [u01, v1], [u11, v1]
-            );
+      }
+      const bakedFragsA = bakeEulerTrack(
+        fragSpecsA,
+        4.6,
+        (st, tSim, acc) => {
+          // Gaya dorong gelombang kejut udara di tengah simulasi
+          if (tSim > 1.35 && tSim < 2.2) {
+            const d = Math.hypot(st.px, st.pz) + 0.4;
+            acc.ax += (st.px / d) * 6.4;
+            acc.az += (st.pz / d) * 6.4;
+            acc.ay += 3.8;
           }
-          // Tutup sisi potongan diagonal (agar penampang padat terlihat kokoh)
-          const s0 = damSplitU(v0);
-          const s1 = damSplitU(v1);
-          if (!isXray) {
-            pushQuad(
-              damPoint(s0, v0, 1), damPoint(s0, v0, 0),
-              damPoint(s1, v1, 0), damPoint(s1, v1, 1),
-              [0, v0], [1, v0], [1, v1], [0, v1]
-            );
-          }
-        }
+        },
+        1 / 240,
+        60
+      );
     
-        // Puncak jalan bendungan (v = 1)
-        for (let iu = 0; iu < segU; iu++) {
-          const u0 = uAt(iu, 1);
-          const u1 = uAt(iu + 1, 1);
-          pushQuad(
-            damPoint(u0, 1, 1), damPoint(u1, 1, 1),
-            damPoint(u1, 1, 0), damPoint(u0, 1, 0),
-            [u0, 0], [u1, 0], [u1, 1], [u0, 1]
-          );
-        }
-    
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-        geo.setIndex(indices);
-        geo.computeVertexNormals();
-        return geo;
-      }
-    
-      // Tekstur panel monolit beton Bendungan Hoover
-      const damCanvasC = document.createElement('canvas');
-      damCanvasC.width = 512;
-      damCanvasC.height = 512;
-      const dCtxC = damCanvasC.getContext('2d');
-      dCtxC.fillStyle = '#9BA2A8';
-      dCtxC.fillRect(0, 0, 512, 512);
-      dCtxC.strokeStyle = 'rgba(55,60,66,0.32)';
-      dCtxC.lineWidth = 2;
-      for (let x = 0; x <= 512; x += 32) {
-        dCtxC.beginPath(); dCtxC.moveTo(x, 0); dCtxC.lineTo(x, 512); dCtxC.stroke();
-      }
-      for (let y = 0; y <= 512; y += 24) {
-        dCtxC.beginPath(); dCtxC.moveTo(0, y); dCtxC.lineTo(512, y); dCtxC.stroke();
-      }
-      const damTexC = new THREE.CanvasTexture(damCanvasC);
-      damTexC.colorSpace = THREE.SRGBColorSpace;
-    
-      const damAssemblyC = new THREE.Group();
-      hooverGroupC.add(damAssemblyC);
-    
-      const damSolidMatC = new THREE.MeshStandardMaterial({
-        map: damTexC,
-        color: 0xB5BCC2,
-        roughness: 0.84,
-        metalness: 0.05,
-        transparent: true,
-        opacity: 1,
-      });
-      const damSolidMeshC = new THREE.Mesh(buildDamHalfGeometryC(false), damSolidMatC);
-      damAssemblyC.add(damSolidMeshC);
-    
-      const damXrayGeoC = buildDamHalfGeometryC(true);
-      const damXrayMatC = new THREE.MeshStandardMaterial({
-        color: 0x8AD8F0,
-        emissive: 0x154A63,
-        emissiveIntensity: 0.35,
-        roughness: 0.25,
-        metalness: 0.2,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const damXrayMeshC = new THREE.Mesh(damXrayGeoC, damXrayMatC);
-      damAssemblyC.add(damXrayMeshC);
-    
-      const damXrayWireMatC = new THREE.LineBasicMaterial({
-        color: 0x74DCFA,
-        transparent: true,
-        opacity: 0.38,
-      });
-      const damXrayWireC = new THREE.Mesh(
-        damXrayGeoC,
-        new THREE.MeshBasicMaterial({
-          color: 0x74DCFA,
-          wireframe: true,
+      // Cincin kejut DATAR + kolom debu (TANPA bola wireframe!)
+      const shockRingsA = [];
+      for (let i = 0; i < 3; i++) {
+        const rMat = new THREE.MeshBasicMaterial({
+          color: i === 0 ? '#FFE2B5' : '#D9D3C7',
           transparent: true,
-          opacity: 0.16,
+          opacity: 0,
+          side: THREE.DoubleSide,
           depthWrite: false,
-        })
-      );
-      damAssemblyC.add(damXrayWireC);
-    
-      // Garis tepi potongan diagonal menyala (aksen frame poster)
-      const diagPtsC = [];
-      for (let i = 0; i <= 24; i++) {
-        const v = i / 24;
-        diagPtsC.push(damPoint(damSplitU(v), v, 1.015));
-      }
-      const diagSeamMatC = new THREE.MeshBasicMaterial({
-        color: 0x62E2FF,
-        transparent: true,
-        opacity: 0.92,
-      });
-      const diagSeamMeshC = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(diagPtsC), 32, 0.11, 8, false),
-        diagSeamMatC
-      );
-      damAssemblyC.add(diagSeamMeshC);
-    
-      // Menara intake art-deco di hulu bendungan
-      const intakeGeoC = new THREE.CylinderGeometry(0.68, 0.85, 6.2, 12);
-      const intakePositionsU = [0.22, 0.38, 0.62, 0.78];
-      for (let i = 0; i < intakePositionsU.length; i++) {
-        const pt = damPoint(intakePositionsU[i], 0.98, -0.35);
-        const tower = new THREE.Mesh(intakeGeoC, damSolidMatC);
-        tower.position.set(pt.x, DAM_H - 0.8, pt.z - 1.2);
-        damAssemblyC.add(tower);
+        });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.76, 1.0, 48), rMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(0, 0.35 + i * 3.8, -10);
+        gA.add(ring);
+        shockRingsA.push({ mesh: ring, mat: rMat, y0: 0.35 + i * 3.8, delay: i * 0.35 });
       }
     
-      // Inti oranye panas membara di dalam badan bendungan (Oranye Panas Reaksi #FF5E2B)
-      const heatCoreMatC = new THREE.MeshStandardMaterial({
-        color: 0xFF5E2B,
-        emissive: 0xFF450E,
-        emissiveIntensity: 2.2,
-        roughness: 0.5,
-        transparent: true,
-        opacity: 0.72,
-        depthWrite: false,
-      });
-      const heatCoreGroupC = new THREE.Group();
-      damAssemblyC.add(heatCoreGroupC);
-    
-      for (let lv = 0; lv < 7; lv++) {
-        const v = 0.12 + lv * 0.115;
-        const uMin = damSplitU(v) + 0.03;
-        const uMax = 0.93;
-        const segPts = [];
-        for (let k = 0; k <= 10; k++) {
-          const u = lerp(uMin, uMax, k / 10);
-          segPts.push(damPoint(u, v, 0.52));
-        }
-        const coreRad = lerp(1.65, 0.48, v);
-        const coreTube = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(segPts), 16, coreRad, 10, false),
-          heatCoreMatC
-        );
-        heatCoreGroupC.add(coreTube);
-      }
-    
-      // Jaringan pipa pendingin biru menyala (582 mil pipa, Biru Pipa Pendingin #2EC4E6)
-      const pipeMatC = new THREE.MeshStandardMaterial({
-        color: 0x2EC4E6,
-        emissive: 0x169CC2,
-        emissiveIntensity: 1.55,
-        roughness: 0.25,
-        metalness: 0.45,
-        transparent: true,
-        opacity: 0.95,
-      });
-      const pipeGroupC = new THREE.Group();
-      damAssemblyC.add(pipeGroupC);
-    
-      const pipeCurvesC = [];
-      const PIPE_LAYERS = 13;
-      for (let lv = 0; lv < PIPE_LAYERS; lv++) {
-        const v = 0.08 + (lv / (PIPE_LAYERS - 1)) * 0.84;
-        const uStart = damSplitU(v) + 0.015;
-        const uEnd = 0.95;
-        const zigPts = [];
-        const loops = 7;
-        for (let j = 0; j <= loops; j++) {
-          const u = lerp(uStart, uEnd, j / loops);
-          // Zig-zag bolak-balik menembus ketebalan beton (hulu <-> hilir)
-          const radFrac = j % 2 === 0 ? 0.18 : 0.84;
-          zigPts.push(damPoint(u, v, radFrac));
-        }
-        const curve = new THREE.CatmullRomCurve3(zigPts);
-        pipeCurvesC.push(curve);
-        const tube = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 44, 0.125, 7, false),
-          pipeMatC
-        );
-        pipeGroupC.add(tube);
-      }
-    
-      // Pipa header vertikal penghubung antar-lapisan
-      const headerUs = [0.68, 0.82, 0.92];
-      for (let h = 0; h < headerUs.length; h++) {
-        const hPts = [];
-        for (let k = 0; k <= 12; k++) {
-          const v = lerp(0.08, 0.92, k / 12);
-          const u = Math.max(damSplitU(v) + 0.04, headerUs[h]);
-          hPts.push(damPoint(u, v, 0.88));
-        }
-        const hTube = new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hPts), 24, 0.14, 7, false),
-          pipeMatC
-        );
-        pipeGroupC.add(hTube);
-      }
-    
-      // Pulsa aliran air pendingin menyala meluncur cepat di dalam jaringan pipa
-      const COOLANT_COUNT_C = 160;
-      const coolantDataC = [];
-      for (let i = 0; i < COOLANT_COUNT_C; i++) {
-        coolantDataC.push({
-          curveIdx: i % pipeCurvesC.length,
-          phase: randC(),
-          speed: 0.24 + randC() * 0.2,
-          size: 0.19 + randC() * 0.09,
+      const dustPuffsA = [];
+      const dustGeoA = new THREE.DodecahedronGeometry(1.0, 1);
+      for (let i = 0; i < 34; i++) {
+        const dMat = new THREE.MeshStandardMaterial({
+          color: i % 3 === 0 ? '#E4C8A2' : '#C8C4BC',
+          roughness: 1.0,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        });
+        const puff = new THREE.Mesh(dustGeoA, dMat);
+        gA.add(puff);
+        const ang = (i / 34) * Math.PI * 2 + randRange(rngA, -0.3, 0.3);
+        dustPuffsA.push({
+          mesh: puff,
+          mat: dMat,
+          ang,
+          y0: 1.4 + (i / 34) * 18.0,
+          r0: 1.2 + randRange(rngA, 0, 2.2),
+          rMax: 4.0 + randRange(rngA, 0, 4.5),
+          scale0: 1.1 + randRange(rngA, 0, 1.3),
+          delay: randRange(rngA, 0, 0.65),
         });
       }
-      const coolantMatC = new THREE.MeshBasicMaterial({
-        color: 0x9EF4FF,
-        transparent: true,
-        opacity: 0.95,
-      });
-      const coolantInstC = new THREE.InstancedMesh(
-        new THREE.SphereGeometry(1, 8, 6),
-        coolantMatC,
-        COOLANT_COUNT_C
+    
+      // Kartu Info Set A
+      const cardA = createInfoCard(
+        'SKENARIO',
+        ['Dunia tanpa beton dalam sekejap', 'Zat kedua terbanyak setelah air'],
+        '#FFB35C'
       );
-      pipeGroupC.add(coolantInstC);
+      gA.add(cardA);
     
-      // Partikel buih air sungai untuk transisi terbang C -> D (64.1 - 65.4)
-      const FOAM_COUNT_C = 110;
-      const foamDataC = [];
-      for (let i = 0; i < FOAM_COUNT_C; i++) {
-        foamDataC.push({
-          phase: randC(),
-          lat: (randC() - 0.5) * 4.5,
-          size: 0.25 + randC() * 0.45,
-          speed: 0.45 + randC() * 0.35,
-        });
-      }
-      const foamMatC = new THREE.MeshBasicMaterial({
-        color: 0xD8F2FF,
-        transparent: true,
-        opacity: 0,
-      });
-      const foamInstC = new THREE.InstancedMesh(
-        new THREE.IcosahedronGeometry(1, 0),
-        foamMatC,
-        FOAM_COUNT_C
-      );
-      hooverGroupC.add(foamInstC);
-    
-      // Kartu Info Set C
-      const cardC = createInfoCard({
-        badge: 'BENDUNGAN HOOVER',
-        lines: ['3,25 juta yard kubik beton', '582 mil pipa vs 125 tahun dingin'],
-        accent: '#2EC4E6',
-        bgTop: '#1B2531',
-        bgBottom: '#10161F',
-      });
-      gC.add(cardC);
-    
-      function applySetC(t, camState) {
-        const active = t >= 39.2 && t <= 66.0;
-        gC.visible = active;
+      function applySetA(t) {
+        const active = t >= WINDOWS.A[0] - 0.15 && t <= WINDOWS.A[1] + 0.15;
+        gA.visible = active;
         if (!active) return;
     
-        const enterC = smooth(39.4, 40.6, t);
-        const exitC = 1 - smooth(64.8, 65.8, t);
-        const envC = enterC * exitC;
-        const hooverFocus = smooth(52.8, 55.0, t);
+        applyEnvRig(SET_X.A, '#7FB2E5', '#C2A88B', 1.18, '#FFD8A4', 2.05, [28, 26, 20], '#7FB2E5');
     
-        lightCSun.intensity = 2.35 * envC;
-        lightCHemi.intensity = 1.0 * envC;
-        lightCDiorama.intensity = 36 * envC * (1 - hooverFocus * 0.85);
+        // Ambient bergerak: awan, pohon, burung, mobil
+        for (let i = 0; i < cloudsA.length; i++) {
+          cloudsA[i].mesh.position.x = cloudsA[i].x0 + t * cloudsA[i].speed;
+        }
+        for (let i = 0; i < treesA.length; i++) {
+          treesA[i].crown.rotation.z = Math.sin(t * 2.1 + treesA[i].phase) * 0.045;
+        }
+        for (let i = 0; i < birdsA.length; i++) {
+          const b = birdsA[i];
+          b.root.position.set(b.x0 + t * 1.4, b.y0 + Math.sin(t * 2.0 + b.ph) * 0.45, b.z0 + t * 0.35);
+          const flap = Math.sin(t * 8.5 + b.ph) * 0.45;
+          b.wL.rotation.z = flap;
+          b.wR.rotation.z = -flap;
+        }
+        for (let i = 0; i < carsA.length; i++) {
+          const c = carsA[i];
+          c.mesh.position.z = c.z0 + Math.min(t, 2.2) * c.speed;
+        }
     
-        // 1) C1: Maket kota modern menyusut/morph menjadi bangunan rendah kayu-bata-batu (40.0 - 47.3)
-        const morphBase = smooth(41.0, 46.8, t);
-        for (let i = 0; i < morphLotsC.length; i++) {
-          const lot = morphLotsC[i];
-          const u = easeIO(clamp01((morphBase - lot.delay * 0.4) / (1 - lot.delay * 0.4)));
+        // Disintegrasi slow-motion menara hero
+        const quake = smoothRange(t, 0.9, 1.6) * (1 - smoothRange(t, 1.6, 2.3));
+        heroCore.position.x = Math.sin(t * 48) * 0.14 * quake;
+        const coreDissolve = smoothRange(t, 1.45, 3.2);
+        heroCore.scale.y = Math.max(0.08, 1 - coreDissolve * 0.92);
+        heroCore.position.y = 1.5 + 11.0 * heroCore.scale.y;
+        heroCoreMat.opacity = 1 - smoothRange(t, 2.2, 3.3);
+        heroCore.visible = heroCoreMat.opacity > 0.01;
+        heroCrown.material.opacity = 1 - smoothRange(t, 1.35, 2.25);
+        heroCrown.visible = heroCrown.material.opacity > 0.01;
     
-          // Gedung modern menyusut ke dasar
-          const modScaleY = Math.max(0.0001, lot.hMod * (1 - u));
-          if (u > 0.96) {
-            _dummy.position.set(0, -100, 0);
-            _dummy.scale.setScalar(0.0001);
+        // Waktu slow-motion fragmen: melambat pada L1, lalu melesat saat kejutan udara L2 (t > 4.6)
+        const rawElapsed = Math.max(0, t - 1.35);
+        const slowTime = rawElapsed <= 3.25
+          ? rawElapsed * 0.42
+          : 3.25 * 0.42 + (rawElapsed - 3.25) * 0.85;
+    
+        for (let i = 0; i < fragMeshesA.length; i++) {
+          const f = fragSpecsA[i];
+          const fe = slowTime - f.delay;
+          if (fe <= 0) {
+            fragMeshesA[i].visible = false;
           } else {
-            _dummy.position.set(lot.x, modScaleY * 0.5, lot.z);
-            _dummy.rotation.set(0, 0, 0);
-            _dummy.scale.set(lot.w * (1 - u * 0.15), modScaleY, lot.d * (1 - u * 0.15));
-          }
-          _dummy.updateMatrix();
-          modernInstC.setMatrixAt(i, _dummy.matrix);
-    
-          // Bangunan rendah kayu/bata/batu tumbuh menggantikannya
-          const lowGrow = smooth(0.22, 0.95, u);
-          if (lowGrow <= 0.005) {
-            _dummy.position.set(0, -100, 0);
-            _dummy.scale.setScalar(0.0001);
-            _dummy.updateMatrix();
-            lowBldgInstC.setMatrixAt(i, _dummy.matrix);
-            lowRoofInstC.setMatrixAt(i, _dummy.matrix);
-          } else {
-            const curH = lot.hLow * lowGrow;
-            _dummy.position.set(lot.x, curH * 0.5, lot.z);
-            _dummy.rotation.set(0, 0, 0);
-            _dummy.scale.set(lot.w * 0.92, curH, lot.d * 0.92);
-            _dummy.updateMatrix();
-            lowBldgInstC.setMatrixAt(i, _dummy.matrix);
-    
-            const roofH = 0.75 * lowGrow;
-            _dummy.position.set(lot.x, curH + roofH * 0.48, lot.z);
-            _dummy.rotation.set(0, Math.PI * 0.25, 0);
-            _dummy.scale.set(lot.w * 1.06, roofH, lot.d * 1.06);
-            _dummy.updateMatrix();
-            lowRoofInstC.setMatrixAt(i, _dummy.matrix);
+            fragMeshesA[i].visible = true;
+            sampleEulerTrack(bakedFragsA, i, fe, fragMeshesA[i]);
           }
         }
-        modernInstC.instanceMatrix.needsUpdate = true;
-        lowBldgInstC.instanceMatrix.needsUpdate = true;
-        lowRoofInstC.instanceMatrix.needsUpdate = true;
-        modernMatC.opacity = 1 - smooth(45.6, 47.4, t);
     
-        // 2) C1: Hantu wireframe pencakar langit, jembatan & pelabuhan runtuh (beat utama 47.3 - 53.8)
-        const wireAppear = smooth(45.4, 47.2, t);
-        const wireFadeOut = 1 - smooth(52.4, 54.0, t);
-        const wireAlpha = wireAppear * wireFadeOut;
-        wireGhostGroupC.visible = wireAlpha > 0.005;
-        wireMatSkyC.opacity = 0.85 * wireAlpha;
-        wireMatInfraC.opacity = 0.88 * wireAlpha;
+        // Cincin kejut datar (dua gelombang: saat pecah t=1.55 dan kejutan udara L2 t=4.65)
+        for (let i = 0; i < shockRingsA.length; i++) {
+          const sr = shockRingsA[i];
+          const u1 = clamp01((t - (1.55 + sr.delay)) / 2.2);
+          const u2 = clamp01((t - (4.65 + sr.delay * 0.7)) / 2.3);
+          const u = u2 > 0 ? u2 : u1;
+          const activeWave = (t >= 1.55 + sr.delay && u1 < 1) || (t >= 4.65 + sr.delay * 0.7 && u2 < 1);
+          sr.mesh.visible = activeWave;
+          if (activeWave) {
+            const rad = 2.8 + smooth(u) * (u2 > 0 ? 18.5 : 13.5);
+            sr.mesh.scale.set(rad, rad, 1);
+            sr.mat.opacity = Math.sin(u * Math.PI) * (u2 > 0 ? 0.68 : 0.55);
+          }
+        }
     
-        if (wireGhostGroupC.visible) {
-          for (let i = 0; i < wirePiecesC.length; i++) {
-            const wp = wirePiecesC[i];
-            const fallAge = Math.max(0, t - (47.3 + wp.delay));
-            if (fallAge <= 0) {
-              wp.mesh.position.copy(wp.p0);
-              wp.mesh.rotation.set(0, 0, 0);
-              wp.mesh.scale.setScalar(1);
-            } else {
-              const res = eulerBasis(wp.p0, wp.v0, fallAge, {
-                g: 7.4,
-                drag: 0.35,
-                floorY: 0.25,
-                restitution: 0.18,
-                outPos: _tmpPos,
-                outVel: _tmpVel,
-              });
-              wp.mesh.position.copy(res.pos);
-              wp.mesh.rotation.set(wp.vrx * fallAge, wp.vry * fallAge, wp.vrz * fallAge);
-              wp.mesh.scale.setScalar(Math.max(0.05, 1 - smooth(2.2, 4.6, fallAge) * 0.75));
+        // Kolom debu mengepul
+        for (let i = 0; i < dustPuffsA.length; i++) {
+          const dp = dustPuffsA[i];
+          const u = clamp01((t - (1.45 + dp.delay)) / 5.4);
+          dp.mesh.visible = u > 0.005;
+          if (dp.mesh.visible) {
+            const r = lerp(dp.r0, dp.rMax, smooth(u));
+            dp.mesh.position.set(
+              Math.cos(dp.ang) * r,
+              dp.y0 + u * 4.8,
+              -10 + Math.sin(dp.ang) * r
+            );
+            const sc = dp.scale0 * (0.7 + smooth(u) * 1.3);
+            dp.mesh.scale.setScalar(sc);
+            dp.mat.opacity = Math.sin(clamp01(u * 1.15) * Math.PI) * 0.34;
+          }
+        }
+    
+        updateCardBillboard(cardA, t, SET_X.A, cardWindowAlpha(t, 0.0, 7.2, 0.42));
+      }
+    
+      // ==========================================================================
+      // SET B (7.8 – 40.0) — PANTHEON, PLAZA SIANG, MAKRO RETAK & RUANG ARSIP 1824/1867
+      // Palet: terracotta #C08552, krem #E8DCC4, langit #A8C6E8
+      // ==========================================================================
+      const rngB = makePrng(202);
+      const stoneTexB = makeStonePlazaTex(23);
+      const brickTexB = makeRomanBrickTex('#C08552', 31);
+      const creamMatB = new THREE.MeshStandardMaterial({ color: '#E8DCC4', roughness: 0.78 });
+      const terraMatB = new THREE.MeshStandardMaterial({ map: brickTexB, roughness: 0.86 });
+      const roofTileMatB = new THREE.MeshStandardMaterial({ color: '#B4633B', roughness: 0.82 });
+      const woodMatB = new THREE.MeshStandardMaterial({ color: '#785234', roughness: 0.85 });
+    
+      // 1. Plaza berbatu berbatas (lantai pola batu + tepi pagar batu jelas)
+      const plazaFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(66, 0.5, 58),
+        new THREE.MeshStandardMaterial({ map: stoneTexB, roughness: 0.85 })
+      );
+      plazaFloor.position.set(8, -0.25, -3);
+      gB.add(plazaFloor);
+    
+      // Langkan/batas plaza
+      const borderSpecsB = [
+        [8, 0.45, 25.5, 66, 0.9, 1.0],
+        [8, 0.45, -31.5, 66, 0.9, 1.0],
+        [-24.5, 0.45, -3, 1.0, 0.9, 58],
+      ];
+      borderSpecsB.forEach(([bx, by, bz, bw, bh, bd]) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), creamMatB);
+        b.position.set(bx, by, bz);
+        gB.add(b);
+      });
+    
+      // 2. Backdrop langit siang Romawi TERANG #A8C6E8 + perbukitan & akuaduk (4 sisi enclosure)
+      const skyTexB = makeSkyBackdropTex(
+        '#89B5E2',
+        '#A8C6E8',
+        '#E8DCC4',
+        { x: 0.25, y: 0.28, r: 0.42, core: 'rgba(255,253,240,0.92)', halo: 'rgba(255,235,190,0.38)', cloudColor: 'rgba(255,255,255,0.68)' },
+        { type: 'hills', farColor: '#8CA3BC', nearColor: '#B59B7D' },
+        209
+      );
+      const skyMatB = new THREE.MeshBasicMaterial({ map: skyTexB, side: THREE.DoubleSide });
+      [
+        [8, 26, -42, 130, 62, 0],
+        [-34, 26, -4, 110, 62, Math.PI / 2],
+        [54, 26, -4, 110, 62, -Math.PI / 2],
+        [8, 26, 36, 130, 62, Math.PI],
+      ].forEach(([sx, sy, sz, sw, sh, ry]) => {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), skyMatB);
+        p.position.set(sx, sy, sz);
+        p.rotation.y = ry;
+        gB.add(p);
+      });
+    
+      // 3. Deretan bangunan bata Romawi membingkai plaza kiri, belakang, dan depan
+      const buildRomanHouse = (x, z, w, h, d, rotY = 0) => {
+        const hg = new THREE.Group();
+        hg.position.set(x, 0, z);
+        hg.rotation.y = rotY;
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), terraMatB);
+        wall.position.y = h * 0.5;
+        hg.add(wall);
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.42, d + 0.5), creamMatB);
+        cornice.position.y = h + 0.15;
+        hg.add(cornice);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 2.6, 4), roofTileMatB);
+        roof.rotation.y = Math.PI / 4;
+        roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+        roof.position.y = h + 1.65;
+        hg.add(roof);
+        // Jendela gelap berbingkai krem
+        const winMat = new THREE.MeshStandardMaterial({ color: '#453428', roughness: 0.9 });
+        for (let i = -1; i <= 1; i++) {
+          const wf = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.7, 0.18), creamMatB);
+          wf.position.set(i * (w * 0.27), h * 0.6, d * 0.5 + 0.04);
+          const wg = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.35, 0.22), winMat);
+          wg.position.set(i * (w * 0.27), h * 0.6, d * 0.5 + 0.06);
+          hg.add(wf, wg);
+        }
+        gB.add(hg);
+      };
+      // Sisi kiri (-X)
+      buildRomanHouse(-19.5, -18, 7.5, 9.2, 10.0, Math.PI / 2);
+      buildRomanHouse(-19.5, -4, 7.5, 8.2, 10.5, Math.PI / 2);
+      buildRomanHouse(-19.5, 10, 7.5, 9.6, 10.5, Math.PI / 2);
+      // Sisi belakang (-Z)
+      buildRomanHouse(-12, -28.5, 11.5, 8.8, 7.0, 0);
+      buildRomanHouse(16, -28.5, 11.5, 9.4, 7.0, 0);
+      buildRomanHouse(29, -25.5, 10.0, 8.4, 7.5, -0.2);
+      // Sisi depan (+Z) framing
+      buildRomanHouse(-8, 22.0, 12.0, 7.6, 6.5, Math.PI);
+      buildRomanHouse(10, 22.5, 12.0, 7.2, 6.5, Math.PI);
+      buildRomanHouse(26, 21.5, 10.5, 8.0, 6.5, Math.PI);
+    
+      // 4. Tenda pasar Romawi (4 tenda) + umbul-umbul berkibar + obelisk kecil + air mancur + pohon sipres
+      const pennantsB = [];
+      const tentColors = ['#C08552', '#B7553B', '#D4A55D', '#A96643'];
+      [
+        [-12.5, 6.0, 0.2],
+        [-12.0, 14.5, 0.1],
+        [22.5, -16.5, -0.35],
+        [5.5, 15.8, Math.PI],
+      ].forEach(([tx, tz, ry], idx) => {
+        const tg = new THREE.Group();
+        tg.position.set(tx, 0, tz);
+        tg.rotation.y = ry;
+        [[-1.6, -1.1], [1.6, -1.1], [-1.6, 1.1], [1.6, 1.1]].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.7, 6), woodMatB);
+          post.position.set(px, 1.35, pz);
+          tg.add(post);
+        });
+        const awning = new THREE.Mesh(
+          new THREE.BoxGeometry(3.7, 0.14, 2.7),
+          new THREE.MeshStandardMaterial({ color: tentColors[idx], roughness: 0.9 })
+        );
+        awning.position.set(0, 2.75, 0);
+        awning.rotation.x = 0.14;
+        tg.add(awning);
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.95, 0.9), woodMatB);
+        counter.position.set(0, 0.48, 0.45);
+        tg.add(counter);
+        // Amfora tanah liat di kios
+        for (let a = 0; a < 3; a++) {
+          const amph = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 8, 8),
+            new THREE.MeshStandardMaterial({ color: '#C67B49', roughness: 0.85 })
+          );
+          amph.scale.set(0.85, 1.45, 0.85);
+          amph.position.set(-0.9 + a * 0.85, 1.25, 0.45);
+          tg.add(amph);
+        }
+        const pen = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, 0.34),
+          new THREE.MeshStandardMaterial({ color: '#E8DCC4', side: THREE.DoubleSide })
+        );
+        pen.position.set(1.9, 3.05, 0);
+        tg.add(pen);
+        pennantsB.push({ mesh: pen, ph: idx * 1.5 });
+        gB.add(tg);
+      });
+    
+      // Tiang Obelisk kecil di tengah plaza (local 14.5, 0, 1.0)
+      const obeliskGrp = new THREE.Group();
+      obeliskGrp.position.set(14.5, 0, 1.0);
+      const obBase1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.6, 2.8), creamMatB);
+      obBase1.position.y = 0.3;
+      const obBase2 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 1.9), creamMatB);
+      obBase2.position.y = 1.2;
+      const obShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.62, 6.2, 4),
+        new THREE.MeshStandardMaterial({ color: '#D7C3A5', roughness: 0.7 })
+      );
+      obShaft.rotation.y = Math.PI / 4;
+      obShaft.position.y = 4.9;
+      const obTip = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.85, 4),
+        new THREE.MeshStandardMaterial({ color: '#E6BD6A', metalness: 0.45, roughness: 0.35 })
+      );
+      obTip.rotation.y = Math.PI / 4;
+      obTip.position.y = 8.4;
+      obeliskGrp.add(obBase1, obBase2, obShaft, obTip);
+      gB.add(obeliskGrp);
+    
+      // Kolam air mancur beriak di plaza (local 8.0, 0, 8.5)
+      const fountainGrp = new THREE.Group();
+      fountainGrp.position.set(8.0, 0, 8.5);
+      const fRim = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.0, 0.72, 24, 1, true), creamMatB);
+      fRim.position.y = 0.36;
+      const fRimTop = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.18, 8, 24), creamMatB);
+      fRimTop.rotation.x = Math.PI / 2;
+      fRimTop.position.y = 0.72;
+      const fWaterMat = new THREE.MeshStandardMaterial({ color: '#5DA6D6', roughness: 0.18, metalness: 0.15 });
+      const fWater = new THREE.Mesh(new THREE.CircleGeometry(2.75, 24), fWaterMat);
+      fWater.rotation.x = -Math.PI / 2;
+      fWater.position.y = 0.58;
+      const fSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 1.6, 12), creamMatB);
+      fSpout.position.y = 0.8;
+      const fJet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.35, 1.35, 10),
+        new THREE.MeshBasicMaterial({ color: '#DDF2FF', transparent: true, opacity: 0.65 })
+      );
+      fJet.position.y = 2.05;
+      fountainGrp.add(fRim, fRimTop, fWater, fSpout, fJet);
+      gB.add(fountainGrp);
+    
+      // Pohon sipres di pinggir plaza
+      const treesB = [];
+      [
+        [-14.5, -18.5], [-14.5, -1.5], [14.5, -21.5], [22.0, -21.0], [22.5, 16.0], [-4.0, 16.5],
+      ].forEach(([tx, tz], i) => {
+        const tr = addSimpleTree(gB, tx, 0, tz, 1.15 + (i % 2) * 0.2, '#4F7A48', '#6B4F37', 'cypress');
+        treesB.push({ crown: tr.crown, ph: i * 1.2 });
+      });
+    
+      // Awan siang bergerak & burung layang-layang Set B
+      const cloudsB = [];
+      const cloudMatB = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.74 });
+      for (let i = 0; i < 6; i++) {
+        const cg = new THREE.Group();
+        const x0 = -24 + i * 14;
+        cg.position.set(x0, 27 + (i % 2) * 3.5, -34 - (i % 3) * 3);
+        for (let p = 0; p < 3; p++) {
+          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.2 + p * 0.3, 10, 8), cloudMatB);
+          pf.scale.set(2.0, 0.55, 0.7);
+          pf.position.set((p - 1) * 2.5, (p % 2) * 0.4, 0);
+          cg.add(pf);
+        }
+        gB.add(cg);
+        cloudsB.push({ mesh: cg, x0, speed: 0.35 + (i % 3) * 0.12 });
+      }
+    
+      // 5. PANTHEON (sumbu kubah di local 0, 0, -14; kubah lathe cutaway terbuka menghadap +X)
+      const pantheonGrp = new THREE.Group();
+      pantheonGrp.position.set(0, 0, -14);
+      gB.add(pantheonGrp);
+    
+      const R_OUT = 10.2;
+      const R_IN = 8.9;
+      const H_DRUM = 9.4;
+      // LatheGeometry: phi = PI/2 adalah +X. Buka sektor lebar 115 derajat berpusat di +X:
+      // Terbuka pada [0.18*PI, 0.82*PI], padat pada [0.82*PI, 2.18*PI] (phiLength = 1.36*PI)
+      const PHI_START = 0.82 * Math.PI;
+      const PHI_LEN = 1.36 * Math.PI;
+    
+      const domePts = [];
+      // Profil luar naik dari dasar hingga bibir okulus
+      domePts.push(new THREE.Vector2(R_OUT, 0));
+      domePts.push(new THREE.Vector2(R_OUT, H_DRUM));
+      const arcSteps = 18;
+      for (let i = 1; i <= arcSteps; i++) {
+        const a = (i / arcSteps) * (Math.PI * 0.42);
+        const r = lerp(R_OUT, 2.4, 1 - Math.cos(a));
+        const y = H_DRUM + Math.sin(a) * 8.6;
+        domePts.push(new THREE.Vector2(r, y));
+      }
+      // Bibir okulus & profil dalam turun kembali ke lantai
+      for (let i = arcSteps; i >= 0; i--) {
+        const a = (i / arcSteps) * (Math.PI * 0.42);
+        const r = lerp(R_IN, 2.0, 1 - Math.cos(a));
+        const y = H_DRUM + Math.sin(a) * 7.8;
+        domePts.push(new THREE.Vector2(r, y));
+      }
+      domePts.push(new THREE.Vector2(R_IN, 0));
+      domePts.push(new THREE.Vector2(R_OUT, 0));
+    
+      const domeGeo = new THREE.LatheGeometry(domePts, 42, PHI_START, PHI_LEN);
+      const domeMat = new THREE.MeshStandardMaterial({
+        color: '#D8C6AC',
+        roughness: 0.84,
+        side: THREE.DoubleSide,
+      });
+      const pantheonShell = new THREE.Mesh(domeGeo, domeMat);
+      pantheonGrp.add(pantheonShell);
+    
+      // Sabuk bata terakota eksterior drum Pantheon
+      const bandMat = new THREE.MeshStandardMaterial({ color: '#C08552', roughness: 0.85, side: THREE.DoubleSide });
+      [3.1, 6.4, 9.2].forEach((by) => {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(R_OUT + 0.14, R_OUT + 0.14, 0.48, 36, 1, true, PHI_START, PHI_LEN),
+          bandMat
+        );
+        band.position.y = by;
+        pantheonGrp.add(band);
+      });
+    
+      // Lantai marmer interior Pantheon
+      const panFloor = new THREE.Mesh(
+        new THREE.CircleGeometry(R_IN + 0.1, 36),
+        new THREE.MeshStandardMaterial({ map: stoneTexB, color: '#EFE5D1', roughness: 0.55 })
+      );
+      panFloor.rotation.x = -Math.PI / 2;
+      panFloor.position.y = 0.08;
+      pantheonGrp.add(panFloor);
+    
+      // Kolom Korintus interior sepanjang dinding lengkung padat
+      const colMat = new THREE.MeshStandardMaterial({ color: '#E8DCC4', roughness: 0.62 });
+      const capMat = new THREE.MeshStandardMaterial({ color: '#D4B483', roughness: 0.55 });
+      for (let i = 0; i < 9; i++) {
+        const u = (i + 0.5) / 9;
+        const phi = PHI_START + u * PHI_LEN;
+        const cx = Math.sin(phi) * (R_IN - 0.85);
+        const cz = Math.cos(phi) * (R_IN - 0.85);
+        const col = new THREE.Group();
+        col.position.set(cx, 0.08, cz);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.95), creamMatB);
+        plinth.position.y = 0.27;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 7.6, 12), colMat);
+        shaft.position.y = 4.35;
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.34, 0.65, 12), capMat);
+        cap.position.y = 8.4;
+        col.add(plinth, shaft, cap);
+        pantheonGrp.add(col);
+      }
+    
+      // Dressing interior (orkestrator): relung dinding + patung perunggu + altar pusat + medali lantai
+      {
+        const nicheMat = new THREE.MeshStandardMaterial({ color: '#7A5C3E', roughness: 0.7 });
+        const nicheInMat = new THREE.MeshStandardMaterial({ color: '#B4622D', roughness: 0.75 });
+        const bronzeMat = new THREE.MeshStandardMaterial({ color: '#8A6B42', roughness: 0.45, metalness: 0.35 });
+        for (let i = 0; i < 7; i++) {
+          const phi = PHI_START + ((i + 1) / 8) * PHI_LEN;
+          const nx = Math.sin(phi) * (R_IN - 0.22);
+          const nz = Math.cos(phi) * (R_IN - 0.22);
+          const niche = new THREE.Group();
+          niche.position.set(nx, 0.08, nz);
+          niche.rotation.y = phi;
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 5.0, 0.34), nicheMat);
+          frame.position.y = 2.9;
+          const inner = new THREE.Mesh(new THREE.BoxGeometry(1.35, 4.1, 0.4), nicheInMat);
+          inner.position.y = 2.75;
+          const sill = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.35, 0.5), capMat);
+          sill.position.y = 0.35;
+          niche.add(frame, inner, sill);
+          pantheonGrp.add(niche);
+        }
+        for (let i = 0; i < 4; i++) {
+          const phi = PHI_START + (0.16 + i * 0.225) * PHI_LEN;
+          const sx = Math.sin(phi) * (R_IN - 2.6);
+          const sz = Math.cos(phi) * (R_IN - 2.6);
+          const st = new THREE.Group();
+          st.position.set(sx, 0.08, sz);
+          st.rotation.y = phi + Math.PI;
+          const pl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), creamMatB);
+          pl.position.y = 0.35;
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.42, 1.9, 10), bronzeMat);
+          body.position.y = 1.65;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), bronzeMat);
+          head.position.y = 2.85;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.16), bronzeMat);
+          arm.position.set(0.18, 2.15, 0.1);
+          arm.rotation.z = -0.5;
+          st.add(pl, body, head, arm);
+          pantheonGrp.add(st);
+        }
+        const altar = new THREE.Group();
+        altar.position.set(-0.9, 0.08, -0.6);
+        const aBase = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.85, 0.75, 20), creamMatB);
+        aBase.position.y = 0.37;
+        const aSlab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.35, 1.5), capMat);
+        aSlab.position.y = 0.92;
+        const aBlock = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.15, 0.7), bronzeMat);
+        aBlock.position.y = 1.67;
+        altar.add(aBase, aSlab, aBlock);
+        pantheonGrp.add(altar);
+        const medallion = new THREE.Mesh(
+          new THREE.RingGeometry(2.2, 3.4, 36),
+          new THREE.MeshStandardMaterial({ color: '#B4622D', roughness: 0.8 })
+        );
+        medallion.rotation.x = -Math.PI / 2;
+        medallion.position.set(-0.9, 0.12, -0.6);
+        pantheonGrp.add(medallion);
+      }
+
+      // Kaset/cincin kubah interior (coffered rings)
+      for (let r = 0; r < 4; r++) {
+        const a = 0.18 + r * 0.28;
+        const rad = lerp(R_IN - 0.15, 2.3, 1 - Math.cos(a));
+        const yy = H_DRUM + Math.sin(a) * 7.7;
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(rad, 0.16, 6, 36, PHI_LEN),
+          new THREE.MeshStandardMaterial({ color: '#C9B393', roughness: 0.8 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.rotation.z = -(PHI_START - Math.PI / 2);
+        ring.position.y = yy;
+        pantheonGrp.add(ring);
+      }
+    
+      // Berkas cahaya okulus dari lubang kubah + partikel debu bercahaya
+      const oculusBeamMat = new THREE.MeshBasicMaterial({
+        color: '#FFF4D2',
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const oculusBeam = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 4.4, 17.6, 24, 1, true), oculusBeamMat);
+      oculusBeam.position.set(-1.3, 8.9, -0.8);
+      oculusBeam.rotation.z = 0.14;
+      oculusBeam.rotation.x = -0.08;
+      pantheonGrp.add(oculusBeam);
+    
+      const oculusSpot = new THREE.Mesh(
+        new THREE.CircleGeometry(4.1, 24),
+        new THREE.MeshBasicMaterial({ color: '#FFF6D8', transparent: true, opacity: 0.42, depthWrite: false })
+      );
+      oculusSpot.rotation.x = -Math.PI / 2;
+      oculusSpot.position.set(-2.5, 0.12, -1.5);
+      pantheonGrp.add(oculusSpot);
+    
+      const oculusLight = new THREE.PointLight('#FFE8B8', 2.4, 24, 1.5);
+      oculusLight.position.set(-1.2, 11.5, -0.8);
+      pantheonGrp.add(oculusLight);
+    
+      // Portiko depan Pantheon menghadap +Z (di tepi lengkung padat sekitar z = +10.2)
+      const portico = new THREE.Group();
+      portico.position.set(-1.8, 0, 10.6);
+      const pFloor = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.55, 5.2), creamMatB);
+      pFloor.position.y = 0.27;
+      portico.add(pFloor);
+      for (let i = 0; i < 6; i++) {
+        const cx = -4.5 + i * 1.8;
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 7.6, 10), colMat);
+        sh.position.set(cx, 4.35, 1.8);
+        portico.add(sh);
+      }
+      const entab = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.25, 5.4), creamMatB);
+      entab.position.y = 8.75;
+      portico.add(entab);
+      // Pedimen segitiga
+      const pedShape = new THREE.Shape();
+      pedShape.moveTo(-5.8, 0);
+      pedShape.lineTo(5.8, 0);
+      pedShape.lineTo(0, 2.9);
+      pedShape.closePath();
+      const pediment = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(pedShape, { depth: 5.2, bevelEnabled: false }),
+        creamMatB
+      );
+      pediment.position.set(0, 9.35, -2.6);
+      portico.add(pediment);
+      pantheonGrp.add(portico);
+    
+      // 6. BEAT MAKRO RETAK MENYEMBUH DI MEJA BATU DI PLAZA (local 18, 0, 10)
+      const testTableGrp = new THREE.Group();
+      testTableGrp.position.set(18.0, 0, 10.0);
+      gB.add(testTableGrp);
+    
+      const tLegL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.45, 1.65), creamMatB);
+      tLegL.position.set(-1.35, 0.72, 0);
+      const tLegR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.45, 1.65), creamMatB);
+      tLegR.position.set(1.35, 0.72, 0);
+      const tTop = new THREE.Mesh(new RoundedBoxGeometry(3.8, 0.24, 2.25, 2, 0.05), creamMatB);
+      tTop.position.y = 1.54;
+      testTableGrp.add(tLegL, tLegR, tTop);
+    
+      // Lempeng uji beton Romawi terbelah retak di tengah meja
+      const concTex = makeConcreteTex('#BFB6A4', 41);
+      const slabMat = new THREE.MeshStandardMaterial({ map: concTex, roughness: 0.88 });
+      const slabLeft = new THREE.Mesh(new RoundedBoxGeometry(1.18, 0.32, 1.42, 2, 0.03), slabMat);
+      slabLeft.position.set(-0.64, 1.82, 0);
+      const slabRight = new THREE.Mesh(new RoundedBoxGeometry(1.18, 0.32, 1.42, 2, 0.03), slabMat);
+      slabRight.position.set(0.64, 1.82, 0);
+      const crackBase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.2, 1.38),
+        new THREE.MeshStandardMaterial({ color: '#3B342B', roughness: 0.95 })
+      );
+      crackBase.position.set(0, 1.74, 0);
+      testTableGrp.add(slabLeft, slabRight, crackBase);
+    
+      // Tetes air hujan meresap ke retakan & kristal kalsit putih tumbuh menyembuhkan retak
+      const waterDropsB = [];
+      const dropMatB = new THREE.MeshStandardMaterial({ color: '#78C6F2', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.85 });
+      for (let i = 0; i < 8; i++) {
+        const dr = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), dropMatB);
+        dr.scale.set(0.8, 1.35, 0.8);
+        testTableGrp.add(dr);
+        waterDropsB.push({ mesh: dr, z: -0.52 + i * 0.15, ph: i * 0.32 });
+      }
+    
+      const calciteCrystals = [];
+      const calciteMat = new THREE.MeshStandardMaterial({
+        color: '#FBF7EE',
+        emissive: '#FFE4A8',
+        emissiveIntensity: 0.25,
+        roughness: 0.42,
+      });
+      for (let i = 0; i < 16; i++) {
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085, 0), calciteMat);
+        const zPos = -0.62 + (i / 15) * 1.24;
+        cr.position.set((i % 2 === 0 ? -0.025 : 0.025), 1.82, zPos);
+        cr.scale.setScalar(0.001);
+        testTableGrp.add(cr);
+        calciteCrystals.push({ mesh: cr, delay: (i / 16) * 0.55 });
+      }
+    
+      // Properti samping lempeng: mangkuk abu pozzolan & cetok logam
+      const ashBowl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.22, 0.22, 12),
+        new THREE.MeshStandardMaterial({ color: '#B46842', roughness: 0.85 })
+      );
+      ashBowl.position.set(-1.52, 1.77, 0.52);
+      const ashMound = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 10, 8),
+        new THREE.MeshStandardMaterial({ color: '#6E645D', roughness: 0.96 })
+      );
+      ashMound.scale.set(1, 0.45, 1);
+      ashMound.position.set(-1.52, 1.88, 0.52);
+      const trowelBlade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 0.42, 4),
+        new THREE.MeshStandardMaterial({ color: '#9BA4AD', metalness: 0.65, roughness: 0.35 })
+      );
+      trowelBlade.rotation.x = Math.PI / 2;
+      trowelBlade.scale.set(1, 1, 0.12);
+      trowelBlade.position.set(1.48, 1.7, 0.38);
+      testTableGrp.add(ashBowl, ashMound, trowelBlade);
+    
+      // 7. RUANG ARSIP 1824 / 1867 BERDINDING MENEMPEL DI SISI TIMUR PLAZA
+      // Area ruang: local X=[27..43], Z=[-6..10], Y=[0..8.2]; pintu masuk dari plaza di X=27, Z=2
+      const archRoom = new THREE.Group();
+      archRoom.position.set(35.0, 0, 2.0); // pusat ruangan di local (35, 0, 2) => world (155, 0, 2)
+      gB.add(archRoom);
+    
+      const arFloorMat = new THREE.MeshStandardMaterial({ color: '#B87C52', roughness: 0.82 });
+      const arWallMat = new THREE.MeshStandardMaterial({ map: brickTexB, color: '#D6A578', roughness: 0.86 });
+      const arPlasterMat = new THREE.MeshStandardMaterial({ color: '#E8DCC4', roughness: 0.85 });
+    
+      // Item 1: Lantai ruangan arsip berbatas
+      const arFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 16), arFloorMat);
+      arFloor.position.y = 0.15;
+      archRoom.add(arFloor);
+    
+      // Item 2: Plafon berbalok kayu (menutup atas agar tidak ada ruang kosong)
+      const arCeil = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.4, 16.2), arPlasterMat);
+      arCeil.position.y = 8.0;
+      archRoom.add(arCeil);
+      for (let b = -6; b <= 6; b += 3) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.42, 0.38), woodMatB);
+        beam.position.set(0, 7.62, b);
+        archRoom.add(beam);
+      }
+    
+      // Item 3: Dinding Barat (-X, x=-8) dengan PINTU TERBUKA menghadap plaza (lebar 4.8, tinggi 5.8)
+      const wWestL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.0, 5.6), arWallMat);
+      wWestL.position.set(-8, 4.0, -5.2);
+      const wWestR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.0, 5.6), arWallMat);
+      wWestR.position.set(-8, 4.0, 5.2);
+      const wWestTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.2, 4.8), arWallMat);
+      wWestTop.position.set(-8, 6.9, 0);
+      const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 5.2), creamMatB);
+      doorFrameTop.position.set(-8, 5.8, 0);
+      archRoom.add(wWestL, wWestR, wWestTop, doorFrameTop);
+    
+      // Dinding Timur (+X, x=+8) dengan jendela lengkung keluar besar
+      const wEastL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.0, 5.6), arWallMat);
+      wEastL.position.set(8, 4.0, -5.2);
+      const wEastR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.0, 5.6), arWallMat);
+      wEastR.position.set(8, 4.0, 5.2);
+      const wEastTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, 4.8), arWallMat);
+      wEastTop.position.set(8, 6.8, 0);
+      const wEastBot = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.5, 4.8), arWallMat);
+      wEastBot.position.set(8, 0.75, 0);
+      archRoom.add(wEastL, wEastR, wEastTop, wEastBot);
+    
+      // Item 4: Dinding Utara (-Z, z=-8) berjendela cahaya + berkas sinar masuk
+      const wNorthL = new THREE.Mesh(new THREE.BoxGeometry(5.5, 8.0, 0.6), arWallMat);
+      wNorthL.position.set(-5.25, 4.0, -8);
+      const wNorthR = new THREE.Mesh(new THREE.BoxGeometry(5.5, 8.0, 0.6), arWallMat);
+      wNorthR.position.set(5.25, 4.0, -8);
+      const wNorthTop = new THREE.Mesh(new THREE.BoxGeometry(5.0, 2.2, 0.6), arWallMat);
+      wNorthTop.position.set(0, 6.9, -8);
+      const wNorthBot = new THREE.Mesh(new THREE.BoxGeometry(5.0, 2.2, 0.6), arWallMat);
+      wNorthBot.position.set(0, 1.1, -8);
+      const winGlow = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.8, 3.6),
+        new THREE.MeshBasicMaterial({ color: '#FFF7E4', side: THREE.DoubleSide })
+      );
+      winGlow.position.set(0, 4.0, -7.85);
+      const winRay = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.6, 8.5),
+        new THREE.MeshBasicMaterial({ color: '#FFF1CE', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+      );
+      winRay.position.set(0, 3.1, -4.4);
+      winRay.rotation.x = -0.68;
+      archRoom.add(wNorthL, wNorthR, wNorthTop, wNorthBot, winGlow, winRay);
+    
+      // Dinding Selatan (+Z, z=+8) penuh
+      const wSouth = new THREE.Mesh(new THREE.BoxGeometry(16.0, 8.0, 0.6), arWallMat);
+      wSouth.position.set(0, 4.0, 8);
+      archRoom.add(wSouth);
+    
+      // Item 5 & 6: Dua rak buku kayu besar penuh buku & gulungan perkamen
+      const bookColors = ['#8F3B2E', '#3A5870', '#5B6B42', '#9C7A3C', '#6E4B3B', '#B89D72'];
+      const buildBookshelf = (bx, bz, rotY) => {
+        const sg = new THREE.Group();
+        sg.position.set(bx, 0.3, bz);
+        sg.rotation.y = rotY;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(4.6, 5.2, 0.18), woodMatB);
+        back.position.set(0, 2.6, -0.35);
+        sg.add(back);
+        [-2.25, 2.25].forEach((sx) => {
+          const side = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.2, 0.85), woodMatB);
+          side.position.set(sx, 2.6, 0);
+          sg.add(side);
+        });
+        for (let row = 0; row < 5; row++) {
+          const ry = 0.25 + row * 1.12;
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.12, 0.84), woodMatB);
+          plank.position.set(0, ry, 0);
+          sg.add(plank);
+          if (row < 4) {
+            for (let bk = 0; bk < 12; bk++) {
+              const bh = 0.55 + (bk % 3) * 0.14;
+              const book = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, bh, 0.52),
+                new THREE.MeshStandardMaterial({ color: bookColors[(row * 5 + bk) % bookColors.length], roughness: 0.8 })
+              );
+              book.position.set(-1.95 + bk * 0.35, ry + 0.06 + bh * 0.5, 0.04);
+              sg.add(book);
             }
           }
         }
+        archRoom.add(sg);
+      };
+      buildBookshelf(-3.2, 7.1, Math.PI);
+      buildBookshelf(3.2, 7.1, Math.PI);
+      buildBookshelf(5.0, -7.1, 0);
     
-        // 3) C2: Bendungan Hoover X-ray (53.8 - 64.1) & transisi terbang C->D (64.1 - 65.4)
-        const transCD = smooth(63.9, 65.3, t);
-        const damVis = 1 - transCD;
-        const coolingProg = smooth(56.5, 62.8, t);
-    
-        // Inti oranye panas membara lalu perlahan diredam oleh pipa pendingin biru
-        const heatPulse = 0.88 + 0.12 * Math.sin(t * 6.5);
-        const heatLevel = lerp(1.0, 0.36, coolingProg) * heatPulse * damVis;
-        heatCoreMatC.emissiveIntensity = 2.4 * heatLevel;
-        heatCoreMatC.opacity = 0.76 * lerp(1.0, 0.48, coolingProg) * damVis;
-        heatCoreMatC.color.setHex(0xFF5E2B).lerp(new THREE.Color(0xC85A38), coolingProg * 0.55);
-    
-        const pipeGlow = (1.1 + coolingProg * 1.15 + 0.22 * Math.sin(t * 8.0)) * damVis;
-        pipeMatC.emissiveIntensity = pipeGlow;
-        pipeMatC.opacity = 0.95 * damVis;
-        coolantMatC.opacity = 0.95 * damVis;
-    
-        damSolidMatC.opacity = damVis;
-        damXrayMatC.opacity = 0.22 * damVis;
-        damXrayWireC.material.opacity = 0.16 * damVis;
-        diagSeamMatC.opacity = 0.92 * damVis;
-        damAssemblyC.position.y = -transCD * 2.2;
-        damAssemblyC.visible = damVis > 0.01;
-    
-        lightCCore.intensity = 42 * hooverFocus * heatLevel;
-        lightCPipes.intensity = 44 * hooverFocus * (0.45 + coolingProg * 0.85) * damVis;
-    
-        // Riak halus air danau di belakang bendungan
-        lakeMeshC.position.y = 14.8 + Math.sin(t * 1.8) * 0.06 - transCD * 3.5;
-    
-        // Pulsa pendingin bergerak cepat sepanjang 13 lapis pipa zig-zag
-        if (damAssemblyC.visible) {
-          for (let i = 0; i < COOLANT_COUNT_C; i++) {
-            const cd = coolantDataC[i];
-            const curve = pipeCurvesC[cd.curveIdx];
-            const u = (cd.phase + t * cd.speed * (0.8 + coolingProg * 0.8)) % 1;
-            curve.getPoint(u, _tmpPos);
-            _dummy.position.copy(_tmpPos);
-            _dummy.rotation.set(0, 0, 0);
-            _dummy.scale.setScalar(cd.size * (0.75 + coolingProg * 0.45));
-            _dummy.updateMatrix();
-            coolantInstC.setMatrixAt(i, _dummy.matrix);
-          }
-          coolantInstC.instanceMatrix.needsUpdate = true;
-        }
-    
-        // Visual transisi terbang C -> D: sungai mengalir deras menembus bendungan yang memudar
-        const surgeVis = smooth(63.4, 64.4, t) * (1 - smooth(65.3, 66.0, t));
-        transRiverMeshC.visible = surgeVis > 0.005;
-        transRiverMatC.opacity = 0.86 * surgeVis;
-        foamInstC.visible = surgeVis > 0.005;
-        foamMatC.opacity = 0.78 * surgeVis;
-        if (foamInstC.visible) {
-          for (let i = 0; i < FOAM_COUNT_C; i++) {
-            const fm = foamDataC[i];
-            const u = (fm.phase + (t - 63.4) * fm.speed) % 1;
-            transRiverCurveC.getPoint(u, _tmpPos);
-            _dummy.position.set(_tmpPos.x, _tmpPos.y + 0.35 + Math.sin(t * 7 + i) * 0.14, _tmpPos.z + fm.lat);
-            _dummy.rotation.set(t * 2 + i, t * 1.5, 0);
-            _dummy.scale.setScalar(fm.size * (0.6 + surgeVis * 0.6));
-            _dummy.updateMatrix();
-            foamInstC.setMatrixAt(i, _dummy.matrix);
-          }
-          foamInstC.instanceMatrix.needsUpdate = true;
-        }
-    
-        // Kartu C: tampil penuh 40.8 - 63.4, fade 0.6
-        const cCard = cardWindowAlpha(t, 40.8, 63.4, 0.6, false);
-        updateCardBillboard(cardC, camState, SET_X.C, cCard);
-      }
-    
-      // =========================================================================
-      // SET D (64.7 - 70.9 dtk): SATU HARI DI KOTA KAYU & JALAN BATU (SIKLUS CEPAT)
-      // =========================================================================
-      const randD = makePrng(4004);
-    
-      // Pencahayaan siklus hari penuh (pagi -> siang -> senja -> malam redup berpendar obor)
-      const lightDSun = new THREE.DirectionalLight(0xFFF0D4, 2.0);
-      lightDSun.position.set(-22, 16, 12);
-      const lightDHemi = new THREE.HemisphereLight(0xA8C8E0, 0x3D352E, 1.0);
-      const lightDLantern1 = new THREE.PointLight(0xF27405, 0, 22, 1.5);
-      lightDLantern1.position.set(-3.6, 3.6, 9.0);
-      const lightDLantern2 = new THREE.PointLight(0xF27405, 0, 22, 1.5);
-      lightDLantern2.position.set(3.8, 3.6, -1.5);
-      const lightDLanternPier = new THREE.PointLight(0xF58A1F, 0, 20, 1.5);
-      lightDLanternPier.position.set(1.6, 3.0, -17.5);
-      const lightDFireGlow = new THREE.PointLight(0xFF5511, 0, 32, 1.4);
-      lightDFireGlow.position.set(-10.5, 6.5, -5.5);
-      gD.add(lightDSun, lightDHemi, lightDLantern1, lightDLantern2, lightDLanternPier, lightDFireGlow);
-    
-      // Kubah langit dinamis Set D (warna berubah halus per fase hari)
-      const skyMatD = new THREE.MeshBasicMaterial({
-        color: 0x9EB6C8,
-        side: THREE.BackSide,
-        fog: false,
+      // Item 7: Meja kerja arsip besar di tengah ruangan (local 0.5, 0, 0 => world 155.5, 0, 2)
+      const desk = new THREE.Group();
+      desk.position.set(0.5, 0.3, 0);
+      const dTop = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.18, 5.4, 2, 0.04), woodMatB);
+      dTop.position.y = 1.45;
+      desk.add(dTop);
+      [[-1.05, -2.35], [1.05, -2.35], [-1.05, 2.35], [1.05, 2.35]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.22), woodMatB);
+        leg.position.set(lx, 0.72, lz);
+        desk.add(leg);
       });
-      const skyDomeD = new THREE.Mesh(new THREE.SphereGeometry(84, 24, 16), skyMatD);
-      skyDomeD.position.set(0, 8, -4);
-      gD.add(skyDomeD);
+      archRoom.add(desk);
     
-      // Cakram matahari / bulan kecil di langit
-      const sunDiscMatD = new THREE.MeshBasicMaterial({
-        color: 0xFFE6B0,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const sunDiscD = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), sunDiscMatD);
-      gD.add(sunDiscD);
-    
-      // Tekstur kayu lapuk (#6E4E37) dan jalan batu basah (#5A626A)
-      const woodCanvasD = document.createElement('canvas');
-      woodCanvasD.width = 256;
-      woodCanvasD.height = 256;
-      const wCtxD = woodCanvasD.getContext('2d');
-      wCtxD.fillStyle = '#6E4E37';
-      wCtxD.fillRect(0, 0, 256, 256);
-      for (let y = 0; y < 256; y += 16) {
-        wCtxD.fillStyle = (y / 16) % 2 === 0 ? '#654630' : '#76553D';
-        wCtxD.fillRect(0, y, 256, 14);
-        wCtxD.fillStyle = '#473020';
-        wCtxD.fillRect(0, y + 14, 256, 2);
-      }
-      const woodTexD = new THREE.CanvasTexture(woodCanvasD);
-      woodTexD.colorSpace = THREE.SRGBColorSpace;
-      woodTexD.wrapS = THREE.RepeatWrapping;
-      woodTexD.wrapT = THREE.RepeatWrapping;
-    
-      const stoneCanvasD = document.createElement('canvas');
-      stoneCanvasD.width = 256;
-      stoneCanvasD.height = 256;
-      const stCtxD = stoneCanvasD.getContext('2d');
-      stCtxD.fillStyle = '#4A5159';
-      stCtxD.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 140; i++) {
-        const sx = randD() * 256;
-        const sy = randD() * 256;
-        const sw = 12 + randD() * 20;
-        const sh = 10 + randD() * 16;
-        stCtxD.fillStyle = randD() > 0.5 ? '#5A626A' : '#68717A';
-        stCtxD.fillRect(sx, sy, sw, sh);
-      }
-      const stoneTexD = new THREE.CanvasTexture(stoneCanvasD);
-      stoneTexD.colorSpace = THREE.SRGBColorSpace;
-      stoneTexD.wrapS = THREE.RepeatWrapping;
-      stoneTexD.wrapT = THREE.RepeatWrapping;
-      stoneTexD.repeat.set(4, 6);
-    
-      // Tanah tepi sungai & jalan batu basah (z = +26 .. -8)
-      const bankGroundD = new THREE.Mesh(
-        new THREE.PlaneGeometry(66, 38),
-        new THREE.MeshStandardMaterial({ map: stoneTexD, color: 0x7A828A, roughness: 0.84, metalness: 0.08 })
+      // Item 8: Display 1824 SEMEN PORTLAND (sisi utara meja, z = -1.2)
+      const sheet1824 = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.45, 1.1),
+        new THREE.MeshStandardMaterial({
+          map: makePatentSheetTex('1824', 'SEMEN PORTLAND', 'Joseph Aspdin — Paten Inggris', 'kiln'),
+          roughness: 0.75,
+        })
       );
-      bankGroundD.rotation.x = -Math.PI / 2;
-      bankGroundD.position.set(0, 0, 9);
-      gD.add(bankGroundD);
+      sheet1824.position.set(0.55, 2.48, -1.25);
+      sheet1824.rotation.y = -Math.PI / 2;
+      archRoom.add(sheet1824);
     
-      // Tanggul batu tepi sungai (z = -9.5)
-      const quayWallD = new THREE.Mesh(
-        new THREE.BoxGeometry(60, 2.2, 1.4),
-        new THREE.MeshStandardMaterial({ map: stoneTexD, color: 0x5A626A, roughness: 0.9 })
+      const stand1824 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 1.5), woodMatB);
+      stand1824.position.set(0.64, 2.46, -1.25);
+      archRoom.add(stand1824);
+    
+      // Miniatur tanur semen + toples bubuk semen 1824
+      const miniKiln = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.36, 0.78, 12),
+        new THREE.MeshStandardMaterial({ color: '#9E5436', roughness: 0.85 })
       );
-      quayWallD.position.set(0, -0.9, -9.8);
-      gD.add(quayWallD);
+      miniKiln.position.set(-0.08, 2.22, -1.65);
+      const kilnGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 8, 8),
+        new THREE.MeshBasicMaterial({ color: '#FF9838' })
+      );
+      kilnGlow.position.set(-0.28, 2.02, -1.65);
+      const cementJar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.45, 12),
+        new THREE.MeshStandardMaterial({ color: '#9DA5AC', roughness: 0.6 })
+      );
+      cementJar.position.set(-0.12, 2.06, -0.78);
+      archRoom.add(miniKiln, kilnGlow, cementJar);
     
-      // Batu jalan tak rata instanced sepanjang koridor POV (x = -3.8..+3.8, z = +20..-9)
-      const COBBLE_COUNT_D = 320;
-      const cobbleGeoD = new RoundedBoxGeometry(1, 1, 1, 1, 0.08);
-      const cobbleMatD = new THREE.MeshStandardMaterial({
-        color: 0xFFFFFF,
-        roughness: 0.62,
-        metalness: 0.14,
-      });
-      const cobbleInstD = new THREE.InstancedMesh(cobbleGeoD, cobbleMatD, COBBLE_COUNT_D);
-      for (let i = 0; i < COBBLE_COUNT_D; i++) {
-        const cx = (randD() - 0.5) * 7.4;
-        const cz = -9.0 + randD() * 29.0;
-        const cw = 0.55 + randD() * 0.65;
-        const cd = 0.55 + randD() * 0.7;
-        const ch = 0.09 + randD() * 0.09;
-        _dummy.position.set(cx, ch * 0.35, cz);
-        _dummy.rotation.set((randD() - 0.5) * 0.08, randD() * 0.5, (randD() - 0.5) * 0.08);
-        _dummy.scale.set(cw, ch, cd);
-        _dummy.updateMatrix();
-        cobbleInstD.setMatrixAt(i, _dummy.matrix);
-        const sh = 0.32 + randD() * 0.14;
-        _tmpCol.setRGB(sh * 0.94, sh * 0.98, sh * 1.05);
-        cobbleInstD.setColorAt(i, _tmpCol);
+      // Item 9: Display 1867 BETON BERTULANG (sisi selatan meja, z = +1.2)
+      const sheet1867 = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.45, 1.1),
+        new THREE.MeshStandardMaterial({
+          map: makePatentSheetTex('1867', 'BETON BERTULANG', 'Joseph Monier — Baja + Beton', 'rebar'),
+          roughness: 0.75,
+        })
+      );
+      sheet1867.position.set(0.55, 2.48, 1.15);
+      sheet1867.rotation.y = -Math.PI / 2;
+      archRoom.add(sheet1867);
+    
+      const stand1867 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 1.5), woodMatB);
+      stand1867.position.set(0.64, 2.46, 1.15);
+      archRoom.add(stand1867);
+    
+      // Model balok cutaway beton bertulang dengan jaring baja berkilau
+      const rebarModel = new THREE.Group();
+      rebarModel.position.set(-0.1, 2.05, 1.15);
+      const concBlock = new THREE.Mesh(
+        new RoundedBoxGeometry(0.58, 0.44, 0.85, 2, 0.04),
+        new THREE.MeshStandardMaterial({ color: '#9DA4AB', roughness: 0.85 })
+      );
+      concBlock.position.z = 0.25;
+      rebarModel.add(concBlock);
+      const steelMat = new THREE.MeshStandardMaterial({ color: '#586A7D', metalness: 0.78, roughness: 0.28 });
+      for (let r = -1; r <= 1; r++) {
+        const barZ = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 8), steelMat);
+        barZ.rotation.x = Math.PI / 2;
+        barZ.position.set(r * 0.16, 0.08, -0.1);
+        const barZ2 = barZ.clone();
+        barZ2.position.y = -0.08;
+        rebarModel.add(barZ, barZ2);
       }
-      cobbleInstD.instanceMatrix.needsUpdate = true;
-      cobbleInstD.instanceColor.needsUpdate = true;
-      gD.add(cobbleInstD);
+      for (let c = 0; c < 4; c++) {
+        const stir = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 6, 12), steelMat);
+        stir.position.set(0, 0, -0.62 + c * 0.22);
+        rebarModel.add(stir);
+      }
+      archRoom.add(rebarModel);
     
-      // Genangan air di jalan batu yang memantulkan cahaya langit & obor
-      const puddleMatD = new THREE.MeshStandardMaterial({
-        color: 0x263442,
-        emissive: 0xF27405,
-        emissiveIntensity: 0.0,
-        roughness: 0.06,
-        metalness: 0.85,
-        transparent: true,
-        opacity: 0.86,
+      // Item 10: Lampu meja kuningan hangat (sumber cahaya termotivasi di dalam Ruang Arsip)
+      const lampGrp = new THREE.Group();
+      lampGrp.position.set(0.15, 1.84, -0.05);
+      const lampBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.28, 0.12, 12),
+        new THREE.MeshStandardMaterial({ color: '#C89B4B', metalness: 0.65, roughness: 0.35 })
+      );
+      const lampStem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 0.65, 8),
+        new THREE.MeshStandardMaterial({ color: '#C89B4B', metalness: 0.65, roughness: 0.35 })
+      );
+      lampStem.position.y = 0.35;
+      const lampShade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.3, 0.26, 12, 1, true),
+        new THREE.MeshStandardMaterial({ color: '#2F6E4E', roughness: 0.4, side: THREE.DoubleSide })
+      );
+      lampShade.position.y = 0.68;
+      const lampBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 8, 8),
+        new THREE.MeshBasicMaterial({ color: '#FFE8A6' })
+      );
+      lampBulb.position.y = 0.56;
+      lampGrp.add(lampBase, lampStem, lampShade, lampBulb);
+      archRoom.add(lampGrp);
+    
+      const archiveLight = new THREE.PointLight('#FFDFAA', 3.2, 18, 1.4);
+      archiveLight.position.set(-0.6, 3.8, 0.0);
+      archRoom.add(archiveLight);
+    
+      // Item 11: Kursi baca kayu
+      const chair = new THREE.Group();
+      chair.position.set(-1.6, 0.3, 0.4);
+      chair.rotation.y = 0.35;
+      const chSeat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), woodMatB);
+      chSeat.position.y = 0.9;
+      const chBack = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.95), woodMatB);
+      chBack.position.set(-0.42, 1.45, 0);
+      [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), woodMatB);
+        leg.position.set(lx, 0.45, lz);
+        chair.add(leg);
       });
-      const puddleCoordsD = [
-        [-1.6, 13.5, 1.5, 2.3],
-        [ 1.3,  8.8, 1.8, 1.9],
-        [-1.2,  3.2, 1.6, 2.5],
-        [ 1.7, -1.6, 1.4, 2.1],
-        [-0.6, -6.2, 1.9, 1.6],
+      chair.add(chSeat, chBack);
+      archRoom.add(chair);
+    
+      // Item 12: Papan lukis/easel arsitektur di sudut belakang
+      const easel = new THREE.Group();
+      easel.position.set(4.8, 0.3, -4.6);
+      easel.rotation.y = -0.55;
+      const eBoard = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 0.1), arPlasterMat);
+      eBoard.position.set(0, 2.4, 0);
+      eBoard.rotation.x = -0.12;
+      [-0.7, 0.7].forEach((ex) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.2, 0.1), woodMatB);
+        leg.position.set(ex, 1.6, 0.1);
+        easel.add(leg);
+      });
+      easel.add(eBoard);
+      archRoom.add(easel);
+    
+      // Item 13: Guci terakota & keranjang gulungan cetak biru
+      const urn = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.32, 1.35, 12),
+        new THREE.MeshStandardMaterial({ color: '#C08552', roughness: 0.82 })
+      );
+      urn.position.set(-5.6, 0.98, -5.4);
+      archRoom.add(urn);
+      for (let s = 0; s < 4; s++) {
+        const scr = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.08, 1.5, 8),
+          new THREE.MeshStandardMaterial({ color: '#F2E7CE', roughness: 0.8 })
+        );
+        scr.position.set(-5.6 + (s - 1.5) * 0.1, 1.55, -5.4 + (s % 2) * 0.12);
+        scr.rotation.z = (s - 1.5) * 0.12;
+        archRoom.add(scr);
+      }
+    
+      // Item 14: Lampu gantung besi tempa dari balok plafon
+      const pendantRod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 6), poleMat);
+      pendantRod.position.set(0, 6.5, 0);
+      const pendantRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 6, 16), poleMat);
+      pendantRing.rotation.x = Math.PI / 2;
+      pendantRing.position.set(0, 5.45, 0);
+      archRoom.add(pendantRod, pendantRing);
+    
+      // Kartu Info Set B
+      const cardB = createInfoCard(
+        'BETON ROMAWI',
+        ['Pantheon 126 M, kokoh 1.900 tahun', 'Semen 1824 & beton bertulang 1867'],
+        '#E0A458'
+      );
+      gB.add(cardB);
+    
+      function applySetB(t) {
+        const active = t >= WINDOWS.B[0] - 0.15 && t <= WINDOWS.B[1] + 0.15;
+        gB.visible = active;
+        if (!active) return;
+    
+        const tb = t - WINDOWS.B[0];
+        // Cahaya siang Romawi cerah; sedikit lebih hangat saat masuk Ruang Arsip (t > 33)
+        const inArch = smoothRange(t, 33.2, 35.0);
+        applyEnvRig(
+          SET_X.B,
+          '#A8C6E8',
+          '#C9B090',
+          lerp(1.22, 0.88, inArch),
+          '#FFF3D6',
+          lerp(1.95, 1.35, inArch),
+          [22, 36, 18],
+          '#A8C6E8'
+        );
+    
+        // Ambient bergerak: awan, umbul-umbul tenda, sipres, riak air mancur, berkas okulus
+        for (let i = 0; i < cloudsB.length; i++) {
+          cloudsB[i].mesh.position.x = cloudsB[i].x0 + tb * cloudsB[i].speed;
+        }
+        for (let i = 0; i < pennantsB.length; i++) {
+          pennantsB[i].mesh.rotation.y = Math.sin(t * 3.8 + pennantsB[i].ph) * 0.28;
+        }
+        for (let i = 0; i < treesB.length; i++) {
+          treesB[i].crown.rotation.z = Math.sin(t * 1.7 + treesB[i].ph) * 0.032;
+        }
+        fJet.scale.y = 0.92 + Math.sin(t * 7.5) * 0.12;
+        oculusBeamMat.opacity = 0.22 + Math.sin(t * 1.3) * 0.035;
+    
+        // Beat L5 Makro retak menyembuh (t = 24.4 .. 29.5)
+        const rainPhase = smoothRange(t, 24.6, 25.4) * (1 - smoothRange(t, 27.2, 28.0));
+        for (let i = 0; i < waterDropsB.length; i++) {
+          const wd = waterDropsB[i];
+          const cyc = ((t * 1.35 + wd.ph) % 1);
+          wd.mesh.visible = rainPhase > 0.02;
+          if (wd.mesh.visible) {
+            wd.mesh.position.set(Math.sin(i * 2.1) * 0.04, lerp(2.85, 1.82, cyc), wd.z);
+            wd.mesh.scale.setScalar(0.85 * rainPhase);
+          }
+        }
+        const healProg = smoothRange(t, 25.8, 28.9);
+        for (let i = 0; i < calciteCrystals.length; i++) {
+          const cc = calciteCrystals[i];
+          const u = clamp01((healProg - cc.delay) / 0.45);
+          const sc = 0.001 + smooth(u) * 1.25;
+          cc.mesh.scale.set(sc * 1.15, sc * 1.05, sc * 1.35);
+        }
+        calciteMat.emissiveIntensity = 0.18 + Math.sin(clamp01((t - 25.8) / 3.2) * Math.PI) * 0.65;
+    
+        // Sorot halus model 1867 & tanur 1824 di ruang arsip
+        kilnGlow.scale.setScalar(0.9 + Math.sin(t * 9.0) * 0.18);
+        rebarModel.rotation.y = Math.sin(t * 0.7) * 0.14;
+    
+        updateCardBillboard(cardB, t, SET_X.B, cardWindowAlpha(t, 9.8, 38.6, 0.45));
+      }
+    
+          // ==========================================================================
+      // SET C (40.0 – 64.7) — LANSKAP LEMBAH TERANG: DESA, JURANG RUNTUH & HOOVER
+      // Palet siang cerah: langit #8EC5F0, batu ngarai #C47B4E/#A55E3B, air #2D7EB8
+      // ==========================================================================
+      const rngC = makePrng(303);
+    
+      // Tekstur khusus Set C
+      const dirtRoadTexC = makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#B89E7A';
+        ctx.fillRect(0, 0, w, h);
+        const r = makePrng(311);
+        for (let i = 0; i < 3200; i++) {
+          const k = 150 + Math.floor(r() * 55);
+          ctx.fillStyle = `rgba(${k},${k - 22},${k - 48},0.45)`;
+          ctx.fillRect(r() * w, r() * h, 3 + r() * 5, 3 + r() * 5);
+        }
+        // Alur roda gerobak & batu pinggir
+        ctx.fillStyle = 'rgba(116, 94, 68, 0.35)';
+        ctx.fillRect(w * 0.32, 0, 26, h);
+        ctx.fillRect(w * 0.64, 0, 26, h);
+        ctx.fillStyle = '#9C9486';
+        for (let y = 0; y < h; y += 32) {
+          ctx.fillRect(10, y + 4, 24, 22);
+          ctx.fillRect(w - 34, y + 6, 24, 20);
+        }
+      }, 1, 3);
+    
+      const canyonStrataTexC = makeCanvasTex(512, 512, (ctx, w, h) => {
+        const bands = ['#C98A5B', '#B66B42', '#D4A06C', '#9E5636', '#BA774A', '#8D4D32', '#CFA074', '#A85F3C'];
+        let y = 0;
+        const r = makePrng(319);
+        for (let b = 0; b < 18; b++) {
+          const bh = 20 + r() * 24;
+          ctx.fillStyle = bands[b % bands.length];
+          ctx.fillRect(0, y, w, bh + 4);
+          ctx.fillStyle = 'rgba(55, 28, 16, 0.14)';
+          ctx.fillRect(0, y, w, 3);
+          y += bh;
+        }
+        for (let i = 0; i < 1800; i++) {
+          ctx.fillStyle = r() < 0.5 ? 'rgba(255,232,200,0.12)' : 'rgba(60,30,15,0.15)';
+          ctx.fillRect(r() * w, r() * h, 6 + r() * 14, 2 + r() * 4);
+        }
+      }, 2, 2);
+    
+      const woodWallTexC = makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#9B6F47';
+        ctx.fillRect(0, 0, w, h);
+        const r = makePrng(323);
+        for (let i = 0; i < 12; i++) {
+          const y = (i / 12) * h;
+          ctx.fillStyle = `rgb(${132 + Math.floor(r() * 34)},${92 + Math.floor(r() * 24)},${58 + Math.floor(r() * 18)})`;
+          ctx.fillRect(0, y + 1, w, h / 12 - 2);
+          ctx.fillStyle = 'rgba(55, 34, 18, 0.35)';
+          ctx.fillRect(0, y, w, 2);
+        }
+      }, 2, 2);
+    
+      const stoneWallTexC = makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#8F8A80';
+        ctx.fillRect(0, 0, w, h);
+        const r = makePrng(329);
+        for (let row = 0; row < 8; row++) {
+          const off = (row % 2) * 18;
+          for (let col = -1; col < 6; col++) {
+            const lum = 135 + Math.floor(r() * 45);
+            ctx.fillStyle = `rgb(${lum},${lum - 4},${lum - 10})`;
+            ctx.fillRect(col * 48 + off + 3, row * 32 + 3, 42, 26);
+          }
+        }
+      }, 2, 2);
+    
+      const brickWallTexC = makeRomanBrickTex('#B36345', 333);
+      const damConcreteTexC = makeConcreteTex('#CFC7B8', 337);
+    
+      // 1. Backdrop perbukitan siang cerah mengelilingi lembah (4 sisi, tanpa ruang kosong)
+      const skyTexC = makeSkyBackdropTex(
+        '#7AB7EB',
+        '#B8DCF6',
+        '#EBDDC6',
+        { x: 0.78, y: 0.24, r: 0.44, core: 'rgba(255,253,238,0.95)', halo: 'rgba(255,232,175,0.42)', cloudColor: 'rgba(255,255,255,0.72)' },
+        { type: 'hills', farColor: '#8CA8BF', nearColor: '#B58962' },
+        341
+      );
+      const skyMatC = new THREE.MeshBasicMaterial({ map: skyTexC, side: THREE.DoubleSide });
+      [
+        [0, 32, -52, 160, 74, 0],
+        [-58, 32, -4, 140, 74, Math.PI / 2],
+        [58, 32, -4, 140, 74, -Math.PI / 2],
+        [0, 32, 46, 160, 74, Math.PI],
+      ].forEach(([sx, sy, sz, sw, sh, ry]) => {
+        const bp = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), skyMatC);
+        bp.position.set(sx, sy, sz);
+        bp.rotation.y = ry;
+        gC.add(bp);
+      });
+    
+      // 2. Geografi lembah menyatu: dataran desa (z 8..30, y=2.4), jurang (z -12..8, y=-2.2), ngarai & danau (z -42..-12)
+      const grassMatC = new THREE.MeshStandardMaterial({ color: '#789A54', roughness: 0.92 });
+      const canyonMatC = new THREE.MeshStandardMaterial({ map: canyonStrataTexC, roughness: 0.9 });
+      const woodMatC = new THREE.MeshStandardMaterial({ color: '#7D5636', roughness: 0.86 });
+      const darkWoodMatC = new THREE.MeshStandardMaterial({ color: '#5A3D25', roughness: 0.88 });
+      const roofShingleMatC = new THREE.MeshStandardMaterial({ color: '#8C4E35', roughness: 0.86 });
+      const roofSlateMatC = new THREE.MeshStandardMaterial({ color: '#5A636C', roughness: 0.85 });
+    
+      // Dataran desa berbatas (z 8.5..32)
+      const villagePlateau = new THREE.Mesh(new THREE.BoxGeometry(68, 5.0, 24), grassMatC);
+      villagePlateau.position.set(0, -0.1, 20.5);
+      gC.add(villagePlateau);
+    
+      // Jalan desa di tengah + tanah lapang pasar (z 8.5..30)
+      const villageRoad = new THREE.Mesh(
+        new THREE.PlaneGeometry(9.6, 22.5),
+        new THREE.MeshStandardMaterial({ map: dirtRoadTexC, roughness: 0.92 })
+      );
+      villageRoad.rotation.x = -Math.PI / 2;
+      villageRoad.position.set(0, 2.43, 19.6);
+      gC.add(villageRoad);
+    
+      const marketSquare = new THREE.Mesh(
+        new THREE.CircleGeometry(6.4, 24),
+        new THREE.MeshStandardMaterial({ map: dirtRoadTexC, color: '#D2BC98', roughness: 0.9 })
+      );
+      marketSquare.rotation.x = -Math.PI / 2;
+      marketSquare.position.set(0, 2.44, 15.8);
+      gC.add(marketSquare);
+    
+      // Tembok batu tepi tebing desa menghadap jurang (z = 8.6)
+      const rimWall = new THREE.Mesh(
+        new THREE.BoxGeometry(52, 5.2, 1.2),
+        new THREE.MeshStandardMaterial({ map: stoneWallTexC, roughness: 0.9 })
+      );
+      rimWall.position.set(0, 0.2, 8.6);
+      gC.add(rimWall);
+    
+      // Dasar jurang & alur sungai keluar dari Bendungan Hoover
+      const chasmFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(68, 1.2, 30),
+        new THREE.MeshStandardMaterial({ color: '#8A745C', roughness: 0.95 })
+      );
+      chasmFloor.position.set(0, -2.8, -5.0);
+      gC.add(chasmFloor);
+    
+      const riverOutMatC = new THREE.MeshStandardMaterial({ color: '#3988BF', roughness: 0.24, metalness: 0.12 });
+      const riverOut = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 22), riverOutMatC);
+      riverOut.rotation.x = -Math.PI / 2;
+      riverOut.position.set(0, -2.14, -1.5);
+      gC.add(riverOut);
+    
+      // Dinding ngarai berstrata warna mengapit jurang dan bendungan (kiri & kanan, berlapis kedalaman)
+      const canyonBlocksC = [
+        // Sisi kiri (-X)
+        [-21, 8.5, -12, 16, 24, 24, 0.08],
+        [-16, 5.5, -4, 12, 18, 14, -0.12],
+        [-24, 11.5, -24, 18, 28, 22, 0.15],
+        [-26, 7.2, 14, 16, 15, 22, -0.05],
+        // Sisi kanan (+X)
+        [21, 8.5, -12, 16, 24, 24, -0.08],
+        [16, 5.5, -4, 12, 18, 14, 0.12],
+        [24, 11.5, -24, 18, 28, 22, -0.15],
+        [26, 7.2, 14, 16, 15, 22, 0.05],
+        // Punggung bukit belakang danau (z=-42)
+        [-16, 15.5, -40, 28, 24, 14, 0.1],
+        [16, 16.5, -40, 28, 26, 14, -0.1],
+        [0, 14.2, -43, 24, 22, 12, 0],
       ];
-      const puddleGlowMatsD = [];
-      for (let i = 0; i < puddleCoordsD.length; i++) {
-        const [px, pz, sx, sz] = puddleCoordsD[i];
-        const pud = new THREE.Mesh(new THREE.CircleGeometry(1, 18), puddleMatD);
-        pud.rotation.x = -Math.PI / 2;
-        pud.position.set(px, 0.075, pz);
-        pud.scale.set(sx, sz, 1);
-        gD.add(pud);
+      canyonBlocksC.forEach(([cx, cy, cz, cw, ch, cd, ry]) => {
+        const cliff = new THREE.Mesh(new RoundedBoxGeometry(cw, ch, cd, 2, 1.1), canyonMatC);
+        cliff.position.set(cx, cy, cz);
+        cliff.rotation.y = ry;
+        gC.add(cliff);
+      });
     
-        // Kilau pantulan cahaya obor hangat pada permukaan genangan di malam hari
-        const gMat = new THREE.MeshBasicMaterial({
-          color: 0xFF8C24,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
+      // Vegetasi semak & pinus di tepi ngarai dan bukit
+      const treesC = [];
+      [
+        [-13.5, 14.5, -6.5, 0.95], [13.5, 14.5, -6.5, 1.0],
+        [-16.0, 17.5, -18.5, 1.1], [16.0, 17.5, -19.5, 1.15],
+        [-15.2, 2.4, 11.5, 1.0], [15.4, 2.4, 12.2, 0.95],
+        [-14.8, 2.4, 22.8, 1.1], [15.0, 2.4, 23.0, 1.05],
+        [-6.8, 2.4, 25.5, 0.9], [7.2, 2.4, 25.2, 0.92],
+      ].forEach(([tx, ty, tz, sc], i) => {
+        const tr = addSimpleTree(gC, tx, ty, tz, sc, i % 2 === 0 ? '#5D8E49' : '#4E7D42', '#6B4C32', i < 4 ? 'cypress' : 'round');
+        treesC.push({ crown: tr.crown, ph: i * 0.95 });
+      });
+    
+      // 3. C1 (40.0 – 46.8, L8) — MORF DESA: MODERN MENYUSUT → KAYU/BATA/BATU TUMBUH + DRESSING
+      const modernHousesC = [];
+      const tradHousesC = [];
+      const chimneySmokesC = [];
+    
+      const modFacadeTexC = makeFacadeTex('#A8B2BA', '#FFF0C2', 4, 4, 349);
+      const modHouseMatC = new THREE.MeshStandardMaterial({ map: modFacadeTexC, roughness: 0.65 });
+      const modTrimMatC = new THREE.MeshStandardMaterial({ color: '#DDE3E8', roughness: 0.6 });
+    
+      const tradMatsC = [
+        new THREE.MeshStandardMaterial({ map: woodWallTexC, roughness: 0.88 }),
+        new THREE.MeshStandardMaterial({ map: brickWallTexC, roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ map: stoneWallTexC, roughness: 0.9 }),
+      ];
+    
+      const houseSlotsC = [
+        [-9.2, 11.5, Math.PI / 2, 0],
+        [-9.4, 16.5, Math.PI / 2, 1],
+        [-9.2, 21.8, Math.PI / 2, 2],
+        [9.2, 11.5, -Math.PI / 2, 1],
+        [9.4, 16.5, -Math.PI / 2, 2],
+        [9.2, 21.8, -Math.PI / 2, 0],
+        [-14.8, 16.0, Math.PI / 2, 2],
+        [14.8, 16.0, -Math.PI / 2, 0],
+      ];
+    
+      houseSlotsC.forEach(([hx, hz, ry, matIdx], i) => {
+        // Rumah modern kotak beton-kaca (menyusut hilang saat L8)
+        const mh = new THREE.Group();
+        mh.position.set(hx, 2.4, hz);
+        mh.rotation.y = ry;
+        const mb = new THREE.Mesh(new THREE.BoxGeometry(4.4, 5.4 + (i % 2) * 1.4, 4.0), modHouseMatC);
+        mb.position.y = (5.4 + (i % 2) * 1.4) * 0.5;
+        const mRoof = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.35, 4.4), modTrimMatC);
+        mRoof.position.y = 5.4 + (i % 2) * 1.4 + 0.15;
+        mh.add(mb, mRoof);
+        gC.add(mh);
+        modernHousesC.push({ mesh: mh, delay: i * 0.14 });
+    
+        // Rumah rendah kayu/bata/batu (tumbuh menggantikan)
+        const th = new THREE.Group();
+        th.position.set(hx, 2.4, hz);
+        th.rotation.y = ry;
+        const hH = 3.1 + (i % 3) * 0.35;
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.55, 4.2), tradMatsC[2]);
+        plinth.position.y = 0.27;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(4.5, hH, 4.0), tradMatsC[matIdx]);
+        body.position.y = 0.55 + hH * 0.5;
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(3.55, 2.0, 4),
+          i % 2 === 0 ? roofShingleMatC : roofSlateMatC
+        );
+        roof.rotation.y = Math.PI / 4;
+        roof.scale.set(1.06, 1, 0.96);
+        roof.position.y = 0.55 + hH + 0.95;
+        // Pintu kayu & 2 jendela
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.8, 0.12), darkWoodMatC);
+        door.position.set(0, 1.35, 2.04);
+        const winMat = new THREE.MeshStandardMaterial({ color: '#4E5D6B', roughness: 0.5 });
+        [-1.35, 1.35].forEach((wx) => {
+          const wn = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 0.12), winMat);
+          wn.position.set(wx, 2.1, 2.04);
+          th.add(wn);
         });
-        puddleGlowMatsD.push(gMat);
-        const glow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 16), gMat);
-        glow.rotation.x = -Math.PI / 2;
-        glow.position.set(px, 0.082, pz);
-        glow.scale.set(sx * 0.72, sz * 0.72, 1);
-        gD.add(glow);
+        // Cerobong bata
+        const chim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.6, 0.55), tradMatsC[1]);
+        chim.position.set(1.2, hH + 1.65, -0.6);
+        th.add(plinth, body, roof, door, chim);
+        gC.add(th);
+        tradHousesC.push({ mesh: th, delay: i * 0.15 });
+    
+        // Asap cerobong tipis (ambient 1) untuk 4 rumah
+        if (i < 4) {
+          for (let p = 0; p < 4; p++) {
+            const smMat = new THREE.MeshBasicMaterial({ color: '#EAE6DF', transparent: true, opacity: 0.45, depthWrite: false });
+            const sm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), smMat);
+            gC.add(sm);
+            chimneySmokesC.push({
+              mesh: sm,
+              mat: smMat,
+              x0: hx + (hx < 0 ? 0.6 : -0.6),
+              y0: 2.4 + hH + 2.55,
+              z0: hz - 0.5,
+              ph: i * 0.7 + p * 0.25,
+            });
+          }
+        }
+      });
+    
+      // Dressing pasar desa: 2 kios pasar bertenda, sumur batu, gerobak kayu, pagar, jemuran
+      const villageDressingC = new THREE.Group();
+      villageDressingC.position.y = 2.4;
+      gC.add(villageDressingC);
+    
+      [[-4.2, 14.5, 0.25, '#C85E3D'], [4.2, 15.6, -0.22, '#3D789E']].forEach(([kx, kz, ry, col]) => {
+        const st = new THREE.Group();
+        st.position.set(kx, 0, kz);
+        st.rotation.y = ry;
+        [[-1.1, -0.7], [1.1, -0.7], [-1.1, 0.7], [1.1, 0.7]].forEach(([px, pz]) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), woodMatC);
+          p.position.set(px, 1.1, pz);
+          st.add(p);
+        });
+        const awn = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.1, 1.85),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })
+        );
+        awn.position.set(0, 2.25, 0);
+        awn.rotation.x = 0.16;
+        const tbl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.82, 0.85), woodMatC);
+        tbl.position.set(0, 0.41, 0.25);
+        const cr1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.45), new THREE.MeshStandardMaterial({ color: '#D5A24C', roughness: 0.9 }));
+        cr1.position.set(-0.55, 1.0, 0.25);
+        const cr2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.45), new THREE.MeshStandardMaterial({ color: '#84A44C', roughness: 0.9 }));
+        cr2.position.set(0.45, 0.98, 0.25);
+        st.add(awn, tbl, cr1, cr2);
+        villageDressingC.add(st);
+      });
+    
+      // Sumur desa di tepi pasar
+      const wellC = new THREE.Group();
+      wellC.position.set(-2.5, 0, 18.6);
+      const wellRing = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.92, 0.95, 12), tradMatsC[2]);
+      wellRing.position.y = 0.48;
+      const wPostL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), woodMatC);
+      wPostL.position.set(-0.75, 1.45, 0);
+      const wPostR = wPostL.clone();
+      wPostR.position.x = 0.75;
+      const wRoof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.85, 4), roofShingleMatC);
+      wRoof.rotation.y = Math.PI / 4;
+      wRoof.position.y = 2.48;
+      wellC.add(wellRing, wPostL, wPostR, wRoof);
+      villageDressingC.add(wellC);
+    
+      // Gerobak kayu di sisi jalan
+      const cartC = new THREE.Group();
+      cartC.position.set(2.8, 0, 19.8);
+      cartC.rotation.y = -0.35;
+      const cartBed = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.55, 2.0), woodMatC);
+      cartBed.position.y = 0.75;
+      [-0.78, 0.78].forEach((wx) => {
+        const wh = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 6, 14), darkWoodMatC);
+        wh.rotation.y = Math.PI / 2;
+        wh.position.set(wx, 0.48, 0);
+        cartC.add(wh);
+      });
+      cartC.add(cartBed);
+      villageDressingC.add(cartC);
+    
+      // Pagar kayu tepi jalan & jemuran pakaian
+      [-5.6, 5.6].forEach((fx) => {
+        for (let fz = 10.5; fz <= 23.5; fz += 3.2) {
+          const fp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), woodMatC);
+          fp.position.set(fx, 0.45, fz);
+          villageDressingC.add(fp);
+        }
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 13.4), woodMatC);
+        rail.position.set(fx, 0.72, 17.0);
+        villageDressingC.add(rail);
+      });
+    
+      const laundryC = [];
+      const clothColsC = ['#E4E8EC', '#D66D52', '#5A8AB5', '#E2BD5A'];
+      const lineC = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 5.2, 6), darkWoodMatC);
+      lineC.rotation.z = Math.PI / 2;
+      lineC.position.set(-6.8, 2.35, 19.2);
+      villageDressingC.add(lineC);
+      for (let c = 0; c < 4; c++) {
+        const cl = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.62, 0.82),
+          new THREE.MeshStandardMaterial({ color: clothColsC[c], side: THREE.DoubleSide, roughness: 0.9 })
+        );
+        cl.position.set(-8.3 + c * 0.95, 1.92, 19.2);
+        villageDressingC.add(cl);
+        laundryC.push({ mesh: cl, ph: c * 1.1 });
       }
     
-      // Sungai di ujung jalan batu (z = -10 .. -40)
-      const riverMatD = new THREE.MeshStandardMaterial({
-        color: 0x223A4C,
-        emissive: 0x101C28,
-        emissiveIntensity: 0.2,
-        roughness: 0.14,
-        metalness: 0.55,
-      });
-      const riverMeshD = new THREE.Mesh(new THREE.PlaneGeometry(76, 36), riverMatD);
-      riverMeshD.rotation.x = -Math.PI / 2;
-      riverMeshD.position.set(0, -0.55, -27);
-      gD.add(riverMeshD);
+      // Burung melintas & awan siang (ambient 2 & 3 Set C)
+      const birdsC = [];
+      const birdMatC = new THREE.MeshBasicMaterial({ color: '#3B4856' });
+      for (let i = 0; i < 6; i++) {
+        const bg = new THREE.Group();
+        const wL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.05, 0.18), birdMatC);
+        wL.position.x = -0.3;
+        const wR = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.05, 0.18), birdMatC);
+        wR.position.x = 0.3;
+        bg.add(wL, wR);
+        gC.add(bg);
+        birdsC.push({ root: bg, wL, wR, x0: -26 + i * 7.5, y0: 19.5 + (i % 3) * 2.1, z0: 4 - i * 4.2, ph: i * 1.25 });
+      }
+      const cloudsC = [];
+      const cloudMatC = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.72 });
+      for (let i = 0; i < 5; i++) {
+        const cg = new THREE.Group();
+        const x0 = -36 + i * 18;
+        cg.position.set(x0, 32 + (i % 2) * 3.5, -36 - (i % 3) * 4);
+        for (let p = 0; p < 3; p++) {
+          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.8 + p * 0.4, 10, 8), cloudMatC);
+          pf.scale.set(2.1, 0.52, 0.7);
+          pf.position.set((p - 1) * 3.0, (p % 2) * 0.4, 0);
+          cg.add(pf);
+        }
+        gC.add(cg);
+        cloudsC.push({ mesh: cg, x0, speed: 0.42 + (i % 3) * 0.14 });
+      }
     
-      // Rumah-rumah kayu bertingkat rendah di kiri & kanan jalan batu
-      const woodWallMatD = new THREE.MeshStandardMaterial({
-        map: woodTexD,
-        color: 0xA8886E,
-        roughness: 0.92,
-        metalness: 0.03,
+      // 4. C2 (46.8 – 52.8, L9) — MENARA HANTU WIREFRAME + JEMBATAN + DEREK RUNTUH (bakeEulerTrack)
+      const collapseGrpC = new THREE.Group();
+      gC.add(collapseGrpC);
+    
+      const ghostWireMatC = new THREE.MeshBasicMaterial({
+        color: '#D4F1FF',
+        wireframe: true,
+        transparent: true,
+        opacity: 0.85,
       });
-      const timberFrameMatD = new THREE.MeshStandardMaterial({
-        color: 0x452F20,
-        roughness: 0.94,
-      });
-      const roofWoodMatD = new THREE.MeshStandardMaterial({
-        color: 0x523B2B,
-        roughness: 0.95,
-      });
-      const stoneBaseMatD = new THREE.MeshStandardMaterial({
-        map: stoneTexD,
-        color: 0x6C737A,
-        roughness: 0.92,
-      });
-      const windowGlowMatD = new THREE.MeshStandardMaterial({
-        color: 0x3A2E24,
-        emissive: 0xF27405,
-        emissiveIntensity: 0.0,
+      const ghostCoreMatC = new THREE.MeshStandardMaterial({
+        color: '#8CB4CC',
+        transparent: true,
+        opacity: 0.28,
         roughness: 0.4,
       });
+      const craneMatC = new THREE.MeshStandardMaterial({ color: '#E2A42B', roughness: 0.65, metalness: 0.25 });
+      const bridgeMatC = new THREE.MeshStandardMaterial({ color: '#9BA5AE', roughness: 0.78 });
     
-      const houseSpecsD = [
-        { x: -7.4, z: 13.0, w: 5.2, h: 3.4, d: 5.8, rot:  0.04 },
-        { x: -7.8, z:  5.8, w: 5.6, h: 4.4, d: 6.0, rot: -0.03 },
-        { x: -7.2, z: -1.6, w: 5.0, h: 3.6, d: 5.4, rot:  0.02 },
-        { x: -7.6, z: -7.2, w: 4.8, h: 3.1, d: 4.6, rot: -0.04 },
-        { x:  7.5, z: 12.2, w: 5.4, h: 3.8, d: 5.6, rot: -0.02 },
-        { x:  7.2, z:  4.6, w: 5.0, h: 3.3, d: 5.8, rot:  0.03 },
-        { x:  7.8, z: -2.4, w: 5.6, h: 4.2, d: 5.4, rot: -0.02 },
-        { x:  7.2, z: -7.8, w: 4.6, h: 3.0, d: 4.4, rot:  0.04 },
+      const collapseSpecsC = [];
+      const collapseMeshesC = [];
+    
+      // Helper menambah modul runtuhan deterministik
+      const addCollapsePart = (geo, mat, px, py, pz, vx, vy, vz, delay, groundY = -1.9) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(px, py, pz);
+        collapseGrpC.add(m);
+        collapseMeshesC.push(m);
+        collapseSpecsC.push({
+          px, py, pz,
+          vx, vy, vz,
+          rx: 0, ry: 0, rz: 0,
+          wx: randRange(rngC, -2.6, 2.6),
+          wy: randRange(rngC, -2.2, 2.2),
+          wz: randRange(rngC, -2.6, 2.6),
+          delay,
+          groundY,
+          restitution: 0.22,
+          drag: 0.14,
+        });
+      };
+    
+      // 3 menara hantu wireframe pencakar langit di jurang (z -2..5)
+      const ghostTowersDef = [
+        { x: -5.4, z: 1.8, tiers: 6, w: 3.1, d: 3.1, tDelay: 0.0 },
+        { x: 0.2, z: 3.4, tiers: 7, w: 3.4, d: 3.2, tDelay: 0.45 },
+        { x: 5.5, z: 0.6, tiers: 6, w: 3.0, d: 3.0, tDelay: 0.85 },
       ];
+      ghostTowersDef.forEach((tw) => {
+        for (let k = 0; k < tw.tiers; k++) {
+          const py = -0.8 + k * 2.35;
+          const gBox = new THREE.BoxGeometry(tw.w, 2.2, tw.d);
+          const partDelay = tw.tDelay + k * 0.16;
+          addCollapsePart(
+            gBox,
+            ghostWireMatC,
+            tw.x, py, tw.z,
+            randRange(rngC, -1.6, 1.6),
+            0.5 + randRange(rngC, 0, 1.1),
+            randRange(rngC, -1.4, 1.4),
+            partDelay,
+            -1.5
+          );
+          if (k % 2 === 0) {
+            addCollapsePart(
+              new THREE.BoxGeometry(tw.w * 0.78, 1.9, tw.d * 0.78),
+              ghostCoreMatC,
+              tw.x, py, tw.z,
+              randRange(rngC, -1.3, 1.3),
+              0.3,
+              randRange(rngC, -1.2, 1.2),
+              partDelay + 0.04,
+              -1.6
+            );
+          }
+        }
+      });
     
-      for (let i = 0; i < houseSpecsD.length; i++) {
-        const hs = houseSpecsD[i];
-        const hGrp = new THREE.Group();
-        hGrp.position.set(hs.x, 0, hs.z);
-        hGrp.rotation.y = hs.rot;
+      // Jembatan beton melintasi jurang (z = 6.0, y = 3.2) runtuh terbelah
+      for (let b = -3; b <= 3; b++) {
+        addCollapsePart(
+          new THREE.BoxGeometry(3.2, 0.75, 2.4),
+          bridgeMatC,
+          b * 3.3, 3.2, 6.0,
+          b * 0.35, -0.4, randRange(rngC, -0.6, 0.6),
+          1.25 + Math.abs(b) * 0.18,
+          -1.85
+        );
+      }
+      // Pilar jembatan
+      [-4.5, 4.5].forEach((px, idx) => {
+        addCollapsePart(
+          new THREE.BoxGeometry(1.1, 4.8, 1.4),
+          bridgeMatC,
+          px, 0.4, 6.0,
+          idx === 0 ? -1.1 : 1.1, 0.1, -0.5,
+          1.35,
+          -1.7
+        );
+      });
     
-        // Pondasi batu pendek
-        const base = new THREE.Mesh(new THREE.BoxGeometry(hs.w + 0.2, 0.7, hs.d + 0.2), stoneBaseMatD);
-        base.position.y = 0.35;
-        hGrp.add(base);
+      // Derek konstruksi (tower crane) di sisi kanan jurang (x=8.4, z=2.8)
+      for (let c = 0; c < 6; c++) {
+        addCollapsePart(
+          new THREE.BoxGeometry(1.1, 2.4, 1.1),
+          craneMatC,
+          8.4, -0.8 + c * 2.45, 2.8,
+          -1.2 - c * 0.25, 0.3, -0.4,
+          1.65 + c * 0.12,
+          -1.75
+        );
+      }
+      // Lengan jib derek horizontal
+      for (let j = 0; j < 4; j++) {
+        addCollapsePart(
+          new THREE.BoxGeometry(2.6, 0.85, 0.85),
+          craneMatC,
+          6.8 - j * 2.6, 13.8, 2.8,
+          -2.2, 0.6, -0.7,
+          1.55 + j * 0.08,
+          -1.8
+        );
+      }
     
-        // Badan dinding kayu
-        const body = new THREE.Mesh(new THREE.BoxGeometry(hs.w, hs.h, hs.d), woodWallMatD);
-        body.position.y = 0.7 + hs.h * 0.5;
-        hGrp.add(body);
+      // Pre-bake seluruh lintasan runtuh dengan semi-implicit Euler dt=1/240, gravitasi -9.81
+      const bakedCollapseC = bakeEulerTrack(collapseSpecsC, 4.8, null, 1 / 240, 60);
     
-        // Tiang sudut kayu gelap
-        const postGeo = new THREE.BoxGeometry(0.24, hs.h + 0.1, 0.24);
-        for (let sx = -1; sx <= 1; sx += 2) {
-          for (let sz = -1; sz <= 1; sz += 2) {
-            const post = new THREE.Mesh(postGeo, timberFrameMatD);
-            post.position.set(sx * hs.w * 0.49, 0.7 + hs.h * 0.5, sz * hs.d * 0.49);
-            hGrp.add(post);
+      // Debu runtuhan di dasar jurang
+      const chasmDustC = [];
+      const cDustGeo = new THREE.DodecahedronGeometry(1.3, 1);
+      for (let i = 0; i < 16; i++) {
+        const dm = new THREE.MeshStandardMaterial({ color: '#D4C8B4', roughness: 1, transparent: true, opacity: 0, depthWrite: false });
+        const df = new THREE.Mesh(cDustGeo, dm);
+        gC.add(df);
+        chasmDustC.push({
+          mesh: df,
+          mat: dm,
+          x0: -9 + (i / 15) * 18,
+          z0: -1 + (i % 4) * 2.4,
+          delay: 0.7 + (i % 5) * 0.32,
+        });
+      }
+    
+      // 5. C3 (52.8 – 64.7, L10) — BENDUNGAN HOOVER MELENGKUNG + X-RAY DIAGONAL + 13 LAPIS PIPA
+      const damGrpC = new THREE.Group();
+      gC.add(damGrpC);
+    
+      const DAM_ARC_CZ = 13.0; // Pusat kurva di hilir (+Z) sehingga muka hilir cekung di z ≈ -12
+      const DAM_R_BASE = 25.0;
+      const DAM_Y0 = -2.2;
+      const DAM_Y1 = 17.4;
+      const DAM_COLS = 18;
+      const DAM_TIERS = 13;
+      const DAM_ANG_MAX = 0.56;
+    
+      // Bangun blok-blok badan bendungan agar belahan diagonal padat vs X-ray mulus
+      const damSolidMat = new THREE.MeshStandardMaterial({ map: damConcreteTexC, roughness: 0.82 });
+      const damXrayMat = new THREE.MeshStandardMaterial({
+        color: '#88C4DC',
+        roughness: 0.35,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 1.0,
+        depthWrite: true,
+      });
+    
+      const damXrayBlocks = [];
+      const tierH = (DAM_Y1 - DAM_Y0) / DAM_TIERS;
+    
+      for (let iy = 0; iy < DAM_TIERS; iy++) {
+        const v = iy / (DAM_TIERS - 1); // 0 bawah -> 1 puncak
+        const yMid = DAM_Y0 + (iy + 0.5) * tierH;
+        const thick = lerp(6.8, 2.5, v);
+        const rFront = DAM_R_BASE - lerp(1.9, 0.0, v); // lereng halus makin ke bawah makin maju
+        const rMid = rFront + thick * 0.5;
+    
+        for (let ix = 0; ix < DAM_COLS; ix++) {
+          const u = ix / (DAM_COLS - 1); // 0 kiri (-X) -> 1 kanan (+X)
+          const ang = lerp(-DAM_ANG_MAX, DAM_ANG_MAX, u);
+          const segW = (rMid * (DAM_ANG_MAX * 2)) / DAM_COLS + 0.16;
+    
+          // Belahan diagonal: separuh kanan-bawah ke kanan-atas jadi transparan X-ray
+          const diagScore = u - v * 0.36;
+          const isXraySide = diagScore > 0.32;
+    
+          const blk = new THREE.Mesh(
+            new THREE.BoxGeometry(segW, tierH + 0.06, thick),
+            isXraySide ? damXrayMat : damSolidMat
+          );
+          blk.position.set(
+            Math.sin(ang) * rMid,
+            yMid,
+            DAM_ARC_CZ - Math.cos(ang) * rMid
+          );
+          blk.rotation.y = -ang;
+          damGrpC.add(blk);
+          if (isXraySide) damXrayBlocks.push(blk);
+        }
+      }
+    
+      // Puncak bendungan: parapet jalan raya + tiang lampu puncak + 4 menara intake di sisi danau
+      const crestParapetMat = new THREE.MeshStandardMaterial({ color: '#DDD5C7', roughness: 0.78 });
+      for (let ix = 0; ix < 16; ix++) {
+        const ang = lerp(-DAM_ANG_MAX, DAM_ANG_MAX, (ix + 0.5) / 16);
+        const rCrest = DAM_R_BASE + 1.25;
+        const para = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), crestParapetMat);
+        para.position.set(Math.sin(ang) * (rCrest - 1.15), DAM_Y1 + 0.42, DAM_ARC_CZ - Math.cos(ang) * (rCrest - 1.15));
+        para.rotation.y = -ang;
+        damGrpC.add(para);
+      }
+    
+      // 4 Menara Intake silinder putih di danau belakang bendungan
+      [-0.38, -0.16, 0.16, 0.38].forEach((ang) => {
+        const rInt = DAM_R_BASE + 5.6;
+        const tx = Math.sin(ang) * rInt;
+        const tz = DAM_ARC_CZ - Math.cos(ang) * rInt;
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 11.5, 14), crestParapetMat);
+        tower.position.set(tx, 15.8, tz);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.1, 0.85, 14), new THREE.MeshStandardMaterial({ color: '#B7AEA0', roughness: 0.7 }));
+        cap.position.set(tx, 21.8, tz);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 4.4), crestParapetMat);
+        bridge.position.set(Math.sin(ang) * (rInt - 2.2), 17.5, DAM_ARC_CZ - Math.cos(ang) * (rInt - 2.2));
+        bridge.rotation.y = -ang;
+        damGrpC.add(tower, cap, bridge);
+      });
+    
+      // 13 LAPIS PIPA PENDINGIN BIRU ZIG-ZAG + PULSA ALIRAN + INTI PANAS ORANYE MEREDAM
+      const pipesGrpC = new THREE.Group();
+      damGrpC.add(pipesGrpC);
+    
+      const pipeMatC = new THREE.MeshStandardMaterial({
+        color: '#22B8FF',
+        emissive: '#0B6DA8',
+        emissiveIntensity: 0.85,
+        roughness: 0.25,
+        metalness: 0.3,
+      });
+      const pulseMatC = new THREE.MeshBasicMaterial({ color: '#B5F4FF' });
+      const heatCoreMatC = new THREE.MeshBasicMaterial({
+        color: '#FF6A1A',
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+    
+      const pipePulsesC = [];
+      const pipeCurvesC = [];
+      const heatCoresC = [];
+    
+      for (let ly = 0; ly < 13; ly++) {
+        const v = ly / 12;
+        const yL = DAM_Y0 + 1.1 + v * (DAM_Y1 - DAM_Y0 - 2.2);
+        const rCenter = DAM_R_BASE - lerp(1.9, 0.0, v) + lerp(3.4, 1.25, v);
+        const zigAmp = lerp(1.45, 0.55, v);
+        const uMin = Math.max(0.18, 0.28 + v * 0.32);
+        const uMax = 0.96;
+    
+        const pts = [];
+        const zigSteps = 14;
+        for (let s = 0; s <= zigSteps; s++) {
+          const f = s / zigSteps;
+          const u = lerp(uMin, uMax, f);
+          const ang = lerp(-DAM_ANG_MAX, DAM_ANG_MAX, u);
+          const rOff = (s % 2 === 0 ? -1 : 1) * zigAmp;
+          const r = rCenter + rOff;
+          pts.push(new THREE.Vector3(Math.sin(ang) * r, yL, DAM_ARC_CZ - Math.cos(ang) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        pipeCurvesC.push(curve);
+    
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.16, 6, false), pipeMatC);
+        pipesGrpC.add(tube);
+    
+        // 3 pulsa aliran cahaya biru-putih bergerak di setiap lapis pipa
+        for (let p = 0; p < 3; p++) {
+          const pm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), pulseMatC);
+          pipesGrpC.add(pm);
+          pipePulsesC.push({ mesh: pm, curveIdx: ly, ph: (p / 3) + ly * 0.11 });
+        }
+    
+        // Inti panas oranye di antara pipa (meredam saat aliran pendingin bekerja)
+        if (ly >= 1 && ly <= 11) {
+          const angMid = lerp(-DAM_ANG_MAX, DAM_ANG_MAX, lerp(uMin + 0.08, uMax - 0.08, 0.5));
+          const hBox = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.85, 2.2), heatCoreMatC);
+          hBox.position.set(Math.sin(angMid) * rCenter, yL, DAM_ARC_CZ - Math.cos(angMid) * rCenter);
+          hBox.rotation.y = -angMid;
+          pipesGrpC.add(hBox);
+          heatCoresC.push(hBox);
+        }
+      }
+    
+      // Danau biru di belakang bendungan (Lake Mead) + tepian berbatu + 2 tenda kemah kecil
+      const lakeWaterC = new THREE.Mesh(
+        new THREE.PlaneGeometry(44, 34),
+        new THREE.MeshStandardMaterial({ color: '#277AB5', roughness: 0.18, metalness: 0.18 })
+      );
+      lakeWaterC.rotation.x = -Math.PI / 2;
+      lakeWaterC.position.set(0, 15.6, -28.5);
+      damGrpC.add(lakeWaterC);
+    
+      // Tepian berbatu & 2 tenda kemah kecil di pinggir danau
+      const campLedge = new THREE.Mesh(new RoundedBoxGeometry(10.5, 2.2, 8.5, 2, 0.4), canyonMatC);
+      campLedge.position.set(-14.2, 15.2, -25.0);
+      damGrpC.add(campLedge);
+    
+      const tentColorsC = ['#E2723B', '#E8C547'];
+      [[-13.5, 16.3, -24.2, 0.35], [-15.2, 16.3, -26.0, -0.25]].forEach(([tx, ty, tz, ry], idx) => {
+        const tMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(0.95, 1.25, 3),
+          new THREE.MeshStandardMaterial({ color: tentColorsC[idx], roughness: 0.85 })
+        );
+        tMesh.position.set(tx, ty + 0.62, tz);
+        tMesh.rotation.y = ry;
+        damGrpC.add(tMesh);
+      });
+    
+      // Buih air putih bergejolak di kaki bendungan (z ≈ -10.2, y = -2.0)
+      const foamPuffsC = [];
+      const foamMatC = new THREE.MeshBasicMaterial({ color: '#EFF9FF', transparent: true, opacity: 0.82 });
+      for (let i = 0; i < 18; i++) {
+        const fm = new THREE.Mesh(new THREE.SphereGeometry(0.65 + (i % 3) * 0.28, 8, 8), foamMatC);
+        fm.scale.set(1.4, 0.45, 1.1);
+        const xPos = -6.2 + (i / 17) * 12.4;
+        const zPos = -10.8 + (i % 3) * 1.05;
+        fm.position.set(xPos, -1.95, zPos);
+        damGrpC.add(fm);
+        foamPuffsC.push({ mesh: fm, x0: xPos, z0: zPos, ph: i * 0.72 });
+      }
+    
+      // Kartu Info Set C (aksen cyan)
+      const cardC = createInfoCard(
+        'BENDUNGAN HOOVER',
+        ['3,25 juta yard kubik beton', '582 mil pipa vs 125 tahun dingin'],
+        '#38D0F2'
+      );
+      gC.add(cardC);
+    
+      const _tmpPulsePt = new THREE.Vector3();
+    
+      function applySetC(t) {
+        const active = t >= WINDOWS.C[0] - 0.15 && t <= WINDOWS.C[1] + 0.15;
+        gC.visible = active;
+        if (!active) return;
+    
+        const tc = t - WINDOWS.C[0];
+        applyEnvRig(SET_X.C, '#8AC3F0', '#C4A582', 1.22, '#FFF3D8', 2.05, [28, 38, 22], '#8AC3F0');
+    
+        // Ambient bergerak: awan, burung, pepohonan, asap cerobong, jemuran, buih air
+        for (let i = 0; i < cloudsC.length; i++) {
+          cloudsC[i].mesh.position.x = cloudsC[i].x0 + tc * cloudsC[i].speed;
+        }
+        for (let i = 0; i < treesC.length; i++) {
+          treesC[i].crown.rotation.z = Math.sin(t * 1.9 + treesC[i].ph) * 0.036;
+        }
+        for (let i = 0; i < birdsC.length; i++) {
+          const b = birdsC[i];
+          const ang = tc * 0.24 + b.ph;
+          b.root.position.set(b.x0 + Math.sin(ang) * 9.5 + tc * 0.55, b.y0 + Math.cos(ang * 1.4) * 0.6, b.z0 + Math.cos(ang) * 4.2);
+          const fl = Math.sin(t * 7.8 + b.ph) * 0.46;
+          b.wL.rotation.z = fl;
+          b.wR.rotation.z = -fl;
+        }
+        for (let i = 0; i < laundryC.length; i++) {
+          laundryC[i].mesh.rotation.x = Math.sin(t * 3.1 + laundryC[i].ph) * 0.22;
+        }
+        for (let i = 0; i < foamPuffsC.length; i++) {
+          const fp = foamPuffsC[i];
+          fp.mesh.position.z = fp.z0 + ((t * 1.4 + fp.ph) % 1) * 1.3;
+          fp.mesh.scale.y = 0.38 + Math.sin(t * 6.5 + fp.ph) * 0.16;
+        }
+    
+        // C1 (40.0–46.8): Morf desa modern menyusut -> kayu/bata/batu tumbuh
+        const smokeVis = smoothRange(t, 42.8, 44.5);
+        for (let i = 0; i < modernHousesC.length; i++) {
+          const mh = modernHousesC[i];
+          const shrink = 1 - smoothRange(t, 40.5 + mh.delay, 42.4 + mh.delay);
+          mh.mesh.visible = shrink > 0.01;
+          mh.mesh.scale.set(Math.max(0.01, shrink), Math.max(0.01, shrink), Math.max(0.01, shrink));
+        }
+        for (let i = 0; i < tradHousesC.length; i++) {
+          const th = tradHousesC[i];
+          const grow = smoothRange(t, 41.3 + th.delay, 43.4 + th.delay);
+          th.mesh.visible = grow > 0.01;
+          th.mesh.scale.set(0.6 + 0.4 * grow, Math.max(0.01, grow), 0.6 + 0.4 * grow);
+        }
+        const dressGrow = smoothRange(t, 41.8, 43.8);
+        villageDressingC.visible = dressGrow > 0.01;
+        villageDressingC.scale.y = Math.max(0.01, dressGrow);
+    
+        for (let i = 0; i < chimneySmokesC.length; i++) {
+          const sm = chimneySmokesC[i];
+          sm.mesh.visible = smokeVis > 0.02;
+          if (sm.mesh.visible) {
+            const u = (t * 0.36 + sm.ph) % 1;
+            sm.mesh.position.set(sm.x0 + u * 1.4 + Math.sin(t * 2 + sm.ph) * 0.18, sm.y0 + u * 3.6, sm.z0 - u * 0.8);
+            sm.mesh.scale.setScalar(0.55 + u * 1.5);
+            sm.mat.opacity = Math.sin(u * Math.PI) * 0.42 * smokeVis;
           }
         }
     
-        // Atap pelana kayu (prisma segitiga dari silinder 3 sisi)
-        const roofH = 1.9 + (i % 2) * 0.4;
-        const roof = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.05, hs.w * 0.76, hs.d + 0.8, 3),
-          roofWoodMatD
-        );
-        roof.rotation.x = Math.PI / 2;
-        roof.rotation.y = Math.PI / 6;
-        roof.scale.set(1.0, 1.0, 0.65);
-        roof.position.y = 0.7 + hs.h + roofH * 0.36;
-        hGrp.add(roof);
-    
-        // Jendela kecil menghadap jalan (menyala redup kuning minyak saat malam)
-        const faceSign = hs.x < 0 ? 1 : -1;
-        const winX = faceSign * (hs.w * 0.5 + 0.03);
-        for (let wIdx = 0; wIdx < 2; wIdx++) {
-          const wz = (wIdx - 0.5) * (hs.d * 0.44);
-          const win = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.95), windowGlowMatD);
-          win.position.set(winX, 2.2, wz);
-          win.rotation.y = faceSign > 0 ? Math.PI / 2 : -Math.PI / 2;
-          hGrp.add(win);
+        // C2 (46.8–52.8): Menara hantu wireframe + jembatan + derek muncul lalu runtuh
+        const ghostFadeIn = smoothRange(t, 46.2, 47.4);
+        const collapseElapsed = Math.max(0, t - 47.85);
+        const rubbleFade = 1 - smoothRange(t, 55.2, 57.5); // tetap di dasar jurang lalu bersih halus di C3
+        collapseGrpC.visible = ghostFadeIn > 0.01 && rubbleFade > 0.01;
+        if (collapseGrpC.visible) {
+          ghostWireMatC.opacity = 0.85 * ghostFadeIn * rubbleFade;
+          ghostCoreMatC.opacity = 0.28 * ghostFadeIn * rubbleFade;
+          for (let i = 0; i < collapseMeshesC.length; i++) {
+            const sp = collapseSpecsC[i];
+            const m = collapseMeshesC[i];
+            const fe = collapseElapsed - sp.delay;
+            if (fe <= 0) {
+              m.position.set(sp.px, sp.py, sp.pz);
+              m.rotation.set(0, 0, 0);
+            } else {
+              sampleEulerTrack(bakedCollapseC, i, fe, m);
+            }
+          }
         }
-        gD.add(hGrp);
-      }
-    
-      // Jembatan kayu pendek di tepi kanal/mulut dermaga (x = -1.5 .. +4.5, z = -9.5)
-      const bridgeGroupD = new THREE.Group();
-      bridgeGroupD.position.set(-2.6, 0, -10.8);
-      gD.add(bridgeGroupD);
-    
-      for (let p = 0; p < 10; p++) {
-        const u = p / 9;
-        const archY = Math.sin(u * Math.PI) * 0.65;
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 2.6), woodWallMatD);
-        plank.position.set(-2.2 + u * 4.4, 0.2 + archY, 0);
-        plank.rotation.z = Math.cos(u * Math.PI) * 0.24;
-        bridgeGroupD.add(plank);
-      }
-      const bridgeRailGeoD = new THREE.BoxGeometry(4.6, 0.12, 0.12);
-      const bRail1 = new THREE.Mesh(bridgeRailGeoD, timberFrameMatD);
-      bRail1.position.set(0, 1.35, 1.2);
-      const bRail2 = new THREE.Mesh(bridgeRailGeoD, timberFrameMatD);
-      bRail2.position.set(0, 1.35, -1.2);
-      bridgeGroupD.add(bRail1, bRail2);
-      for (let rp = -2; rp <= 2; rp += 2) {
-        for (let rz = -1; rz <= 1; rz += 2) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.5, 6), timberFrameMatD);
-          post.position.set(rp, 0.65, rz * 1.2);
-          bridgeGroupD.add(post);
+        for (let i = 0; i < chasmDustC.length; i++) {
+          const cd = chasmDustC[i];
+          const u = clamp01((collapseElapsed - cd.delay) / 2.8);
+          cd.mesh.visible = u > 0.01 && u < 0.99;
+          if (cd.mesh.visible) {
+            cd.mesh.position.set(cd.x0, -1.6 + smooth(u) * 3.8, cd.z0);
+            cd.mesh.scale.setScalar(0.8 + smooth(u) * 2.4);
+            cd.mat.opacity = Math.sin(u * Math.PI) * 0.52;
+          }
         }
-      }
     
-      // Dermaga kayu sempit menjorok ke sungai (x = 1.6, z = -9.8 .. -20.5)
-      const pierGroupD = new THREE.Group();
-      pierGroupD.position.set(1.6, 0, -9.8);
-      gD.add(pierGroupD);
+        // C3 (52.8–64.7): Belah X-ray diagonal Bendungan Hoover + 13 lapis pipa + inti panas meredam
+        const xrayProg = smoothRange(t, 54.6, 57.8);
+        damXrayMat.opacity = lerp(1.0, 0.17, xrayProg);
+        damXrayMat.depthWrite = xrayProg < 0.25;
+        pipesGrpC.visible = xrayProg > 0.05;
     
-      for (let p = 0; p < 22; p++) {
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.12, 0.42), woodWallMatD);
-        plank.position.set((randD() - 0.5) * 0.06, 0.18, -0.4 - p * 0.48);
-        plank.rotation.y = (randD() - 0.5) * 0.03;
-        pierGroupD.add(plank);
-      }
-      for (let side = -1; side <= 1; side += 2) {
-        const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 10.6), timberFrameMatD);
-        stringer.position.set(side * 0.95, 0.02, -5.4);
-        pierGroupD.add(stringer);
-        for (let k = 0; k < 5; k++) {
-          const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.6, 8), timberFrameMatD);
-          piling.position.set(side * 1.05, -0.45, -1.2 - k * 2.2);
-          pierGroupD.add(piling);
+        if (pipesGrpC.visible) {
+          pipeMatC.emissiveIntensity = 0.35 + xrayProg * 0.85;
+          // Inti panas oranye memuncak saat X-ray terbuka, lalu meredam saat air dingin mengalir
+          const heatRise = smoothRange(t, 55.2, 57.8);
+          const heatCool = 1 - smoothRange(t, 58.6, 63.2);
+          heatCoreMatC.opacity = heatRise * lerp(0.14, 0.68, heatCool);
+          heatCoreMatC.color.setRGB(
+            lerp(0.35, 1.0, heatCool),
+            lerp(0.55, 0.42, heatCool),
+            lerp(0.85, 0.10, heatCool)
+          );
+    
+          for (let i = 0; i < pipePulsesC.length; i++) {
+            const pp = pipePulsesC[i];
+            const u = (t * 0.32 + pp.ph) % 1;
+            pipeCurvesC[pp.curveIdx].getPointAt(u, _tmpPulsePt);
+            pp.mesh.position.copy(_tmpPulsePt);
+            pp.mesh.scale.setScalar(0.8 + xrayProg * 0.45);
+          }
         }
+    
+        updateCardBillboard(cardC, t, SET_X.C, cardWindowAlpha(t, 40.8, 63.4, 0.45));
       }
     
-      // Perahu kayu kecil tertambat di sisi dermaga
-      const boatGroupD = new THREE.Group();
-      boatGroupD.position.set(-1.3, -0.42, -16.2);
-      gD.add(boatGroupD);
+      // ==========================================================================
+      // SET D (64.7 – 71.5) — SATU HARI DI GANG KOTA RENDAH (PAGI → SENJA → MALAM)
+      // Kontrak CAM: gang sumbu Z (-22..18), keluar halus lewat gap kanan di z=-9..-2
+      // ==========================================================================
+      const rngD = makePrng(404);
     
-      const hullGeoD = new THREE.CylinderGeometry(0.68, 0.42, 3.8, 10, 1, false, 0, Math.PI);
-      const hullMeshD = new THREE.Mesh(hullGeoD, woodWallMatD);
-      hullMeshD.rotation.x = Math.PI / 2;
-      hullMeshD.rotation.z = Math.PI;
-      hullMeshD.scale.set(1.05, 1.0, 0.72);
-      boatGroupD.add(hullMeshD);
+      const cobbleTexD = makeCanvasTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#7E7262';
+        ctx.fillRect(0, 0, w, h);
+        const r = makePrng(411);
+        const rows = 14;
+        const cols = 10;
+        const rw = w / cols;
+        const rh = h / rows;
+        for (let row = 0; row < rows; row++) {
+          const off = (row % 2) * (rw * 0.5);
+          for (let col = -1; col <= cols; col++) {
+            const v = 108 + Math.floor(r() * 48);
+            ctx.fillStyle = `rgb(${v},${v - 8},${v - 18})`;
+            ctx.fillRect(col * rw + off + 3, row * rh + 3, rw - 6, rh - 6);
+          }
+        }
+      }, 2, 6);
     
-      const benchGeoD = new THREE.BoxGeometry(1.18, 0.09, 0.34);
-      const bench1 = new THREE.Mesh(benchGeoD, timberFrameMatD);
-      bench1.position.set(0, 0.18, -0.6);
-      const bench2 = new THREE.Mesh(benchGeoD, timberFrameMatD);
-      bench2.position.set(0, 0.18, 0.55);
-      boatGroupD.add(bench1, bench2);
+      // 1. Lantai gang tanah/batu berbatas + trotoar rendah
+      const alleyGroundD = new THREE.Mesh(
+        new THREE.BoxGeometry(36, 0.6, 52),
+        new THREE.MeshStandardMaterial({ map: cobbleTexD, roughness: 0.92 })
+      );
+      alleyGroundD.position.set(0, -0.3, -2);
+      gD.add(alleyGroundD);
     
-      const oarMeshD = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.6, 6), timberFrameMatD);
-      oarMeshD.rotation.x = Math.PI / 2;
-      oarMeshD.rotation.z = 0.22;
-      oarMeshD.position.set(0.32, 0.26, 0.1);
-      boatGroupD.add(oarMeshD);
+      // 2. Langit dinamis siang → senja → malam (4 dinding horizon + bintang malam)
+      const skyPlaneMatD = new THREE.MeshBasicMaterial({ color: '#9AC7EA', side: THREE.DoubleSide });
+      const horizonSilhouetteTexD = makeCanvasTex(1024, 384, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        const r = makePrng(419);
+        // Siluet atap rumah rendah & perbukitan menutup kaki langit
+        ctx.fillStyle = 'rgba(42, 46, 58, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 24) {
+          const y = h * 0.62 - Math.sin((x / w) * Math.PI * 4) * 26 - r() * 18;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        // Bintang samar di atas (muncul saat malam)
+        ctx.fillStyle = 'rgba(255, 250, 232, 0.9)';
+        for (let s = 0; s < 65; s++) {
+          ctx.beginPath();
+          ctx.arc(r() * w, r() * h * 0.45, 1.0 + r() * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      const horizonSilMatD = new THREE.MeshBasicMaterial({
+        map: horizonSilhouetteTexD,
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
     
-      // Tiang obor & lampu minyak sepanjang jalan batu dan ujung dermaga
-      const torchCoordsD = [
-        [-4.1, 11.5], [ 4.1,  8.5],
-        [-4.1,  3.2], [ 4.1, -0.8],
-        [-4.1, -5.8], [ 2.5, -19.2],
+      [
+        [0, 20, -34, 96, 46, 0],
+        [-34, 20, -2, 84, 46, Math.PI / 2],
+        [34, 20, -2, 84, 46, -Math.PI / 2],
+        [0, 20, 30, 96, 46, Math.PI],
+      ].forEach(([sx, sy, sz, sw, sh, ry]) => {
+        const sp = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), skyPlaneMatD);
+        sp.position.set(sx, sy, sz);
+        sp.rotation.y = ry;
+        gD.add(sp);
+        const sil = new THREE.Mesh(new THREE.PlaneGeometry(sw * 0.96, sh * 0.65), horizonSilMatD);
+        sil.position.set(sx * 0.94, 14.5, sz * 0.94);
+        sil.rotation.y = ry;
+        gD.add(sil);
+      });
+    
+      // 3. Dua baris rumah kayu/bata/batu rendah membingkai gang (kiri & kanan + penutup ujung z=-23)
+      const wallMatsD = [
+        new THREE.MeshStandardMaterial({ map: woodWallTexC, roughness: 0.88 }),
+        new THREE.MeshStandardMaterial({ map: brickWallTexC, roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ map: stoneWallTexC, roughness: 0.9 }),
       ];
-      const flameMeshesD = [];
-      const haloMeshesD = [];
-      const flameMatD = new THREE.MeshBasicMaterial({
-        color: 0xFF9C2A,
-        transparent: true,
-        opacity: 0,
+      const timberMatD = new THREE.MeshStandardMaterial({ color: '#5A3C24', roughness: 0.9 });
+      const roofMatD1 = new THREE.MeshStandardMaterial({ color: '#7D422C', roughness: 0.88 });
+      const roofMatD2 = new THREE.MeshStandardMaterial({ color: '#545B63', roughness: 0.86 });
+    
+      const windowMatsD = [];
+      const chimneySmokesD = [];
+    
+      const buildAlleyHouseD = (x, z, w, h, d, rotY, matIdx, idx) => {
+        const hg = new THREE.Group();
+        hg.position.set(x, 0, z);
+        hg.rotation.y = rotY;
+    
+        // Pondasi batu + badan rumah kayu/bata/batu
+        const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.75, d + 0.16), wallMatsD[2]);
+        base.position.y = 0.37;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMatsD[matIdx]);
+        body.position.y = 0.75 + h * 0.5;
+        hg.add(base, body);
+    
+        // Balok kayu rangka eksterior (timber framing)
+        [-w * 0.48, 0, w * 0.48].forEach((bx) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, h, 0.14), timberMatD);
+          post.position.set(bx, 0.75 + h * 0.5, d * 0.5 + 0.03);
+          hg.add(post);
+        });
+        const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.2, 0.16), timberMatD);
+        crossBeam.position.set(0, 0.75 + h * 0.56, d * 0.5 + 0.04);
+        hg.add(crossBeam);
+    
+        // Atap pelana/piramida miring
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.74, 2.1, 4), idx % 2 === 0 ? roofMatD1 : roofMatD2);
+        roof.rotation.y = Math.PI / 4;
+        roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+        roof.position.y = 0.75 + h + 1.0;
+        hg.add(roof);
+    
+        // Pintu kayu
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.95, 0.12), timberMatD);
+        door.position.set(-w * 0.22, 1.0, d * 0.5 + 0.04);
+        hg.add(door);
+    
+        // 3 Jendela yang menyala hangat satu per satu saat malam
+        const wMat = new THREE.MeshStandardMaterial({
+          color: '#4E5C6B',
+          emissive: '#FFAE42',
+          emissiveIntensity: 0.0,
+          roughness: 0.35,
+        });
+        windowMatsD.push({ mat: wMat, delay: (idx % 7) * 0.22, ph: idx * 1.3 });
+    
+        [[w * 0.24, 1.85], [-w * 0.22, 0.75 + h * 0.74], [w * 0.24, 0.75 + h * 0.74]].forEach(([wx, wy]) => {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.08, 0.14), timberMatD);
+          frame.position.set(wx, wy, d * 0.5 + 0.03);
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.86, 0.18), wMat);
+          pane.position.set(wx, wy, d * 0.5 + 0.04);
+          hg.add(frame, pane);
+        });
+    
+        // Tenda kain depan rumah (Item dressing)
+        if (idx % 2 === 0) {
+          const awn = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.1, 1.35),
+            new THREE.MeshStandardMaterial({ color: idx % 4 === 0 ? '#A84E3A' : '#587556', roughness: 0.9 })
+          );
+          awn.position.set(w * 0.15, 2.55, d * 0.5 + 0.65);
+          awn.rotation.x = 0.24;
+          hg.add(awn);
+        }
+    
+        // Cerobong & asap tipis
+        const chim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.4, 0.55), wallMatsD[1]);
+        chim.position.set(w * 0.28, 0.75 + h + 1.5, -d * 0.15);
+        hg.add(chim);
+    
+        if (idx % 3 === 0) {
+          for (let s = 0; s < 3; s++) {
+            const smMat = new THREE.MeshBasicMaterial({ color: '#D6D0C8', transparent: true, opacity: 0.34, depthWrite: false });
+            const sm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), smMat);
+            gD.add(sm);
+            chimneySmokesD.push({
+              mesh: sm,
+              mat: smMat,
+              x0: x + (x < 0 ? 1.0 : -1.0),
+              y0: 0.75 + h + 2.3,
+              z0: z,
+              ph: idx * 0.4 + s * 0.33,
+            });
+          }
+        }
+    
+        gD.add(hg);
+      };
+    
+      // Baris kiri (-X) penuh sepanjang gang
+      [14, 7.5, 1.0, -5.5, -12.0, -18.5].forEach((hz, i) => {
+        buildAlleyHouseD(-8.2, hz, 5.8, 3.8 + (i % 3) * 0.6, 5.2, Math.PI / 2, i % 3, i);
       });
-      const haloCanvasD = document.createElement('canvas');
-      haloCanvasD.width = 128;
-      haloCanvasD.height = 128;
-      const hCtxD = haloCanvasD.getContext('2d');
-      const hGradD = hCtxD.createRadialGradient(64, 64, 4, 64, 64, 62);
-      hGradD.addColorStop(0.0, 'rgba(255,175,65,0.95)');
-      hGradD.addColorStop(0.35, 'rgba(242,116,5,0.45)');
-      hGradD.addColorStop(1.0, 'rgba(242,116,5,0.0)');
-      hCtxD.fillStyle = hGradD;
-      hCtxD.fillRect(0, 0, 128, 128);
-      const haloTexD = new THREE.CanvasTexture(haloCanvasD);
-      haloTexD.colorSpace = THREE.SRGBColorSpace;
-      const haloMatD = new THREE.MeshBasicMaterial({
-        map: haloTexD,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
+      // Baris kanan (+X) dengan celah lorong samping di z=-5.5 untuk jalur kamera keluar (70.9–71.5)
+      [14, 7.5, 1.2, -11.5, -18.0].forEach((hz, i) => {
+        buildAlleyHouseD(8.2, hz, 5.8, 3.6 + ((i + 1) % 3) * 0.6, 5.2, -Math.PI / 2, (i + 1) % 3, i + 6);
+      });
+      // Penutup ujung gang (-Z, z = -24.2)
+      buildAlleyHouseD(-2.8, -24.2, 6.2, 4.6, 5.0, 0, 1, 11);
+      buildAlleyHouseD(3.2, -24.2, 6.2, 4.2, 5.0, 0, 0, 12);
+    
+      // Gapura kayu gerbang samping (z = -5.2, x = 6.2) dilewati kamera saat keluar menuju Set E
+      const sideArchD = new THREE.Group();
+      sideArchD.position.set(6.5, 0, -5.2);
+      [-3.2, 3.2].forEach((az) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.38, 7.6, 0.38), timberMatD);
+        p.position.set(0, 3.8, az);
+        sideArchD.add(p);
+      });
+      const archBeam = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 7.2), timberMatD);
+      archBeam.position.set(0, 7.5, 0);
+      sideArchD.add(archBeam);
+      gD.add(sideArchD);
+    
+      // 4. DRESSING GANG >= 12 ITEM
+      // Item 1: Pagar kayu di kedua sisi gang
+      [-5.1, 5.1].forEach((fx) => {
+        [11, 4.5, -14.5].forEach((fz) => {
+          const fPanel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 2.8), timberMatD);
+          fPanel.position.set(fx, 0.48, fz);
+          gD.add(fPanel);
+        });
       });
     
-      for (let i = 0; i < torchCoordsD.length; i++) {
-        const [tx, tz] = torchCoordsD[i];
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.1, 7), timberFrameMatD);
-        post.position.set(tx, 1.55, tz);
-        gD.add(post);
+      // Item 2: Sumur batu + timba di sisi kiri gang (x=-3.2, z=3.8)
+      const wellD = new THREE.Group();
+      wellD.position.set(-3.2, 0, 3.8);
+      const wCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.9, 0.92, 12), wallMatsD[2]);
+      wCyl.position.y = 0.46;
+      const wP1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.55, 0.12), timberMatD);
+      wP1.position.set(-0.72, 1.4, 0);
+      const wP2 = wP1.clone();
+      wP2.position.x = 0.72;
+      const wBar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.55, 8), timberMatD);
+      wBar.rotation.z = Math.PI / 2;
+      wBar.position.y = 1.95;
+      const bucketD = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.34, 8), woodMatC);
+      bucketD.position.set(0, 1.32, 0);
+      const wTop = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.85, 4), roofMatD1);
+      wTop.rotation.y = Math.PI / 4;
+      wTop.position.y = 2.48;
+      wellD.add(wCyl, wP1, wP2, wBar, bucketD, wTop);
+      gD.add(wellD);
     
-        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.28, 8), stoneBaseMatD);
-        bowl.position.set(tx, 3.18, tz);
-        gD.add(bowl);
-    
-        const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), flameMatD);
-        flame.position.set(tx, 3.45, tz);
-        gD.add(flame);
-        flameMeshesD.push(flame);
-    
-        const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), haloMatD);
-        halo.position.set(tx, 3.45, tz);
-        gD.add(halo);
-        haloMeshesD.push(halo);
-      }
-    
-      // Kabut pagi lembut rendah di atas jalan batu & sungai (memudar saat menuju siang)
-      const mistCanvasD = document.createElement('canvas');
-      mistCanvasD.width = 256;
-      mistCanvasD.height = 128;
-      const mCtxD = mistCanvasD.getContext('2d');
-      const mGradD = mCtxD.createRadialGradient(128, 64, 10, 128, 64, 120);
-      mGradD.addColorStop(0.0, 'rgba(220,234,244,0.52)');
-      mGradD.addColorStop(0.55, 'rgba(202,220,235,0.22)');
-      mGradD.addColorStop(1.0, 'rgba(202,220,235,0.0)');
-      mCtxD.fillStyle = mGradD;
-      mCtxD.fillRect(0, 0, 256, 128);
-      const mistTexD = new THREE.CanvasTexture(mistCanvasD);
-      mistTexD.colorSpace = THREE.SRGBColorSpace;
-    
-      const mistMatD = new THREE.MeshBasicMaterial({
-        map: mistTexD,
-        transparent: true,
-        opacity: 0.45,
-        depthWrite: false,
-        side: THREE.DoubleSide,
+      // Item 3: Gerobak kayu di kanan gang (x=3.5, z=6.2)
+      const cartD = new THREE.Group();
+      cartD.position.set(3.5, 0, 6.2);
+      cartD.rotation.y = 0.25;
+      const cBoxD = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 2.0), woodMatC);
+      cBoxD.position.y = 0.72;
+      [-0.74, 0.74].forEach((wx) => {
+        const wh = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 6, 14), timberMatD);
+        wh.rotation.y = Math.PI / 2;
+        wh.position.set(wx, 0.45, 0);
+        cartD.add(wh);
       });
-      const mistPlanesD = [];
-      for (let i = 0; i < 10; i++) {
-        const mp = new THREE.Mesh(new THREE.PlaneGeometry(16, 4.8), mistMatD);
-        mp.position.set((randD() - 0.5) * 8, 1.5 + randD() * 1.6, 12 - i * 3.4);
-        gD.add(mp);
-        mistPlanesD.push({ mesh: mp, baseX: mp.position.x, speed: 0.5 + randD() * 0.6 });
-      }
+      cartD.add(cBoxD);
+      gD.add(cartD);
     
-      // Partikel bara api kecil beterbangan di atas atap kayu kering saat malam (isyarat risiko api)
-      const EMBER_COUNT_D = 160;
-      const embersD = [];
-      for (let i = 0; i < EMBER_COUNT_D; i++) {
-        const side = i < 105 ? -1 : 1;
-        embersD.push({
-          sx: side * (5.2 + randD() * 6.0),
-          sy: 3.6 + randD() * 2.2,
-          sz: -9.5 + randD() * 22.0,
-          vx: -side * (0.4 + randD() * 1.1) + (randD() - 0.5) * 0.8,
-          vy: 1.4 + randD() * 2.4,
-          vz: (randD() - 0.5) * 1.4,
-          phase: randD(),
-          size: 0.045 + randD() * 0.075,
+      // Item 4: Jemuran pakaian berwarna melintang di atas gang (2 jalur)
+      const laundryD = [];
+      const lColorsD = ['#E06448', '#EFE8D8', '#5280A8', '#DFB54E', '#6E9A5A'];
+      [-8.5, 0.5].forEach((lz, rowIdx) => {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 10.6, 6), timberMatD);
+        rope.rotation.z = Math.PI / 2;
+        rope.position.set(0, 3.9 + rowIdx * 0.35, lz);
+        gD.add(rope);
+        for (let c = 0; c < 5; c++) {
+          const cloth = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.75, 0.95),
+            new THREE.MeshStandardMaterial({ color: lColorsD[(c + rowIdx * 2) % lColorsD.length], side: THREE.DoubleSide, roughness: 0.9 })
+          );
+          cloth.position.set(-3.1 + c * 1.55, 3.4 + rowIdx * 0.35, lz);
+          gD.add(cloth);
+          laundryD.push({ mesh: cloth, ph: c * 1.15 + rowIdx * 2.0 });
+        }
+      });
+    
+      // Item 5: Tumpukan kayu bakar di tepi dinding
+      [[-4.7, -0.8], [4.7, -14.2]].forEach(([lx, lz]) => {
+        for (let r = 0; r < 3; r++) {
+          for (let k = 0; k < 4 - r; k++) {
+            const log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.95, 7), timberMatD);
+            log.rotation.z = Math.PI / 2;
+            log.position.set(lx, 0.12 + r * 0.2, lz + (k - (3 - r) * 0.5) * 0.24);
+            gD.add(log);
+          }
+        }
+      });
+    
+      // Item 6: Pot tanaman terakota + dedaunan
+      [[-4.8, 9.8], [4.8, 10.2], [-4.8, -11.2], [4.8, -10.5], [-4.6, -18.2]].forEach(([px, pz]) => {
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.22, 0.42, 10),
+          new THREE.MeshStandardMaterial({ color: '#BC6640', roughness: 0.85 })
+        );
+        pot.position.set(px, 0.21, pz);
+        const bush = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.34, 1),
+          new THREE.MeshStandardMaterial({ color: '#568545', roughness: 0.88 })
+        );
+        bush.position.set(px, 0.55, pz);
+        gD.add(pot, bush);
+      });
+    
+      // Item 7: Bangku kayu (2 buah)
+      [[-4.5, 7.2, Math.PI / 2], [4.5, 1.5, -Math.PI / 2]].forEach(([bx, bz, ry]) => {
+        const bn = new THREE.Group();
+        bn.position.set(bx, 0, bz);
+        bn.rotation.y = ry;
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.1, 0.52), woodMatC);
+        seat.position.y = 0.5;
+        const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.45), timberMatD);
+        leg1.position.set(-0.7, 0.25, 0);
+        const leg2 = leg1.clone();
+        leg2.position.x = 0.7;
+        bn.add(seat, leg1, leg2);
+        gD.add(bn);
+      });
+    
+      // Item 8: Tong kayu & peti pasar
+      [[-4.4, -7.2], [4.4, 8.8], [-3.8, -15.5]].forEach(([bx, bz]) => {
+        const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.82, 10), woodMatC);
+        brl.position.set(bx, 0.41, bz);
+        const crt = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.58, 0.68), timberMatD);
+        crt.position.set(bx + (bx < 0 ? 0.55 : -0.55), 0.29, bz + 0.55);
+        gD.add(brl, crt);
+      });
+    
+      // Item 9: Pohon kecil di ujung dan samping gang
+      const treesD = [];
+      [[-5.2, -21.2], [5.4, -20.8], [10.5, -5.2]].forEach(([tx, tz], i) => {
+        const tr = addSimpleTree(gD, tx, 0, tz, 0.95, '#4F7D44', '#5A3E28');
+        treesD.push({ crown: tr.crown, ph: i * 1.4 });
+      });
+    
+      // Item 10: Tiang lentera di dua sisi gang (8 tiang, menyala berurutan + 4 PointLight termotivasi)
+      const lanternsD = [];
+      const lanternLightsD = [];
+      const lanternCoordsD = [
+        [-4.6, 11.0], [4.6, 8.5], [-4.6, 2.5], [4.6, -1.5],
+        [-4.6, -6.5], [4.6, -10.5], [-4.6, -15.5], [4.6, -18.5],
+      ];
+      lanternCoordsD.forEach(([lx, lz], idx) => {
+        const lg = new THREE.Group();
+        lg.position.set(lx, 0, lz);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.55, 6), timberMatD);
+        post.position.y = 1.78;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.09, 0.09), timberMatD);
+        arm.position.set(lx < 0 ? 0.34 : -0.34, 3.45, 0);
+        const gMat = new THREE.MeshStandardMaterial({
+          color: '#D8CDB8',
+          emissive: '#FFAA3B',
+          emissiveIntensity: 0.0,
+          roughness: 0.3,
+        });
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.32), gMat);
+        glass.position.set(lx < 0 ? 0.65 : -0.65, 3.16, 0);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 4), timberMatD);
+        cap.rotation.y = Math.PI / 4;
+        cap.position.set(lx < 0 ? 0.65 : -0.65, 3.46, 0);
+        lg.add(post, arm, glass, cap);
+        gD.add(lg);
+        lanternsD.push({ mat: gMat, delay: idx * 0.2, ph: idx * 1.7 });
+    
+        // Pasang PointLight hangat pada tiap pasangan lentera (4 lampu)
+        if (idx % 2 === 0) {
+          const pl = new THREE.PointLight('#FFAB44', 0, 14, 1.5);
+          pl.position.set(lx < 0 ? lx + 0.65 : lx - 0.65, 3.1, lz);
+          gD.add(pl);
+          lanternLightsD.push({ light: pl, delay: idx * 0.2, ph: idx * 1.7 });
+        }
+      });
+    
+      // Item 11: Tungku api luar berbatu + bara menyala + 20 percik api naik (waspada api!)
+      const hearthD = new THREE.Group();
+      hearthD.position.set(-2.9, 0, -4.2);
+      gD.add(hearthD);
+      const hearthRing = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.84, 0.52, 10), wallMatsD[2]);
+      hearthRing.position.y = 0.26;
+      const emberMatD = new THREE.MeshBasicMaterial({ color: '#FF5A16' });
+      const emberBed = new THREE.Mesh(new THREE.CircleGeometry(0.56, 10), emberMatD);
+      emberBed.rotation.x = -Math.PI / 2;
+      emberBed.position.y = 0.53;
+      const flameMatD = new THREE.MeshBasicMaterial({ color: '#FFB038', transparent: true, opacity: 0.88 });
+      const flameCone = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.95, 7), flameMatD);
+      flameCone.position.y = 0.95;
+      hearthD.add(hearthRing, emberBed, flameCone);
+    
+      const fireLightD = new THREE.PointLight('#FF7A26', 0, 13, 1.5);
+      fireLightD.position.set(-2.9, 1.35, -4.2);
+      gD.add(fireLightD);
+    
+      const sparksD = [];
+      const sparkMatD = new THREE.MeshBasicMaterial({ color: '#FFCA52' });
+      const sparkGeoD = new THREE.SphereGeometry(0.045, 6, 6);
+      for (let i = 0; i < 20; i++) {
+        const sp = new THREE.Mesh(sparkGeoD, sparkMatD);
+        gD.add(sp);
+        sparksD.push({
+          mesh: sp,
+          ph: i / 20,
+          rad: 0.12 + randRange(rngD, 0, 0.34),
+          ang: randRange(rngD, 0, Math.PI * 2),
+          driftX: randRange(rngD, -0.45, 0.65),
+          driftZ: randRange(rngD, -0.45, 0.45),
         });
       }
-      const emberMatD = new THREE.MeshBasicMaterial({
-        color: 0xFF831F,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const emberInstD = new THREE.InstancedMesh(
-        new THREE.OctahedronGeometry(1, 0),
-        emberMatD,
-        EMBER_COUNT_D
+    
+      // Item 12: Kabut pagi tipis melayang rendah di gang (pudar saat senja)
+      const mistLayersD = [];
+      const mistMatD = new THREE.MeshBasicMaterial({ color: '#E8F0F8', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+      for (let i = 0; i < 5; i++) {
+        const mp = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 3.2), mistMatD);
+        mp.position.set(0, 1.6, 9 - i * 6.5);
+        gD.add(mp);
+        mistLayersD.push({ mesh: mp, x0: (i % 2 === 0 ? -0.6 : 0.6), ph: i * 1.3 });
+      }
+    
+      // Kartu Info Set D (aksen oranye)
+      const cardD = createInfoCard(
+        'DUNIA TANPA BETON',
+        ['Kota kayu, bata, dan batu rendah', 'Rentan api, lapuk, minim listrik'],
+        '#FF8A3D'
       );
-      gD.add(emberInstD);
-    
-      // Warna kunci siklus hari cepat Set D
-      const colSkyMorningD = new THREE.Color(0x9EB6C8);
-      const colSkyNoonD    = new THREE.Color(0x6BA4D4);
-      const colSkyDuskD    = new THREE.Color(0xC96738);
-      const colSkyNightD   = new THREE.Color(0x141D2B);
-    
-      const colSunMorningD = new THREE.Color(0xF7D7A3);
-      const colSunNoonD    = new THREE.Color(0xFFF6E3);
-      const colSunDuskD    = new THREE.Color(0xF27A2E);
-      const colSunNightD   = new THREE.Color(0x2D466E);
-    
-      // Kartu Info Set D
-      const cardD = createInfoCard({
-        badge: 'DUNIA TANPA BETON',
-        lines: ['Kota kayu, bata, dan batu rendah', 'Rentan api, lapuk, minim listrik'],
-        accent: '#F27405',
-        bgTop: '#241B18',
-        bgBottom: '#101622',
-      });
       gD.add(cardD);
     
-      function applySetD(t, camState) {
-        const active = t >= 63.8 && t <= 72.0;
+      const _cMorningSky = new THREE.Color('#9ECAF0');
+      const _cDuskSky = new THREE.Color('#E88952');
+      const _cNightSky = new THREE.Color('#18243E');
+      const _cMorningSun = new THREE.Color('#FFF4D6');
+      const _cDuskSun = new THREE.Color('#FF9447');
+      const _cNightMoon = new THREE.Color('#5A78A8');
+      const _cCurSkyD = new THREE.Color();
+      const _cCurSunD = new THREE.Color();
+      const _cCurGroundD = new THREE.Color();
+    
+      function applySetD(t) {
+        const active = t >= WINDOWS.D[0] - 0.15 && t <= WINDOWS.D[1] + 0.15;
         gD.visible = active;
         if (!active) return;
     
-        const enterD = smooth(64.0, 64.9, t);
-        const exitD = 1 - smooth(70.9, 71.9, t);
-        const envD = enterD * exitD;
+        // Siklus satu hari: pagi cerah (64.7–67.8) → senja keemasan (67.8–69.5) → malam berlentera (69.5–71.5)
+        const toDusk = smoothRange(t, 67.1, 68.7);
+        const toNight = smoothRange(t, 68.7, 70.1);
     
-        // Progres siklus hari penuh 64.7 -> 70.9 (durasi ~6.2 detik)
-        const dayU = clamp01((t - 64.7) / 6.2);
-        const noonMix  = smooth(0.08, 0.30, dayU);
-        const duskMix  = smooth(0.36, 0.62, dayU);
-        const nightMix = smooth(0.62, 0.86, dayU);
+        _cCurSkyD.copy(_cMorningSky).lerp(_cDuskSky, toDusk).lerp(_cNightSky, toNight);
+        _cCurSunD.copy(_cMorningSun).lerp(_cDuskSun, toDusk).lerp(_cNightMoon, toNight);
+        _cCurGroundD.set('#A8957C').lerp(new THREE.Color('#6E4E3A'), toDusk).lerp(new THREE.Color('#1B2233'), toNight);
     
-        // Interpolasi warna langit & cahaya matahari
-        skyMatD.color.copy(colSkyMorningD)
-          .lerp(colSkyNoonD, noonMix)
-          .lerp(colSkyDuskD, duskMix)
-          .lerp(colSkyNightD, nightMix);
+        const hemiInt = lerp(lerp(1.18, 0.85, toDusk), 0.36, toNight);
+        const sunInt = lerp(lerp(1.9, 1.45, toDusk), 0.38, toNight);
+        const sunY = lerp(lerp(32, 11, toDusk), 18, toNight);
+        const sunX = lerp(-18, 22, smoothRange(t, 64.7, 69.5));
     
-        lightDSun.color.copy(colSunMorningD)
-          .lerp(colSunNoonD, noonMix)
-          .lerp(colSunDuskD, duskMix)
-          .lerp(colSunNightD, nightMix);
+        applyEnvRig(
+          SET_X.D,
+          '#' + _cCurSkyD.getHexString(),
+          '#' + _cCurGroundD.getHexString(),
+          hemiInt,
+          '#' + _cCurSunD.getHexString(),
+          sunInt,
+          [sunX, sunY, -14],
+          '#' + _cCurSkyD.getHexString()
+        );
     
-        // Lintasan matahari dari timur (kiri) -> puncak siang -> barat (kanan) -> tenggelam
-        const sunArc = lerp(0.18, Math.PI - 0.08, clamp01(dayU * 1.15));
-        const sunX = -Math.cos(sunArc) * 44;
-        const sunY = Math.sin(sunArc) * 34 - nightMix * 16;
-        const sunZ = -26;
-        lightDSun.position.set(sunX, Math.max(4, sunY), sunZ);
-        sunDiscD.position.set(sunX, sunY, sunZ);
-        sunDiscMatD.color.copy(lightDSun.color);
-        sunDiscMatD.opacity = (1 - nightMix * 0.85) * envD;
+        skyPlaneMatD.color.copy(_cCurSkyD);
+        horizonSilMatD.opacity = lerp(0.28, 0.85, toNight);
     
-        const sunStrength = lerp(1.65, 2.35, noonMix) * (1 - duskMix * 0.32) * (1 - nightMix * 0.86);
-        lightDSun.intensity = sunStrength * envD;
-        lightDHemi.intensity = lerp(1.05, 0.32, nightMix) * envD;
-        lightDHemi.color.copy(skyMatD.color);
-    
-        // Kabut pagi (kuat di 64.7, memudar saat siang 66.2)
-        const mistAlpha = (1 - smooth(65.1, 66.5, t)) * 0.5 * envD;
+        // Kabut pagi tipis pudar menjelang senja
+        const mistAlpha = (1 - toDusk) * 0.22;
         mistMatD.opacity = mistAlpha;
-        for (let i = 0; i < mistPlanesD.length; i++) {
-          const mp = mistPlanesD[i];
-          mp.mesh.visible = mistAlpha > 0.01;
-          mp.mesh.position.x = mp.baseX + Math.sin(t * mp.speed + i) * 1.8;
+        for (let i = 0; i < mistLayersD.length; i++) {
+          const ml = mistLayersD[i];
+          ml.mesh.visible = mistAlpha > 0.01;
+          ml.mesh.position.x = ml.x0 + Math.sin(t * 0.85 + ml.ph) * 0.9;
         }
     
-        // Obor, lampu minyak, jendela redup & pantulan genangan menyala saat senja -> malam (67.8 - 70.9)
-        const torchOn = smooth(67.4, 68.7, t) * envD;
-        const flicker1 = 0.86 + 0.14 * Math.sin(t * 17.3) + 0.07 * Math.cos(t * 29.1);
-        const flicker2 = 0.85 + 0.15 * Math.cos(t * 19.7) + 0.06 * Math.sin(t * 31.4);
-    
-        lightDLantern1.intensity = 28 * torchOn * flicker1;
-        lightDLantern2.intensity = 28 * torchOn * flicker2;
-        lightDLanternPier.intensity = 24 * torchOn * flicker1;
-    
-        windowGlowMatD.emissiveIntensity = 1.15 * torchOn * (0.9 + 0.1 * flicker1);
-        flameMatD.opacity = torchOn;
-        haloMatD.opacity = 0.72 * torchOn;
-    
-        const localCamX = camState.pos.x - SET_X.D;
-        for (let i = 0; i < flameMeshesD.length; i++) {
-          const fl = flameMeshesD[i];
-          const hl = haloMeshesD[i];
-          const fPulse = 0.85 + 0.22 * Math.sin(t * 18 + i * 2.1);
-          fl.visible = torchOn > 0.01;
-          hl.visible = torchOn > 0.01;
-          fl.scale.set(0.85, 1.35 * fPulse, 0.85);
-          hl.scale.setScalar(fPulse);
-          hl.lookAt(localCamX, camState.pos.y, camState.pos.z);
+        // Lentera menyala satu per satu mulai senja → malam
+        for (let i = 0; i < lanternsD.length; i++) {
+          const lt = lanternsD[i];
+          const on = smoothRange(t, 68.1 + lt.delay, 68.7 + lt.delay);
+          const flick = 0.9 + Math.sin(t * 11.0 + lt.ph) * 0.1;
+          lt.mat.emissiveIntensity = on * 2.4 * flick;
+        }
+        for (let i = 0; i < lanternLightsD.length; i++) {
+          const ll = lanternLightsD[i];
+          const on = smoothRange(t, 68.1 + ll.delay, 68.8 + ll.delay);
+          ll.light.intensity = on * (3.4 + Math.sin(t * 9.5 + ll.ph) * 0.35);
         }
     
-        // Genangan air memantulkan langit siang & cahaya obor hangat di malam hari
-        puddleMatD.emissiveIntensity = 0.32 * torchOn * flicker1;
-        for (let i = 0; i < puddleGlowMatsD.length; i++) {
-          puddleGlowMatsD[i].opacity = (0.28 + 0.08 * Math.sin(t * 12 + i)) * torchOn;
+        // Jendela rumah menyala hangat
+        for (let i = 0; i < windowMatsD.length; i++) {
+          const wm = windowMatsD[i];
+          const on = smoothRange(t, 68.3 + wm.delay, 69.1 + wm.delay);
+          wm.mat.emissiveIntensity = on * (1.35 + Math.sin(t * 6.5 + wm.ph) * 0.12);
         }
     
-        // Perahu kayu kecil terayun pelan di tepi dermaga
-        boatGroupD.position.y = -0.42 + Math.sin(t * 2.2) * 0.06;
-        boatGroupD.rotation.z = Math.sin(t * 1.8) * 0.055;
-        boatGroupD.rotation.x = Math.cos(t * 1.5) * 0.035;
+        // Tungku api luar & percik api naik (waspada api terasa kuat di senja/malam)
+        const fireOn = smoothRange(t, 67.5, 69.2);
+        const fireFlick = 0.86 + Math.sin(t * 17.5) * 0.14;
+        flameCone.scale.set(0.75 + fireOn * 0.35, (0.45 + fireOn * 0.85) * fireFlick, 0.75 + fireOn * 0.35);
+        flameMatD.opacity = 0.35 + fireOn * 0.58;
+        fireLightD.intensity = (0.4 + fireOn * 3.8) * fireFlick;
     
-        // Bara api kecil beterbangan di atas atap kayu kering (68.4 - 70.9)
-        const emberVis = smooth(68.2, 69.2, t) * envD;
-        emberMatD.opacity = 0.92 * emberVis;
-        emberInstD.visible = emberVis > 0.01;
-        lightDFireGlow.intensity = 26 * emberVis * (0.82 + 0.18 * Math.sin(t * 14.5));
-    
-        if (emberInstD.visible) {
-          for (let i = 0; i < EMBER_COUNT_D; i++) {
-            const em = embersD[i];
-            const age = ((em.phase + Math.max(0, t - 68.0) * 0.42) % 1) * 2.4;
-            const px = em.sx + em.vx * age + Math.sin(t * 4.5 + i) * 0.35;
-            const py = em.sy + em.vy * age;
-            const pz = em.sz + em.vz * age + Math.cos(t * 3.8 + i) * 0.3;
-            const sc = em.size * (1 - age / 2.6) * (0.7 + 0.3 * Math.sin(t * 20 + i));
-            _dummy.position.set(px, py, pz);
-            _dummy.rotation.set(t * 4 + i, t * 3, 0);
-            _dummy.scale.setScalar(Math.max(0.0001, sc));
-            _dummy.updateMatrix();
-            emberInstD.setMatrixAt(i, _dummy.matrix);
+        for (let i = 0; i < sparksD.length; i++) {
+          const sp = sparksD[i];
+          const u = (t * 0.75 + sp.ph) % 1;
+          sp.mesh.visible = fireOn > 0.05;
+          if (sp.mesh.visible) {
+            sp.mesh.position.set(
+              -2.9 + Math.cos(sp.ang + u * 4.0) * sp.rad + u * sp.driftX,
+              0.62 + u * 3.8,
+              -4.2 + Math.sin(sp.ang + u * 4.0) * sp.rad + u * sp.driftZ
+            );
+            sp.mesh.scale.setScalar((1 - u) * (0.65 + fireOn * 0.65));
           }
-          emberInstD.instanceMatrix.needsUpdate = true;
         }
     
-        // Kartu D: tampil penuh 65.4 - 70.2, fade 0.6
-        const dCard = cardWindowAlpha(t, 65.4, 70.2, 0.6, false);
-        updateCardBillboard(cardD, camState, SET_X.D, dCard);
+        // Ambient bergerak: jemuran berkibar, pepohonan, asap cerobong
+        for (let i = 0; i < laundryD.length; i++) {
+          laundryD[i].mesh.rotation.x = Math.sin(t * 2.8 + laundryD[i].ph) * 0.2;
+        }
+        for (let i = 0; i < treesD.length; i++) {
+          treesD[i].crown.rotation.z = Math.sin(t * 1.6 + treesD[i].ph) * 0.035;
+        }
+        for (let i = 0; i < chimneySmokesD.length; i++) {
+          const sm = chimneySmokesD[i];
+          const u = (t * 0.34 + sm.ph) % 1;
+          sm.mesh.position.set(sm.x0 + u * 1.1, sm.y0 + u * 3.2, sm.z0 - u * 0.6);
+          sm.mesh.scale.setScalar(0.5 + u * 1.4);
+          sm.mat.opacity = Math.sin(u * Math.PI) * lerp(0.32, 0.16, toNight);
+        }
+    
+        updateCardBillboard(cardD, t, SET_X.D, cardWindowAlpha(t, 65.4, 70.2, 0.45));
       }
     
-          
-      // =========================================================================
-      // SET E (71.5 - 88.5 dtk): STUDIO INFOGRAFIS SKALA 3D + NERACA BIOMASSA
-      // =========================================================================
-      const randE = makePrng(5005);
+          // ==========================================================================
+      // SET E (71.5 – 89.3) — PLAZA SKALA GLOBAL TERANG DI TEPI KOTA
+      // Kontrak CAM: Hero 1 di (-3, 0, -4), Hero 2 Timbangan di (6, 0, -8)
+      // ==========================================================================
+      const rngE = makePrng(505);
     
-      // Pencahayaan studio bersih & terang khusus Set E
-      const lightESun = new THREE.DirectionalLight(0xFFFFFF, 2.1);
-      lightESun.position.set(16, 36, 26);
-      const lightEHemi = new THREE.HemisphereLight(0xF5F8FC, 0xBCC5CF, 1.35);
-      const lightEFill = new THREE.PointLight(0xE8F2FC, 42, 70, 1.4);
-      lightEFill.position.set(-10, 18, 20);
-      const lightEScale = new THREE.PointLight(0xFFFDF8, 38, 55, 1.4);
-      lightEScale.position.set(18, 16, 18);
-      gE.add(lightESun, lightEHemi, lightEFill, lightEScale);
-    
-      // Grup isi Set E (dipisah dari cardE agar guncangan tumbukan kubus beton tidak menggoyang kartu)
-      const contentGroupE = new THREE.Group();
-      gE.add(contentGroupE);
-    
-      // Kubah latar studio terang (#EAECEF)
-      const skyCanvasE = document.createElement('canvas');
-      skyCanvasE.width = 256;
-      skyCanvasE.height = 512;
-      const sCtxE = skyCanvasE.getContext('2d');
-      const skyGradE = sCtxE.createLinearGradient(0, 0, 0, 512);
-      skyGradE.addColorStop(0.0, '#DCE4ED');
-      skyGradE.addColorStop(0.45, '#EAECEF');
-      skyGradE.addColorStop(0.82, '#F2F4F7');
-      skyGradE.addColorStop(1.0, '#D4DCE4');
-      sCtxE.fillStyle = skyGradE;
-      sCtxE.fillRect(0, 0, 256, 512);
-      const skyTexE = new THREE.CanvasTexture(skyCanvasE);
-      skyTexE.colorSpace = THREE.SRGBColorSpace;
-      const skyDomeE = new THREE.Mesh(
-        new THREE.SphereGeometry(88, 24, 16),
-        new THREE.MeshBasicMaterial({ map: skyTexE, side: THREE.BackSide, fog: false })
-      );
-      skyDomeE.position.set(8, 10, 0);
-      contentGroupE.add(skyDomeE);
-    
-      // Lantai grid studio terang
-      const gridCanvasE = document.createElement('canvas');
-      gridCanvasE.width = 512;
-      gridCanvasE.height = 512;
-      const gCtxE = gridCanvasE.getContext('2d');
-      gCtxE.fillStyle = '#EAECEF';
-      gCtxE.fillRect(0, 0, 512, 512);
-      gCtxE.strokeStyle = 'rgba(99,107,115,0.16)';
-      gCtxE.lineWidth = 2;
-      for (let i = 0; i <= 512; i += 32) {
-        gCtxE.beginPath(); gCtxE.moveTo(i, 0); gCtxE.lineTo(i, 512); gCtxE.stroke();
-        gCtxE.beginPath(); gCtxE.moveTo(0, i); gCtxE.lineTo(512, i); gCtxE.stroke();
-      }
-      gCtxE.strokeStyle = 'rgba(99,107,115,0.32)';
-      gCtxE.lineWidth = 3;
-      for (let i = 0; i <= 512; i += 128) {
-        gCtxE.beginPath(); gCtxE.moveTo(i, 0); gCtxE.lineTo(i, 512); gCtxE.stroke();
-        gCtxE.beginPath(); gCtxE.moveTo(0, i); gCtxE.lineTo(512, i); gCtxE.stroke();
-      }
-      const gridTexE = new THREE.CanvasTexture(gridCanvasE);
-      gridTexE.colorSpace = THREE.SRGBColorSpace;
-      gridTexE.wrapS = THREE.RepeatWrapping;
-      gridTexE.wrapT = THREE.RepeatWrapping;
-      gridTexE.repeat.set(9, 6);
-    
-      const studioFloorE = new THREE.Mesh(
-        new THREE.PlaneGeometry(86, 56),
-        new THREE.MeshStandardMaterial({ map: gridTexE, roughness: 0.82, metalness: 0.04 })
-      );
-      studioFloorE.rotation.x = -Math.PI / 2;
-      studioFloorE.position.set(8, 0, 0);
-      contentGroupE.add(studioFloorE);
-    
-      // Tekstur beton padat (#636B73) untuk kubus raksasa & balok 3 ton
-      const concCanvasE = document.createElement('canvas');
-      concCanvasE.width = 256;
-      concCanvasE.height = 256;
-      const cCtxE = concCanvasE.getContext('2d');
-      cCtxE.fillStyle = '#636B73';
-      cCtxE.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 420; i++) {
-        const px = randE() * 256;
-        const py = randE() * 256;
-        const r = 1 + randE() * 4.5;
-        cCtxE.fillStyle = randE() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(20,25,30,0.12)';
-        cCtxE.beginPath();
-        cCtxE.arc(px, py, r, 0, Math.PI * 2);
-        cCtxE.fill();
-      }
-      const concTexE = new THREE.CanvasTexture(concCanvasE);
-      concTexE.colorSpace = THREE.SRGBColorSpace;
-    
-      // ---- E1 (71.5 - 79.2): KUBUS AIR VS KUBUS BETON + FIGUR MANUSIA & 3 BALOK BETON ----
-      // 1) Kubus air raksasa transparan biru (#2A9DF4) di x = -6.8
-      const waterCubeGroupE = new THREE.Group();
-      waterCubeGroupE.position.set(-6.8, 0, 0);
-      contentGroupE.add(waterCubeGroupE);
-    
-      const WATER_SIZE_E = 4.6;
-      const waterMatE = new THREE.MeshStandardMaterial({
-        color: 0x2A9DF4,
-        emissive: 0x0D4D82,
-        emissiveIntensity: 0.25,
-        roughness: 0.12,
-        metalness: 0.18,
-        transparent: true,
-        opacity: 0.54,
-        depthWrite: false,
-      });
-      const waterCubeMeshE = new THREE.Mesh(
-        new RoundedBoxGeometry(WATER_SIZE_E, WATER_SIZE_E, WATER_SIZE_E, 3, 0.16),
-        waterMatE
-      );
-      waterCubeMeshE.position.y = WATER_SIZE_E * 0.5;
-      waterCubeGroupE.add(waterCubeMeshE);
-    
-      const waterEdgesE = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(WATER_SIZE_E + 0.04, WATER_SIZE_E + 0.04, WATER_SIZE_E + 0.04)),
-        new THREE.LineBasicMaterial({ color: 0x8CD4FF, transparent: true, opacity: 0.72 })
-      );
-      waterEdgesE.position.y = WATER_SIZE_E * 0.5;
-      waterCubeGroupE.add(waterEdgesE);
-    
-      // Permukaan riak air bagian atas di dalam kubus
-      const waterTopE = new THREE.Mesh(
-        new THREE.PlaneGeometry(WATER_SIZE_E - 0.24, WATER_SIZE_E - 0.24),
-        new THREE.MeshBasicMaterial({
-          color: 0x9BE0FF,
-          transparent: true,
-          opacity: 0.35,
-          side: THREE.DoubleSide,
-        })
-      );
-      waterTopE.rotation.x = -Math.PI / 2;
-      waterTopE.position.y = WATER_SIZE_E - 0.22;
-      waterCubeGroupE.add(waterTopE);
-    
-      // Gelembung kecil deterministik di dalam kubus air
-      const BUBBLE_COUNT_E = 48;
-      const bubblesE = [];
-      for (let i = 0; i < BUBBLE_COUNT_E; i++) {
-        bubblesE.push({
-          x: (randE() - 0.5) * (WATER_SIZE_E - 0.7),
-          z: (randE() - 0.5) * (WATER_SIZE_E - 0.7),
-          phase: randE(),
-          speed: 0.18 + randE() * 0.22,
-          size: 0.07 + randE() * 0.11,
+      // 1. Plaza bundar berbatas (pola lingkaran konsentris + tepian taman melingkar)
+      const plazaTexE = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        ctx.fillStyle = '#D5CFC4';
+        ctx.fillRect(0, 0, w, h);
+        const rings = [
+          { r: 490, col: '#B9B2A5' },
+          { r: 455, col: '#DDD7CC' },
+          { r: 375, col: '#CFC8BB' },
+          { r: 300, col: '#E3DDD2' },
+          { r: 220, col: '#C7C0B3' },
+          { r: 145, col: '#E5DFD5' },
+          { r: 70, col: '#B5AEA0' },
+        ];
+        rings.forEach((rg) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, rg.r, 0, Math.PI * 2);
+          ctx.fillStyle = rg.col;
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(92, 86, 78, 0.28)';
+          ctx.stroke();
         });
+        // Garis radial ubin plaza
+        ctx.strokeStyle = 'rgba(92, 86, 78, 0.22)';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70);
+          ctx.lineTo(cx + Math.cos(a) * 490, cy + Math.sin(a) * 490);
+          ctx.stroke();
+        }
+      });
+    
+      const baseGrassE = new THREE.Mesh(
+        new THREE.CylinderGeometry(42, 43, 0.8, 48),
+        new THREE.MeshStandardMaterial({ color: '#6E9B52', roughness: 0.92 })
+      );
+      baseGrassE.position.set(2, -0.45, -4);
+      gE.add(baseGrassE);
+    
+      const plazaDiscE = new THREE.Mesh(
+        new THREE.CylinderGeometry(23.5, 24.0, 0.42, 64),
+        new THREE.MeshStandardMaterial({ map: plazaTexE, roughness: 0.8 })
+      );
+      plazaDiscE.position.set(2, -0.04, -4);
+      gE.add(plazaDiscE);
+    
+      // Tepian taman bundar & dinding duduk rendah di tepi plaza
+      const curbMatE = new THREE.MeshStandardMaterial({ color: '#E2DDD4', roughness: 0.78 });
+      const hedgeMatE = new THREE.MeshStandardMaterial({ color: '#4E8242', roughness: 0.88 });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        // Biarkan celah masuk di sisi timur (+X) untuk gerbang transisi
+        if (Math.abs(Math.sin(a)) < 0.22 && Math.cos(a) > 0.8) continue;
+        const bx = 2 + Math.cos(a) * 23.8;
+        const bz = -4 + Math.sin(a) * 23.8;
+        const seg = new THREE.Mesh(new RoundedBoxGeometry(6.8, 0.75, 1.35, 2, 0.12), curbMatE);
+        seg.position.set(bx, 0.38, bz);
+        seg.rotation.y = -a + Math.PI / 2;
+        gE.add(seg);
+    
+        const hdg = new THREE.Mesh(new RoundedBoxGeometry(6.0, 0.85, 1.6, 2, 0.25), hedgeMatE);
+        hdg.position.set(2 + Math.cos(a) * 25.5, 0.45, -4 + Math.sin(a) * 25.5);
+        hdg.rotation.y = -a + Math.PI / 2;
+        gE.add(hdg);
       }
-      const bubblesInstE = new THREE.InstancedMesh(
-        new THREE.SphereGeometry(1, 8, 6),
-        new THREE.MeshBasicMaterial({ color: 0xD6F2FF, transparent: true, opacity: 0.7 }),
-        BUBBLE_COUNT_E
+    
+      // 2. Backdrop skyline siang cerah (4 sisi, menutup seluruh horizon)
+      const skyTexE = makeSkyBackdropTex(
+        '#6FB3EC',
+        '#B5DAF6',
+        '#E8F1F8',
+        { x: 0.22, y: 0.24, r: 0.44, core: 'rgba(255,254,244,0.96)', halo: 'rgba(255,244,210,0.42)', cloudColor: 'rgba(255,255,255,0.75)' },
+        { type: 'skyline', farColor: '#8CA6BE', nearColor: '#738A9E' },
+        511
       );
-      waterCubeGroupE.add(bubblesInstE);
-    
-      // 2) Kubus beton raksasa abu (#636B73) jatuh menghantam lantai di x = -1.3
-      const CONC_SIZE_E = 4.2;
-      const concCubeMatE = new THREE.MeshStandardMaterial({
-        map: concTexE,
-        color: 0x86909A,
-        roughness: 0.86,
-        metalness: 0.06,
+      const skyMatE = new THREE.MeshBasicMaterial({ map: skyTexE, side: THREE.DoubleSide });
+      [
+        [2, 30, -48, 150, 72, 0],
+        [-46, 30, -4, 130, 72, Math.PI / 2],
+        [52, 30, -4, 130, 72, -Math.PI / 2],
+        [2, 30, 42, 150, 72, Math.PI],
+      ].forEach(([sx, sy, sz, sw, sh, ry]) => {
+        const bp = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), skyMatE);
+        bp.position.set(sx, sy, sz);
+        bp.rotation.y = ry;
+        gE.add(bp);
       });
-      const concCubeMeshE = new THREE.Mesh(
-        new RoundedBoxGeometry(CONC_SIZE_E, CONC_SIZE_E, CONC_SIZE_E, 3, 0.14),
-        concCubeMatE
+    
+      // 3. Deretan gedung kota rendah-sedang mengelilingi belakang & samping plaza sebagai dinding latar
+      const cityPaletteE = ['#B2BAC2', '#9FA9B2', '#C5CBD1', '#95A2AD', '#B8B5AE'];
+      const roofCapMatE = new THREE.MeshStandardMaterial({ color: '#7D8790', roughness: 0.85 });
+      for (let i = 0; i < 18; i++) {
+        const a = lerp(-Math.PI * 0.92, Math.PI * 0.14, i / 17);
+        const rad = 31.5 + (i % 3) * 3.2;
+        const gx = 2 + Math.cos(a) * rad;
+        const gz = -4 + Math.sin(a) * rad;
+        const w = 6.2 + (i % 3) * 1.8;
+        const h = 11.0 + ((i * 7) % 11) * 1.45;
+        const d = 6.0 + (i % 2) * 1.6;
+        const fTex = makeFacadeTex(cityPaletteE[i % cityPaletteE.length], '#FFF0C2', 4, Math.max(4, Math.round(h * 0.48)), 520 + i * 13);
+        const bld = new THREE.Group();
+        bld.position.set(gx, 0, gz);
+        bld.lookAt(2, 0, -4);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.74 }));
+        body.position.y = h * 0.5;
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.45, d + 0.35), roofCapMatE);
+        roof.position.y = h + 0.22;
+        bld.add(body, roof);
+        gE.add(bld);
+      }
+    
+      // Gerbang paviliun melengkung di tepi timur plaza (x=18.5, z=-2) — dilewati kamera menuju planetarium F
+      const eastPortalE = new THREE.Group();
+      eastPortalE.position.set(18.5, 0, -2.0);
+      [-4.2, 4.2].forEach((pz) => {
+        const pil = new THREE.Mesh(new RoundedBoxGeometry(2.2, 10.2, 1.8, 2, 0.12), curbMatE);
+        pil.position.set(0, 5.1, pz);
+        eastPortalE.add(pil);
+      });
+      const pLint = new THREE.Mesh(new RoundedBoxGeometry(2.6, 1.4, 10.6, 2, 0.14), new THREE.MeshStandardMaterial({ color: '#4E5B69', roughness: 0.55 }));
+      pLint.position.set(0, 10.4, 0);
+      eastPortalE.add(pLint);
+      gE.add(eastPortalE);
+    
+      // Pepohonan taman mengelilingi tepian plaza
+      const treesE = [];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.24;
+        if (Math.abs(Math.sin(a)) < 0.26 && Math.cos(a) > 0.78) continue;
+        const tr = addSimpleTree(
+          gE,
+          2 + Math.cos(a) * 26.8,
+          0.0,
+          -4 + Math.sin(a) * 26.8,
+          1.05 + (i % 3) * 0.16,
+          i % 2 === 0 ? '#5D9B4C' : '#4E8B44'
+        );
+        treesE.push({ crown: tr.crown, ph: i * 1.1 });
+      }
+    
+      // Bangku taman & tiang lampu plaza
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.4;
+        const lx = 2 + Math.cos(a) * 20.5;
+        const lz = -4 + Math.sin(a) * 20.5;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.4, 8), poleMat);
+        post.position.set(lx, 2.2, lz);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshStandardMaterial({ color: '#F5F7FA', roughness: 0.25 }));
+        globe.position.set(lx, 4.55, lz);
+        gE.add(post, globe);
+      }
+    
+      // 4. HERO 1 — TUMPUKAN BALOK BETON RAKSASA DI (-3, 0, -4) + PENGHITUNG DIGITAL 3D + KUBUS 3 TON
+      const stackGrpE = new THREE.Group();
+      stackGrpE.position.set(-3.0, 0.17, -4.0);
+      gE.add(stackGrpE);
+    
+      // Landasan bundar pameran Hero 1
+      const stackBaseE = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.6, 5.0, 0.45, 32),
+        new THREE.MeshStandardMaterial({ color: '#8A929B', roughness: 0.85 })
       );
-      concCubeMeshE.position.set(-1.3, 19.5, 0);
-      contentGroupE.add(concCubeMeshE);
+      stackBaseE.position.y = 0.22;
+      stackGrpE.add(stackBaseE);
     
-      // Cincin debu benturan di lantai saat kubus beton mendarat
-      const impactRingMatE = new THREE.MeshBasicMaterial({
-        color: 0x8D96A0,
-        transparent: true,
-        opacity: 0,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      const impactRingE = new THREE.Mesh(new THREE.RingGeometry(0.74, 1.0, 40), impactRingMatE);
-      impactRingE.rotation.x = -Math.PI / 2;
-      impactRingE.position.set(-1.3, 0.05, 0);
-      contentGroupE.add(impactRingE);
+      const concBlockTexE = makeConcreteTex('#A5ACB3', 531);
+      const blockMatE1 = new THREE.MeshStandardMaterial({ map: concBlockTexE, roughness: 0.86 });
+      const blockMatE2 = new THREE.MeshStandardMaterial({ map: concBlockTexE, color: '#BCC2C8', roughness: 0.82 });
+      const blockGeoE = new RoundedBoxGeometry(1.48, 0.92, 1.48, 2, 0.06);
     
-      // 3) Figur manusia sederhana + 3 balok beton bertumpuk (3 ton/orang) di x = +5.6
-      const personGroupE = new THREE.Group();
-      personGroupE.position.set(5.6, 0, 0.4);
-      contentGroupE.add(personGroupE);
+      // 14 lapis tumpukan balok beton piramida bertingkat (total tinggi ~13.8m)
+      const stackBlocksE = [];
+      for (let ly = 0; ly < 14; ly++) {
+        const gridN = ly < 4 ? 4 : (ly < 9 ? 3 : 2);
+        const span = (gridN - 1) * 1.54;
+        const yTarget = 0.92 + ly * 0.95;
+        for (let gx = 0; gx < gridN; gx++) {
+          for (let gz = 0; gz < gridN; gz++) {
+            const bx = -span * 0.5 + gx * 1.54 + randRange(rngE, -0.04, 0.04);
+            const bz = -span * 0.5 + gz * 1.54 + randRange(rngE, -0.04, 0.04);
+            const m = new THREE.Mesh(blockGeoE, (ly + gx + gz) % 2 === 0 ? blockMatE1 : blockMatE2);
+            m.position.set(bx, yTarget, bz);
+            m.rotation.y = randRange(rngE, -0.05, 0.05);
+            stackGrpE.add(m);
+            stackBlocksE.push({
+              mesh: m,
+              yTarget,
+              delay: (ly / 14) * 5.2 + ((gx + gz) / (gridN * 2)) * 0.35,
+            });
+          }
+        }
+      }
     
-      const humanMatE = new THREE.MeshStandardMaterial({
-        color: 0x24303E,
-        roughness: 0.55,
-        metalness: 0.15,
-      });
-      const humanSubE = new THREE.Group();
-      humanSubE.position.set(-1.45, 0, 0);
-      personGroupE.add(humanSubE);
+      // Penghitung digital 3D melayang (0 -> 30.000.000.000, format Indonesia)
+      const counterCanvasE = document.createElement('canvas');
+      counterCanvasE.width = 640;
+      counterCanvasE.height = 192;
+      const counterCtxE = counterCanvasE.getContext('2d');
+      const counterTexE = new THREE.CanvasTexture(counterCanvasE);
+      counterTexE.colorSpace = THREE.SRGBColorSpace;
+      let lastCounterStrE = '';
     
-      const hLegGeoE = new THREE.CylinderGeometry(0.11, 0.095, 0.86, 10);
-      const hLegL = new THREE.Mesh(hLegGeoE, humanMatE);
-      hLegL.position.set(-0.15, 0.43, 0);
-      const hLegR = new THREE.Mesh(hLegGeoE, humanMatE);
-      hLegR.position.set(0.15, 0.43, 0);
-      const hTorso = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.72, 0.28, 2, 0.08), humanMatE);
-      hTorso.position.set(0, 1.2, 0);
-      const hArmGeoE = new THREE.CylinderGeometry(0.075, 0.065, 0.66, 8);
-      const hArmL = new THREE.Mesh(hArmGeoE, humanMatE);
-      hArmL.position.set(-0.37, 1.18, 0);
-      hArmL.rotation.z = 0.08;
-      const hArmR = new THREE.Mesh(hArmGeoE, humanMatE);
-      hArmR.position.set(0.37, 1.18, 0);
-      hArmR.rotation.z = -0.08;
-      const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), humanMatE);
-      hHead.position.set(0, 1.78, 0);
-      humanSubE.add(hLegL, hLegR, hTorso, hArmL, hArmR, hHead);
+      function drawCounterE(valBillion) {
+        const clamped = Math.max(0, Math.min(30000000000, Math.round(valBillion)));
+        const formatted = clamped.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        if (formatted === lastCounterStrE) return;
+        lastCounterStrE = formatted;
+        const ctx = counterCtxE;
+        const w = 640;
+        const h = 192;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(18, 28, 40, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(8, 8, w - 16, h - 16, 20);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#4FD17B';
+        ctx.stroke();
     
-      // Tekstur label "1 TON" untuk 3 balok beton bertumpuk
-      function makeTonBlockTexE(labelStr) {
-        const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 128;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#6E7780';
-        ctx.fillRect(0, 0, 256, 128);
-        ctx.strokeStyle = '#9BA4AD';
-        ctx.lineWidth = 6;
-        ctx.strokeRect(8, 8, 240, 112);
-        ctx.fillStyle = '#F2F5F8';
-        ctx.font = '800 44px system-ui, sans-serif';
+        ctx.fillStyle = '#4FD17B';
+        ctx.font = '700 24px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(labelStr, 128, 66);
-        const tx = new THREE.CanvasTexture(c);
-        tx.colorSpace = THREE.SRGBColorSpace;
-        return tx;
-      }
+        ctx.fillText('PRODUKSI BETON GLOBAL PER TAHUN', w * 0.5, 44);
     
-      const tonBlocksE = [];
-      const BLOCK_H_E = 1.08;
-      for (let b = 0; b < 3; b++) {
-        const bTex = makeTonBlockTexE(`${b + 1} TON`);
-        const bMat = new THREE.MeshStandardMaterial({
-          map: bTex,
-          roughness: 0.82,
-          metalness: 0.06,
+        ctx.fillStyle = '#F7FBFF';
+        ctx.font = '800 56px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(formatted, w * 0.5, 108);
+    
+        ctx.fillStyle = '#CBD7E3';
+        ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+        ctx.fillText('TON / TAHUN', w * 0.5, 158);
+        counterTexE.needsUpdate = true;
+      }
+      drawCounterE(0);
+    
+      const counterBoardGrpE = new THREE.Group();
+      counterBoardGrpE.position.set(0, 5.2, 3.6);
+      const counterFrameE = new THREE.Mesh(
+        new RoundedBoxGeometry(5.55, 1.72, 0.16, 2, 0.06),
+        new THREE.MeshStandardMaterial({ color: '#1F2A36', roughness: 0.45, metalness: 0.35 })
+      );
+      const counterScreenE = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.35, 1.6),
+        new THREE.MeshBasicMaterial({ map: counterTexE, transparent: true })
+      );
+      counterScreenE.position.z = 0.09;
+      counterBoardGrpE.add(counterFrameE, counterScreenE);
+      stackGrpE.add(counterBoardGrpE);
+    
+      // Kubus beton 3 ton melayang di samping Hero 1 + label "3 ton / orang / tahun" + siluet manusia pembanding
+      const cube3TonGrpE = new THREE.Group();
+      cube3TonGrpE.position.set(-6.9, 0.17, -1.2);
+      gE.add(cube3TonGrpE);
+    
+      const cubePedestalE = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 1.7, 0.32, 20),
+        new THREE.MeshStandardMaterial({ color: '#9BA3AC', roughness: 0.8 })
+      );
+      cubePedestalE.position.y = 0.16;
+      cube3TonGrpE.add(cubePedestalE);
+    
+      const cube3TonMeshE = new THREE.Mesh(
+        new RoundedBoxGeometry(1.55, 1.55, 1.55, 3, 0.07),
+        new THREE.MeshStandardMaterial({ map: concBlockTexE, color: '#B4BCC4', roughness: 0.8 })
+      );
+      cube3TonMeshE.position.y = 2.45;
+      cube3TonGrpE.add(cube3TonMeshE);
+    
+      // Siluet figur manusia sederhana tinggi 1.7m di samping kubus 3 ton sebagai skala pembanding
+      const humanMatE = new THREE.MeshStandardMaterial({ color: '#2F465C', roughness: 0.6 });
+      const humBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.15, 10), humanMatE);
+      humBody.position.set(1.25, 0.9, 0.35);
+      const humHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), humanMatE);
+      humHead.position.set(1.25, 1.66, 0.35);
+      cube3TonGrpE.add(humBody, humHead);
+    
+      const label3TonTexE = makeCanvasTex(448, 112, (ctx, w, h) => {
+        ctx.fillStyle = 'rgba(20, 32, 46, 0.9)';
+        ctx.beginPath();
+        ctx.roundRect(6, 6, w - 12, h - 12, 16);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#4FD17B';
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 34px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('3 ton / orang / tahun', w * 0.5, h * 0.5);
+      });
+      const label3TonMeshE = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.0, 0.75),
+        new THREE.MeshBasicMaterial({ map: label3TonTexE, transparent: true })
+      );
+      label3TonMeshE.position.set(0.1, 4.15, 0.45);
+      label3TonMeshE.rotation.y = 0.28;
+      cube3TonGrpE.add(label3TonMeshE);
+    
+      // 5. HERO 2 — TIMBANGAN RAKSASA DI (6, 0, -8): MASSA BUATAN 60% VS BIOMASSA + BUSUR 2020/2030/2035
+      const scaleGrpE = new THREE.Group();
+      scaleGrpE.position.set(6.0, 0.17, -8.0);
+      gE.add(scaleGrpE);
+    
+      const brassMatE = new THREE.MeshStandardMaterial({ color: '#C8A252', metalness: 0.55, roughness: 0.36 });
+      const darkSteelMatE = new THREE.MeshStandardMaterial({ color: '#394654', metalness: 0.5, roughness: 0.45 });
+    
+      // Pedestal & tiang utama timbangan
+      const scPlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 1.1, 24), new THREE.MeshStandardMaterial({ color: '#8F98A1', roughness: 0.8 }));
+      scPlinth.position.y = 0.55;
+      const scPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.82, 8.6, 16), darkSteelMatE);
+      scPillar.position.y = 5.0;
+      const scHub = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.9, 18), brassMatE);
+      scHub.rotation.x = Math.PI / 2;
+      scHub.position.y = 9.2;
+      scaleGrpE.add(scPlinth, scPillar, scHub);
+    
+      // Busur penanda garis tahun 2020 / 2030 / 2035 di belakang titik tumpu
+      const arcDialTexE = makeCanvasTex(640, 320, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5;
+        const cy = h * 0.92;
+        const rOut = 265;
+        const rIn = 185;
+    
+        // Busur dasar terang
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOut, Math.PI * 1.18, Math.PI * 1.82);
+        ctx.arc(cx, cy, rIn, Math.PI * 1.82, Math.PI * 1.18, true);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(20, 30, 44, 0.88)';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#C8A252';
+        ctx.stroke();
+    
+        // Tanda tick & label tahun: 2020 (kanan), 2030 (tengah-kiri), 2035 (kiri)
+        // Arah jarum atas mengikuti rotasi lengan: -0.24 rad (kanan = 2020), +0.06 (2030), +0.28 (kiri = 2035)
+        const ticks = [
+          { ang: Math.PI * 1.72, lbl: '2020', col: '#7AE28E' },
+          { ang: Math.PI * 1.47, lbl: '2030', col: '#FFE07A' },
+          { ang: Math.PI * 1.28, lbl: '2035', col: '#FF8A5C' },
+        ];
+        ticks.forEach((tk) => {
+          const x1 = cx + Math.cos(tk.ang) * (rIn + 6);
+          const y1 = cy + Math.sin(tk.ang) * (rIn + 6);
+          const x2 = cx + Math.cos(tk.ang) * (rOut - 6);
+          const y2 = cy + Math.sin(tk.ang) * (rOut - 6);
+          ctx.strokeStyle = tk.col;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+    
+          const tx = cx + Math.cos(tk.ang) * ((rIn + rOut) * 0.52);
+          const ty = cy + Math.sin(tk.ang) * ((rIn + rOut) * 0.52) - 4;
+          ctx.fillStyle = tk.col;
+          ctx.font = '800 38px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tk.lbl, tx, ty);
         });
-        const blk = new THREE.Mesh(new RoundedBoxGeometry(2.1, BLOCK_H_E, 1.9, 2, 0.08), bMat);
-        blk.position.set(0.9, BLOCK_H_E * 0.5 + b * (BLOCK_H_E + 0.06), 0);
-        personGroupE.add(blk);
-        tonBlocksE.push({
-          mesh: blk,
-          targetY: BLOCK_H_E * 0.5 + b * (BLOCK_H_E + 0.06),
-          tStart: 74.8 + b * 0.95,
-        });
-      }
-    
-      // ---- E2 (79.2 - 88.5): BAR 60% MASSA BUATAN MANUSIA + NERACA RAKSASA BETON VS HUTAN ----
-      const e2GroupE = new THREE.Group();
-      e2GroupE.position.set(18.0, 0, 0);
-      contentGroupE.add(e2GroupE);
-    
-      // 1) Bar 3D massa buatan manusia terisi 0% -> 60% (muat di 55% atas frame, di bawah kartu info)
-      const barGroupE = new THREE.Group();
-      barGroupE.position.set(0, 9.15, -1.2);
-      e2GroupE.add(barGroupE);
-    
-      const BAR_W_E = 7.0;
-      const BAR_H_E = 0.68;
-      const BAR_D_E = 0.42;
-    
-      const barTrackE = new THREE.Mesh(
-        new RoundedBoxGeometry(BAR_W_E + 0.16, BAR_H_E + 0.14, BAR_D_E, 2, 0.08),
-        new THREE.MeshStandardMaterial({
-          color: 0xCFD6DE,
-          roughness: 0.45,
-          metalness: 0.1,
-          transparent: true,
-          opacity: 0.65,
-        })
-      );
-      barGroupE.add(barTrackE);
-    
-      const barFillMatE = new THREE.MeshStandardMaterial({
-        color: 0x5A646E,
-        emissive: 0x1E262E,
-        emissiveIntensity: 0.2,
-        roughness: 0.6,
-        metalness: 0.12,
-      });
-      const barFillE = new THREE.Mesh(
-        new RoundedBoxGeometry(1, BAR_H_E - 0.06, BAR_D_E + 0.06, 2, 0.06),
-        barFillMatE
-      );
-      barGroupE.add(barFillE);
-    
-      // Penanda batas 60%
-      const tick60E = new THREE.Mesh(
-        new THREE.BoxGeometry(0.07, BAR_H_E + 0.34, BAR_D_E + 0.12),
-        new THREE.MeshBasicMaterial({ color: 0x2A9DF4 })
-      );
-      tick60E.position.set(-BAR_W_E * 0.5 + BAR_W_E * 0.6, 0, 0);
-      barGroupE.add(tick60E);
-    
-      // Panel kanvas angka persen hidup (diperbarui deterministik hanya saat angka bulat berubah)
-      const pctCanvasE = document.createElement('canvas');
-      pctCanvasE.width = 512;
-      pctCanvasE.height = 112;
-      const pctCtxE = pctCanvasE.getContext('2d');
-      const pctTexE = new THREE.CanvasTexture(pctCanvasE);
-      pctTexE.colorSpace = THREE.SRGBColorSpace;
-      let lastPctDrawnE = -1;
-    
-      function drawPctPanelE(pctInt) {
-        if (pctInt === lastPctDrawnE) return;
-        lastPctDrawnE = pctInt;
-        pctCtxE.clearRect(0, 0, 512, 112);
-        drawRoundedRectPath(pctCtxE, 6, 6, 500, 100, 18);
-        pctCtxE.fillStyle = 'rgba(26, 35, 46, 0.88)';
-        pctCtxE.fill();
-        pctCtxE.lineWidth = 3;
-        pctCtxE.strokeStyle = '#636B73';
-        pctCtxE.stroke();
-    
-        pctCtxE.textBaseline = 'middle';
-        pctCtxE.textAlign = 'left';
-        pctCtxE.fillStyle = '#D5DEE8';
-        pctCtxE.font = '700 28px system-ui, sans-serif';
-        pctCtxE.fillText('MASSA BUATAN MANUSIA', 28, 57);
-    
-        pctCtxE.textAlign = 'right';
-        pctCtxE.fillStyle = '#58C4FF';
-        pctCtxE.font = '800 44px system-ui, sans-serif';
-        pctCtxE.fillText(`${pctInt}%`, 484, 57);
-        pctTexE.needsUpdate = true;
-      }
-      drawPctPanelE(0);
-    
-      const pctPanelMatE = new THREE.MeshBasicMaterial({
-        map: pctTexE,
-        transparent: true,
-        opacity: 0,
-      });
-      const pctPanelMeshE = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.14), pctPanelMatE);
-      pctPanelMeshE.position.set(0, 1.05, 0.05);
-      barGroupE.add(pctPanelMeshE);
-    
-      // 2) Neraca Raksasa — Beton (Kiri) vs Hutan & Satwa (Kanan)
-      const scaleGroupE = new THREE.Group();
-      scaleGroupE.position.set(0, 0, 0.2);
-      e2GroupE.add(scaleGroupE);
-    
-      const scaleMetalMatE = new THREE.MeshStandardMaterial({
-        color: 0x3A434D,
-        roughness: 0.34,
-        metalness: 0.78,
-      });
-      const scaleBrassMatE = new THREE.MeshStandardMaterial({
-        color: 0xD1A354,
-        roughness: 0.3,
-        metalness: 0.82,
       });
     
-      // Alas & tiang penyangga neraca
-      const scaleBaseE = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.95, 0.75, 24), scaleMetalMatE);
-      scaleBaseE.position.y = 0.375;
-      const scalePillarE = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 4.9, 18), scaleMetalMatE);
-      scalePillarE.position.y = 3.15;
-      const scaleFulcrumE = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.65, 20), scaleBrassMatE);
-      scaleFulcrumE.rotation.x = Math.PI / 2;
-      scaleFulcrumE.position.y = 5.65;
-      scaleGroupE.add(scaleBaseE, scalePillarE, scaleFulcrumE);
-    
-      // Lengan neraca berayun (poros di y = 5.65)
-      const beamGroupE = new THREE.Group();
-      beamGroupE.position.set(0, 5.65, 0);
-      scaleGroupE.add(beamGroupE);
-    
-      const ARM_HALF_E = 3.35;
-      const beamBarE = new THREE.Mesh(
-        new RoundedBoxGeometry(ARM_HALF_E * 2 + 0.7, 0.34, 0.36, 2, 0.08),
-        scaleMetalMatE
+      const arcDialMeshE = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 3.6),
+        new THREE.MeshBasicMaterial({ map: arcDialTexE, transparent: true, side: THREE.DoubleSide })
       );
-      beamGroupE.add(beamBarE);
+      arcDialMeshE.position.set(0, 10.75, -0.78);
+      scaleGrpE.add(arcDialMeshE);
     
-      const pointerE = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.95, 4), scaleBrassMatE);
-      pointerE.position.set(0, 0.62, 0);
-      beamGroupE.add(pointerE);
+      // Lengan timbangan & jarum penunjuk tahun
+      const ARM_HALF_E = 4.55;
+      const beamGrpE = new THREE.Group();
+      beamGrpE.position.set(0, 9.2, 0);
+      scaleGrpE.add(beamGrpE);
     
-      // Pembantu pembuat piringan gantung + 3 tali penggantung
-      function buildScalePanE(sideX) {
-        const hanger = new THREE.Group();
-        hanger.position.set(sideX, 0, 0);
-        beamGroupE.add(hanger);
+      const beamBarE = new THREE.Mesh(new RoundedBoxGeometry(ARM_HALF_E * 2 + 0.9, 0.44, 0.56, 2, 0.08), darkSteelMatE);
+      const beamTrimE = new THREE.Mesh(new THREE.BoxGeometry(ARM_HALF_E * 2 + 0.4, 0.1, 0.62), brassMatE);
+      const needleE = new THREE.Mesh(new THREE.ConeGeometry(0.16, 2.75, 6), new THREE.MeshStandardMaterial({ color: '#FF6A3D', emissive: '#992A08', emissiveIntensity: 0.45 }));
+      needleE.position.set(0, 1.45, -0.35);
+      beamGrpE.add(beamBarE, beamTrimE, needleE);
     
-        const pin = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), scaleBrassMatE);
-        hanger.add(pin);
+      // Helper membuat gantungan & piring timbangan
+      const makeScalePanE = () => {
+        const pg = new THREE.Group();
+        const rodL = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.3, 6), brassMatE);
+        rodL.position.set(-0.9, -1.65, 0);
+        rodL.rotation.z = -0.26;
+        const rodR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.3, 6), brassMatE);
+        rodR.position.set(0.9, -1.65, 0);
+        rodR.rotation.z = 0.26;
+        const rodB = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.3, 6), brassMatE);
+        rodB.position.set(0, -1.65, -0.9);
+        rodB.rotation.x = 0.26;
+        const dish = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 1.85, 0.32, 24), brassMatE);
+        dish.position.y = -3.25;
+        pg.add(rodL, rodR, rodB, dish);
+        return pg;
+      };
     
-        const dropY = -2.35;
-        const panR = 1.62;
-        const rodGeo = new THREE.CylinderGeometry(0.032, 0.032, Math.hypot(dropY, panR * 0.85), 6);
-        for (let k = 0; k < 3; k++) {
-          const a = (k / 3) * Math.PI * 2 + Math.PI * 0.16;
-          const px = Math.cos(a) * panR * 0.85;
-          const pz = Math.sin(a) * panR * 0.85;
-          const rod = new THREE.Mesh(rodGeo, scaleBrassMatE);
-          rod.position.set(px * 0.5, dropY * 0.5, pz * 0.5);
-          rod.lookAt(px, dropY, pz);
-          rod.rotateX(Math.PI / 2);
-          hanger.add(rod);
-        }
+      // Piring KIRI (-X): Menara-menara beton (massa buatan manusia 60%)
+      const leftPanE = makeScalePanE();
+      scaleGrpE.add(leftPanE);
+      const leftTowersGrpE = new THREE.Group();
+      leftTowersGrpE.position.y = -3.08;
+      leftPanE.add(leftTowersGrpE);
     
-        const dish = new THREE.Mesh(
-          new THREE.CylinderGeometry(panR, panR * 0.74, 0.24, 28),
-          scaleMetalMatE
-        );
-        dish.position.y = dropY - 0.1;
-        hanger.add(dish);
-    
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(panR, 0.06, 8, 32), scaleBrassMatE);
-        rim.rotation.x = Math.PI / 2;
-        rim.position.y = dropY + 0.02;
-        hanger.add(rim);
-    
-        const payload = new THREE.Group();
-        payload.position.y = dropY + 0.04;
-        hanger.add(payload);
-    
-        return { hanger, payload };
-      }
-    
-      const leftPanE = buildScalePanE(-ARM_HALF_E);
-      const rightPanE = buildScalePanE(ARM_HALF_E);
-    
-      // Muatan Sisi Kiri: Menara & blok beton padat (#636B73)
-      const concretePayloadE = leftPanE.payload;
+      const miniConcTexE = makeFacadeTex('#9AA4AD', '#FFE5A6', 3, 7, 541);
+      const miniTowerMatE = new THREE.MeshStandardMaterial({ map: miniConcTexE, roughness: 0.72 });
       const miniTowerSpecsE = [
-        [ 0.0,  0.0, 0.72, 2.55, 0.72],
-        [-0.78, 0.25, 0.58, 1.95, 0.58],
-        [ 0.72, 0.35, 0.60, 2.10, 0.56],
-        [-0.45,-0.72, 0.62, 1.75, 0.58],
-        [ 0.58,-0.68, 0.54, 1.65, 0.58],
-        [-0.95,-0.32, 0.48, 1.25, 0.52],
-        [ 0.98,-0.18, 0.46, 1.35, 0.48],
-        [ 0.02, 0.88, 0.68, 1.45, 0.50],
-        [-0.12,-1.05, 0.56, 1.10, 0.46],
-        [ 0.42, 0.82, 0.44, 0.95, 0.44],
-        [-0.68, 0.80, 0.45, 1.05, 0.42],
+        [0.0, 0.0, 0.95, 3.3, 0.95],
+        [-0.95, 0.45, 0.78, 2.5, 0.78],
+        [0.92, 0.35, 0.76, 2.8, 0.76],
+        [-0.55, -0.88, 0.74, 2.2, 0.74],
+        [0.65, -0.82, 0.82, 2.0, 0.82],
+        [0.0, 1.05, 0.68, 1.65, 0.68],
       ];
-      const miniConcreteMatE = new THREE.MeshStandardMaterial({
-        map: concTexE,
-        color: 0x7A848E,
-        roughness: 0.85,
-        metalness: 0.08,
+      const miniTowersE = [];
+      miniTowerSpecsE.forEach(([tx, tz, tw, th, td], idx) => {
+        const tm = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), miniTowerMatE);
+        tm.position.set(tx, th * 0.5, tz);
+        leftTowersGrpE.add(tm);
+        miniTowersE.push({ mesh: tm, h: th, delay: idx * 0.25 });
       });
-      const miniConcreteDarkE = new THREE.MeshStandardMaterial({
-        color: 0x525B63,
-        roughness: 0.88,
-        metalness: 0.06,
-      });
-      for (let i = 0; i < miniTowerSpecsE.length; i++) {
-        const [tx, tz, tw, th, td] = miniTowerSpecsE[i];
-        const m = new THREE.Mesh(
-          new RoundedBoxGeometry(tw, th, td, 2, 0.04),
-          i % 2 === 0 ? miniConcreteMatE : miniConcreteDarkE
-        );
-        m.position.set(tx, th * 0.5, tz);
-        concretePayloadE.add(m);
-      }
     
-      // Muatan Sisi Kanan: Pulau hutan mini (#2E8B57) + satwa sederhana
-      const bioPayloadE = rightPanE.payload;
-      const islandMoundE = new THREE.Mesh(
-        new THREE.SphereGeometry(1.48, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.48),
-        new THREE.MeshStandardMaterial({ color: 0x2E8B57, roughness: 0.88 })
+      // Piring KANAN (+X): Bola hijau biomassa (hutan & ekosistem)
+      const rightPanE = makeScalePanE();
+      scaleGrpE.add(rightPanE);
+      const bioGrpE = new THREE.Group();
+      bioGrpE.position.y = -3.08;
+      rightPanE.add(bioGrpE);
+    
+      const bioSphereE = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.58, 2),
+        new THREE.MeshStandardMaterial({ color: '#459C48', roughness: 0.82 })
       );
-      islandMoundE.scale.set(1.0, 0.36, 1.0);
-      bioPayloadE.add(islandMoundE);
+      bioSphereE.position.y = 1.55;
+      bioGrpE.add(bioSphereE);
     
-      const trunkMatE = new THREE.MeshStandardMaterial({ color: 0x6B4B35, roughness: 0.92 });
-      const leafMat1E = new THREE.MeshStandardMaterial({ color: 0x2E8B57, roughness: 0.84 });
-      const leafMat2E = new THREE.MeshStandardMaterial({ color: 0x3EA668, roughness: 0.82 });
-    
-      const treeCoordsE = [
-        [-0.72, -0.35, 1.15], [-0.35, -0.82, 0.95], [ 0.45, -0.74, 1.10],
-        [ 0.85, -0.18, 0.92], [ 0.55,  0.58, 1.05], [-0.18,  0.76, 0.88],
-        [-0.86,  0.34, 0.98], [-0.12, -0.18, 1.28], [ 0.28,  0.08, 1.00],
-        [-0.52,  0.18, 0.85], [ 0.78,  0.28, 0.80], [ 0.05, -0.58, 0.92],
-      ];
-      for (let i = 0; i < treeCoordsE.length; i++) {
-        const [tx, tz, sc] = treeCoordsE[i];
-        const rFrac = Math.hypot(tx, tz) / 1.48;
-        const baseY = Math.sqrt(Math.max(0.05, 1 - rFrac * rFrac)) * 0.52;
-        const tr = new THREE.Group();
-        tr.position.set(tx, baseY, tz);
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * sc, 0.075 * sc, 0.42 * sc, 6), trunkMatE);
-        trunk.position.y = 0.21 * sc;
-        tr.add(trunk);
-        if (i % 2 === 0) {
-          const cone1 = new THREE.Mesh(new THREE.ConeGeometry(0.28 * sc, 0.58 * sc, 7), leafMat1E);
-          cone1.position.y = 0.58 * sc;
-          const cone2 = new THREE.Mesh(new THREE.ConeGeometry(0.21 * sc, 0.46 * sc, 7), leafMat2E);
-          cone2.position.y = 0.88 * sc;
-          tr.add(cone1, cone2);
-        } else {
-          const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28 * sc, 1), leafMat2E);
-          crown.position.y = 0.56 * sc;
-          tr.add(crown);
-        }
-        bioPayloadE.add(tr);
+      // Rumpun dedaunan & pohon kecil menyelimuti bola biomassa
+      const leafMatE1 = new THREE.MeshStandardMaterial({ color: '#63B856', roughness: 0.8 });
+      const leafMatE2 = new THREE.MeshStandardMaterial({ color: '#2F7D3B', roughness: 0.85 });
+      for (let i = 0; i < 14; i++) {
+        const phi = Math.acos(1 - (2 * (i + 0.5)) / 14);
+        const theta = i * 2.39996;
+        const r = 1.48;
+        const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (i % 3) * 0.1, 0), i % 2 === 0 ? leafMatE1 : leafMatE2);
+        lf.position.set(
+          Math.sin(phi) * Math.cos(theta) * r,
+          1.55 + Math.cos(phi) * r,
+          Math.sin(phi) * Math.sin(theta) * r
+        );
+        bioGrpE.add(lf);
       }
     
-      // Satwa sederhana di pulau hutan: rusa mini + gajah mini + kawanan burung kecil
-      const animalWarmMatE = new THREE.MeshStandardMaterial({ color: 0xB87E4E, roughness: 0.85 });
-      const animalGrayMatE = new THREE.MeshStandardMaterial({ color: 0x7E8790, roughness: 0.86 });
-    
-      const deerE = new THREE.Group();
-      deerE.position.set(0.18, 0.46, 0.55);
-      deerE.rotation.y = -0.5;
-      const dBody = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.16, 0.14, 1, 0.04), animalWarmMatE);
-      dBody.position.y = 0.18;
-      const dNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.18, 6), animalWarmMatE);
-      dNeck.position.set(0.13, 0.29, 0);
-      dNeck.rotation.z = -0.25;
-      const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), animalWarmMatE);
-      dHead.position.set(0.18, 0.37, 0);
-      deerE.add(dBody, dNeck, dHead);
-      for (let lx = -1; lx <= 1; lx += 2) {
-        for (let lz = -1; lz <= 1; lz += 2) {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.015, 0.18, 5), animalWarmMatE);
-          leg.position.set(lx * 0.11, 0.09, lz * 0.045);
-          deerE.add(leg);
-        }
-      }
-      bioPayloadE.add(deerE);
-    
-      const elephantE = new THREE.Group();
-      elephantE.position.set(-0.42, 0.44, 0.52);
-      elephantE.rotation.y = 0.7;
-      const elBody = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.28, 0.26, 2, 0.08), animalGrayMatE);
-      elBody.position.y = 0.22;
-      const elHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), animalGrayMatE);
-      elHead.position.set(0.24, 0.27, 0);
-      const elTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.22, 6), animalGrayMatE);
-      elTrunk.position.set(0.34, 0.17, 0);
-      elTrunk.rotation.z = 0.35;
-      elephantE.add(elBody, elHead, elTrunk);
-      for (let lx = -1; lx <= 1; lx += 2) {
-        for (let lz = -1; lz <= 1; lz += 2) {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.18, 6), animalGrayMatE);
-          leg.position.set(lx * 0.12, 0.09, lz * 0.08);
-          elephantE.add(leg);
-        }
-      }
-      bioPayloadE.add(elephantE);
-    
-      // 3 burung putih kecil mengitari tajuk hutan
-      const birdsE = [];
-      const birdMatE = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
-      for (let b = 0; b < 3; b++) {
-        const bGrp = new THREE.Group();
-        const wL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.07), birdMatE);
-        wL.position.x = -0.09;
-        const wR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.07), birdMatE);
-        wR.position.x = 0.09;
-        bGrp.add(wL, wR);
-        bioPayloadE.add(bGrp);
-        birdsE.push({ grp: bGrp, wL, wR, phase: b * 2.1, r: 0.72 + b * 0.18, y: 1.48 + b * 0.16 });
-      }
-    
-      // Kartu Info Set E
-      const cardE = createInfoCard({
-        badge: 'SKALA GLOBAL',
-        lines: ['30 miliar ton beton per tahun', '60 persen massa buatan manusia'],
-        accent: '#2A9DF4',
-        bgTop: '#1A2430',
-        bgBottom: '#10161E',
+      // Label kecil bawah tiap piring
+      const makeMiniTagE = (txt, accent) => makeCanvasTex(320, 80, (ctx, w, h) => {
+        ctx.fillStyle = 'rgba(18, 26, 36, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(4, 4, w - 8, h - 8, 12);
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 28px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, w * 0.5, h * 0.5);
       });
+      const tagBuiltE = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 0.65),
+        new THREE.MeshBasicMaterial({ map: makeMiniTagE('MASSA BUATAN', '#FFB35C'), transparent: true })
+      );
+      tagBuiltE.position.set(0, -3.72, 1.55);
+      leftPanE.add(tagBuiltE);
+    
+      const tagBioE = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 0.65),
+        new THREE.MeshBasicMaterial({ map: makeMiniTagE('BIOMASSA BUMI', '#57D674'), transparent: true })
+      );
+      tagBioE.position.set(0, -3.72, 1.55);
+      rightPanE.add(tagBioE);
+    
+      // 6. Ambient bergerak Set E: awan siang, burung, daun beterbangan
+      const cloudsE = [];
+      const cloudMatE = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.78 });
+      for (let i = 0; i < 6; i++) {
+        const cg = new THREE.Group();
+        const x0 = -30 + i * 15;
+        cg.position.set(x0, 29 + (i % 3) * 3.0, -36 - (i % 2) * 5);
+        for (let p = 0; p < 3; p++) {
+          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.5 + p * 0.35, 10, 8), cloudMatE);
+          pf.scale.set(2.0, 0.55, 0.7);
+          pf.position.set((p - 1) * 2.8, (p % 2) * 0.4, 0);
+          cg.add(pf);
+        }
+        gE.add(cg);
+        cloudsE.push({ mesh: cg, x0, speed: 0.45 + (i % 3) * 0.15 });
+      }
+    
+      const birdsE = [];
+      const birdMatE = new THREE.MeshBasicMaterial({ color: '#394A5A' });
+      for (let i = 0; i < 5; i++) {
+        const bg = new THREE.Group();
+        const wL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.16), birdMatE);
+        wL.position.x = -0.28;
+        const wR = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.16), birdMatE);
+        wR.position.x = 0.28;
+        bg.add(wL, wR);
+        gE.add(bg);
+        birdsE.push({ root: bg, wL, wR, x0: -22 + i * 8.5, y0: 18 + (i % 2) * 2.5, z0: -14 - i * 3.0, ph: i * 1.3 });
+      }
+    
+      const leavesE = [];
+      const leafFlyGeoE = new THREE.PlaneGeometry(0.24, 0.14);
+      const leafFlyMatE = new THREE.MeshStandardMaterial({ color: '#65B552', side: THREE.DoubleSide, roughness: 0.8 });
+      for (let i = 0; i < 18; i++) {
+        const lf = new THREE.Mesh(leafFlyGeoE, leafFlyMatE);
+        gE.add(lf);
+        leavesE.push({
+          mesh: lf,
+          x0: randRange(rngE, -16, 18),
+          y0: randRange(rngE, 1.5, 8.5),
+          z0: randRange(rngE, -14, 10),
+          spd: 0.5 + randRange(rngE, 0, 0.7),
+          ph: randRange(rngE, 0, Math.PI * 2),
+        });
+      }
+    
+      // Kartu Info Set E (aksen hijau)
+      const cardE = createInfoCard(
+        'SKALA GLOBAL',
+        ['30 miliar ton beton per tahun', '60 persen massa buatan manusia'],
+        '#4FD17B'
+      );
       gE.add(cardE);
     
-      const concDropP0E = new THREE.Vector3(-1.3, 19.5, 0);
-      const concDropV0E = new THREE.Vector3(0, 0, 0);
-    
-      function applySetE(t, camState) {
-        const active = t >= 70.6 && t <= 89.8;
+      function applySetE(t) {
+        const active = t >= WINDOWS.E[0] - 0.15 && t <= WINDOWS.E[1] + 0.15;
         gE.visible = active;
         if (!active) return;
     
-        const enterE = smooth(70.8, 71.7, t);
-        const exitE = 1 - smooth(88.5, 89.5, t);
-        const envE = enterE * exitE;
-    
-        lightESun.intensity = 2.1 * envE;
-        lightEHemi.intensity = 1.35 * envE;
-        lightEFill.intensity = 42 * envE;
-        lightEScale.intensity = 38 * envE;
-    
-        // 1) E1: Kubus air transparan & gelembung bergerak
-        waterTopE.position.y = WATER_SIZE_E - 0.22 + Math.sin(t * 2.6) * 0.05;
-        for (let i = 0; i < BUBBLE_COUNT_E; i++) {
-          const bb = bubblesE[i];
-          const u = (bb.phase + t * bb.speed) % 1;
-          const py = 0.35 + u * (WATER_SIZE_E - 0.75);
-          const px = bb.x + Math.sin(t * 2.4 + i) * 0.08;
-          _dummy.position.set(px, py, bb.z);
-          _dummy.rotation.set(0, 0, 0);
-          _dummy.scale.setScalar(bb.size * (0.75 + 0.35 * Math.sin(u * Math.PI)));
-          _dummy.updateMatrix();
-          bubblesInstE.setMatrixAt(i, _dummy.matrix);
-        }
-        bubblesInstE.instanceMatrix.needsUpdate = true;
-    
-        // 2) E1: Kubus beton jatuh dengan eulerBasis + guncangan studio saat tumbukan (t ≈ 73.26)
-        const dropAge = Math.max(0, t - 72.1);
-        const dropRes = eulerBasis(concDropP0E, concDropV0E, dropAge, {
-          g: 26.0,
-          drag: 0.02,
-          floorY: CONC_SIZE_E * 0.5,
-          restitution: 0.12,
-          outPos: _tmpPos,
-          outVel: _tmpVel,
-        });
-        concCubeMeshE.position.copy(dropRes.pos);
-    
-        const T_IMPACT_E = 73.26;
-        if (t > T_IMPACT_E && t < T_IMPACT_E + 1.2) {
-          const impAge = t - T_IMPACT_E;
-          const shakeDecay = Math.exp(-8.0 * impAge);
-          contentGroupE.position.set(
-            Math.sin(impAge * 58.0) * 0.16 * shakeDecay,
-            -Math.abs(Math.sin(impAge * 44.0)) * 0.22 * shakeDecay,
-            0
-          );
-          const ringProg = clamp01(impAge / 0.85);
-          impactRingE.visible = true;
-          impactRingE.scale.setScalar(2.4 + ringProg * 4.8);
-          impactRingMatE.opacity = (1 - ringProg) * 0.55;
-        } else {
-          contentGroupE.position.set(0, 0, 0);
-          impactRingE.visible = false;
-          impactRingMatE.opacity = 0;
+        const te = Math.max(0, t - WINDOWS.E[0]);
+        if (t >= WINDOWS.E[0] && t < WINDOWS.E[1]) {
+          applyEnvRig(SET_X.E, '#7FC2F2', '#B8C4A8', 1.24, '#FFF7E2', 2.05, [24, 38, 22], '#7FC2F2');
         }
     
-        // 3) E1: Tiga balok beton (3 ton per orang) muncul naik satu per satu di samping manusia
-        for (let b = 0; b < tonBlocksE.length; b++) {
-          const tb = tonBlocksE[b];
-          const u = clamp01((t - tb.tStart) / 0.72);
-          if (u <= 0.001) {
-            tb.mesh.visible = false;
-          } else {
-            tb.mesh.visible = true;
-            const spring = 1 - Math.exp(-7.5 * u) * Math.cos(10.5 * u);
-            const sc = clamp01(u * 2.2);
-            tb.mesh.position.y = lerp(-0.8, tb.targetY, spring);
-            tb.mesh.scale.set(sc, 0.2 + 0.8 * sc, sc);
+        // Hero 1: tumpukan balok beton tumbuh bertingkat + penghitung digital 0 -> 30.000.000.000
+        for (let i = 0; i < stackBlocksE.length; i++) {
+          const sb = stackBlocksE[i];
+          const u = clamp01((te - sb.delay) / 0.85);
+          sb.mesh.visible = u > 0.01;
+          if (sb.mesh.visible) {
+            const s = smooth(u);
+            sb.mesh.position.y = sb.yTarget + (1 - s) * 4.5;
+            sb.mesh.scale.setScalar(0.35 + 0.65 * s);
           }
         }
+        const countProg = smoothRange(t, 71.8, 79.8);
+        drawCounterE(countProg * 30000000000);
+        counterBoardGrpE.position.y = 4.8 + countProg * 4.4 + Math.sin(t * 2.2) * 0.12;
     
-        // 4) E2: Bar 60% massa buatan manusia (79.2 - 88.5)
-        const barVis = smooth(79.0, 79.7, t) * exitE;
-        barGroupE.visible = barVis > 0.005;
-        if (barGroupE.visible) {
-          const fillFrac = easeIO(smooth(79.4, 83.0, t)) * 0.6;
-          const curW = Math.max(0.05, BAR_W_E * fillFrac);
-          barFillE.scale.set(curW, 1, 1);
-          barFillE.position.x = -BAR_W_E * 0.5 + curW * 0.5;
-          drawPctPanelE(Math.round(fillFrac * 100));
-          pctPanelMatE.opacity = barVis;
+        // Kubus beton 3 ton melayang & berputar halus
+        cube3TonMeshE.position.y = 2.45 + Math.sin(t * 2.0) * 0.22;
+        cube3TonMeshE.rotation.y = t * 0.48;
+        cube3TonMeshE.rotation.x = Math.sin(t * 1.1) * 0.12;
+    
+        // Hero 2: timbangan raksasa miring progresif 71.5–88.7 (melintasi seimbang di ±2032 sekitar t=84.2)
+        // tilt negatif = piring kanan (biomassa) lebih berat; tilt positif = piring kiri (beton) melewati biomassa
+        const tiltU = smoothRange(t, 73.0, 88.4);
+        const tilt = lerp(-0.24, 0.30, tiltU);
+        beamGrpE.rotation.z = tilt;
+    
+        // Posisi piring kiri (-ARM_HALF_E) dan kanan (+ARM_HALF_E) tetap tegak lurus gravitasi
+        const cosT = Math.cos(tilt);
+        const sinT = Math.sin(tilt);
+        leftPanE.position.set(-ARM_HALF_E * cosT, 9.2 - ARM_HALF_E * sinT, 0);
+        rightPanE.position.set(ARM_HALF_E * cosT, 9.2 + ARM_HALF_E * sinT, 0);
+    
+        // Menara beton di piring kiri tumbuh makin tinggi mengikuti penambahan massa buatan
+        const growthBuilt = smoothRange(t, 76.0, 87.5);
+        for (let i = 0; i < miniTowersE.length; i++) {
+          const mt = miniTowersE[i];
+          const scY = 0.55 + smoothRange(growthBuilt, i * 0.08, 0.55 + i * 0.08) * 0.65;
+          mt.mesh.scale.y = scY;
+          mt.mesh.position.y = mt.h * scY * 0.5;
+        }
+        bioGrpE.rotation.y = t * 0.22;
+    
+        // Ambient bergerak: awan, burung, pepohonan, daun beterbangan
+        for (let i = 0; i < cloudsE.length; i++) {
+          cloudsE[i].mesh.position.x = cloudsE[i].x0 + te * cloudsE[i].speed;
+        }
+        for (let i = 0; i < treesE.length; i++) {
+          treesE[i].crown.rotation.z = Math.sin(t * 1.8 + treesE[i].ph) * 0.036;
+        }
+        for (let i = 0; i < birdsE.length; i++) {
+          const b = birdsE[i];
+          b.root.position.set(b.x0 + te * 1.15, b.y0 + Math.sin(t * 2.1 + b.ph) * 0.5, b.z0 + Math.cos(t * 0.7 + b.ph) * 1.5);
+          const fl = Math.sin(t * 8.2 + b.ph) * 0.45;
+          b.wL.rotation.z = fl;
+          b.wR.rotation.z = -fl;
+        }
+        for (let i = 0; i < leavesE.length; i++) {
+          const lf = leavesE[i];
+          lf.mesh.position.set(
+            lf.x0 + Math.sin(t * lf.spd + lf.ph) * 2.4,
+            lf.y0 + Math.cos(t * lf.spd * 1.3 + lf.ph) * 0.85,
+            lf.z0 + Math.cos(t * lf.spd * 0.8 + lf.ph) * 2.2
+          );
+          lf.mesh.rotation.set(t * 1.8 + lf.ph, t * 2.2, t * 1.4);
         }
     
-        // 5) E2: Neraca raksasa miring tegas ke sisi beton dengan ayunan teredam deterministik
-        const concreteLoad = smooth(81.2, 82.6, t);
-        concretePayloadE.scale.set(1, Math.max(0.02, concreteLoad), 1);
-    
-        const startTilt = -0.075;
-        const targetTilt = 0.355; // Positif = sisi kiri (-X, beton) turun tajam, kanan (+X, hutan) naik
-        let beamAngle = startTilt;
-        if (t > 82.35) {
-          const oscT = t - 82.35;
-          beamAngle = targetTilt - (targetTilt - startTilt) * Math.exp(-1.45 * oscT) * Math.cos(4.35 * oscT);
-        }
-        beamGroupE.rotation.z = beamAngle;
-        leftPanE.hanger.rotation.z = -beamAngle;
-        rightPanE.hanger.rotation.z = -beamAngle;
-    
-        // Burung kecil mengitari pulau hutan
-        for (let b = 0; b < birdsE.length; b++) {
-          const bd = birdsE[b];
-          const ang = bd.phase + t * 1.45;
-          bd.grp.position.set(Math.cos(ang) * bd.r, bd.y + Math.sin(t * 3 + b) * 0.08, Math.sin(ang) * bd.r);
-          bd.grp.rotation.y = -ang;
-          const flap = Math.sin(t * 14 + b * 2) * 0.45;
-          bd.wL.rotation.z = flap;
-          bd.wR.rotation.z = -flap;
-        }
-    
-        // Kartu E: tampil penuh 72.3 - 87.7, fade 0.6
-        const eCard = cardWindowAlpha(t, 72.3, 87.7, 0.6, false);
-        updateCardBillboard(cardE, camState, SET_X.E, eCard);
+        updateCardBillboard(cardE, t, SET_X.E, cardWindowAlpha(t, 72.3, 87.7, 0.45));
       }
     
-      // =========================================================================
-      // SET F (89.3 - 104.5 dtk): GLOBE EMISI 8% CO2 + SPLIT DIORAMA PENUTUP
-      // =========================================================================
-      const randF = makePrng(6006);
+      // ==========================================================================
+      // SET F (89.3 – 104.5) — AULA PLANETARIUM MELINGKAR R=24: JEJAK KARBON & PILIHAN
+      // Kontrak CAM: pusat aula & Bumi di (0, 6.8, -4) relatif gF, R = 24
+      // ==========================================================================
+      const rngF = makePrng(606);
+      const HALL_R = 24.0;
+      const HALL_Z = -4.0;
+      const hallGrpF = new THREE.Group();
+      hallGrpF.position.set(0, 0, HALL_Z);
+      gF.add(hallGrpF);
     
-      // Pencahayaan khusus Set F
-      const lightFSun = new THREE.DirectionalLight(0xF7F9FC, 2.2);
-      lightFSun.position.set(14, 24, 26);
-      const lightFHemi = new THREE.HemisphereLight(0x7AB8E8, 0x1E2228, 1.05);
-      const lightFLeft = new THREE.PointLight(0xE8A85A, 0, 22, 1.5);
-      lightFLeft.position.set(-4.5, 6.5, 5.0);
-      const lightFRight = new THREE.PointLight(0x4FB6F2, 0, 24, 1.5);
-      lightFRight.position.set(4.5, 7.2, 5.5);
-      const lightFArc = new THREE.PointLight(0xFF6B35, 0, 18, 1.6);
-      lightFArc.position.set(2.8, 7.6, 4.5);
-      gF.add(lightFSun, lightFHemi, lightFLeft, lightFRight, lightFArc);
+      // 1. Lantai reflektif gelap mengkilap + strip cahaya lantai melingkar (termotivasi)
+      const floorTexF = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const g = ctx.createRadialGradient(cx, cy, 40, cx, cy, 512);
+        g.addColorStop(0, '#182233');
+        g.addColorStop(0.55, '#101724');
+        g.addColorStop(1, '#0A0F18');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
     
-      // Kubah latar gelap karbon (#22252A) Set F
-      const skyCanvasF = document.createElement('canvas');
-      skyCanvasF.width = 256;
-      skyCanvasF.height = 512;
-      const sCtxF = skyCanvasF.getContext('2d');
-      const skyGradF = sCtxF.createLinearGradient(0, 0, 0, 512);
-      skyGradF.addColorStop(0.0, '#0D1117');
-      skyGradF.addColorStop(0.5, '#1B2028');
-      skyGradF.addColorStop(1.0, '#22252A');
-      sCtxF.fillStyle = skyGradF;
-      sCtxF.fillRect(0, 0, 256, 512);
-      const skyTexF = new THREE.CanvasTexture(skyCanvasF);
-      skyTexF.colorSpace = THREE.SRGBColorSpace;
-      const skyDomeF = new THREE.Mesh(
-        new THREE.SphereGeometry(86, 24, 16),
-        new THREE.MeshBasicMaterial({ map: skyTexF, side: THREE.BackSide, fog: false })
-      );
-      skyDomeF.position.set(0, 6, 0);
-      gF.add(skyDomeF);
-    
-      // ---- F1 (89.3 - 98.2): GLOBE BUMI MINI + CINCIN PABRIK SEMEN + SEKTOR 8% CO2 ----
-      const globeRootF = new THREE.Group();
-      globeRootF.position.set(0, 5.6, 0);
-      gF.add(globeRootF);
-    
-      const globeSpinF = new THREE.Group();
-      globeRootF.add(globeSpinF);
-    
-      // Tekstur prosedural bumi (lautan gelap + benua + kutub es)
-      const earthCanvasF = document.createElement('canvas');
-      earthCanvasF.width = 512;
-      earthCanvasF.height = 256;
-      const eCtxF = earthCanvasF.getContext('2d');
-      eCtxF.fillStyle = '#183C5E';
-      eCtxF.fillRect(0, 0, 512, 256);
-      // Benua-benua bergaya bersih
-      const continentsF = [
-        [95, 86, 48, 34], [125, 148, 28, 42], [250, 74, 44, 28],
-        [262, 134, 34, 44], [352, 86, 66, 38], [414, 168, 30, 22],
-      ];
-      for (let i = 0; i < continentsF.length; i++) {
-        const [cx, cy, rx, ry] = continentsF[i];
-        eCtxF.fillStyle = '#386B52';
-        eCtxF.beginPath();
-        eCtxF.ellipse(cx, cy, rx, ry, (i % 2 === 0 ? 0.2 : -0.25), 0, Math.PI * 2);
-        eCtxF.fill();
-        eCtxF.fillStyle = '#4B7D5F';
-        eCtxF.beginPath();
-        eCtxF.ellipse(cx - rx * 0.18, cy - ry * 0.14, rx * 0.62, ry * 0.56, 0, 0, Math.PI * 2);
-        eCtxF.fill();
-      }
-      // Tutup kutub utara & selatan
-      eCtxF.fillStyle = '#D5E4F0';
-      eCtxF.fillRect(0, 0, 512, 18);
-      eCtxF.fillRect(0, 238, 512, 18);
-      const earthTexF = new THREE.CanvasTexture(earthCanvasF);
-      earthTexF.colorSpace = THREE.SRGBColorSpace;
-    
-      const GLOBE_R_F = 2.55;
-      const earthMeshF = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_R_F, 36, 24),
-        new THREE.MeshStandardMaterial({ map: earthTexF, roughness: 0.72, metalness: 0.08 })
-      );
-      globeSpinF.add(earthMeshF);
-    
-      // Lapisan atmosfer tipis di sekeliling globe
-      const atmoShellF = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_R_F + 0.22, 32, 20),
-        new THREE.MeshBasicMaterial({
-          color: 0x4FB6F2,
-          transparent: true,
-          opacity: 0.14,
-          side: THREE.BackSide,
-          depthWrite: false,
-        })
-      );
-      globeSpinF.add(atmoShellF);
-    
-      // Cincin pabrik semen & cerobong kecil mengelilingi ekuator globe
-      const FACTORY_COUNT_F = 16;
-      const factoryAnglesF = [];
-      const factoryMatF = new THREE.MeshStandardMaterial({ color: 0x4E555E, roughness: 0.8, metalness: 0.2 });
-      const stackMatF = new THREE.MeshStandardMaterial({ color: 0x8F98A2, roughness: 0.65, metalness: 0.3 });
-      const kilnBandMatF = new THREE.MeshBasicMaterial({ color: 0xFF7733 });
-    
-      for (let i = 0; i < FACTORY_COUNT_F; i++) {
-        const lon = (i / FACTORY_COUNT_F) * Math.PI * 2;
-        const lat = (randF() - 0.5) * 0.24;
-        factoryAnglesF.push({ lon, lat });
-    
-        const dir = new THREE.Vector3(
-          Math.cos(lat) * Math.cos(lon),
-          Math.sin(lat),
-          Math.cos(lat) * Math.sin(lon)
-        ).normalize();
-    
-        const facGrp = new THREE.Group();
-        facGrp.position.copy(dir).multiplyScalar(GLOBE_R_F - 0.02);
-        facGrp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    
-        const hall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.24), factoryMatF);
-        hall.position.y = 0.11;
-        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.056, 0.56, 8), stackMatF);
-        stack.position.set(0.08, 0.34, 0);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.06, 8), kilnBandMatF);
-        band.position.set(0.08, 0.52, 0);
-        facGrp.add(hall, stack, band);
-        globeSpinF.add(facGrp);
-      }
-    
-      // Pita partikel asap naik dari cerobong melingkari sektor atmosfer (instanced)
-      const SMOKE_COUNT_F = 340;
-      const smokeDataF = [];
-      for (let i = 0; i < SMOKE_COUNT_F; i++) {
-        const fIdx = i % FACTORY_COUNT_F;
-        smokeDataF.push({
-          fIdx,
-          phase: randF(),
-          speed: 0.22 + randF() * 0.18,
-          latDrift: (randF() - 0.5) * 0.55,
-          size: 0.075 + randF() * 0.125,
+        ctx.strokeStyle = 'rgba(95, 165, 225, 0.24)';
+        ctx.lineWidth = 3;
+        [120, 220, 320, 420, 495].forEach((r) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
         });
-      }
-      const smokeMatF = new THREE.MeshStandardMaterial({
-        color: 0x8C7A6B,
-        roughness: 0.95,
-        transparent: true,
-        opacity: 0.56,
+        ctx.strokeStyle = 'rgba(95, 165, 225, 0.14)';
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120);
+          ctx.lineTo(cx + Math.cos(a) * 495, cy + Math.sin(a) * 495);
+          ctx.stroke();
+        }
       });
-      const smokeInstF = new THREE.InstancedMesh(
-        new THREE.IcosahedronGeometry(1, 0),
-        smokeMatF,
-        SMOKE_COUNT_F
+      const hallFloorF = new THREE.Mesh(
+        new THREE.CircleGeometry(HALL_R + 0.4, 64),
+        new THREE.MeshStandardMaterial({ map: floorTexF, roughness: 0.16, metalness: 0.62 })
       );
-      globeSpinF.add(smokeInstF);
+      hallFloorF.rotation.x = -Math.PI / 2;
+      hallGrpF.add(hallFloorF);
     
-      // Cincin referensi atmosfer + sorotan busur bercahaya 8% emisi CO2
-      const sectorRingGroupF = new THREE.Group();
-      sectorRingGroupF.rotation.x = 0.28;
-      sectorRingGroupF.rotation.z = -0.14;
-      globeRootF.add(sectorRingGroupF);
-    
-      const ARC_R_F = 3.42;
-      const ARC_LEN_8PCT = Math.PI * 2 * 0.08;
-      const refRingF = new THREE.Mesh(
-        new THREE.TorusGeometry(ARC_R_F, 0.032, 10, 72),
-        new THREE.MeshBasicMaterial({ color: 0x8FA4B8, transparent: true, opacity: 0.28 })
-      );
-      sectorRingGroupF.add(refRingF);
-    
-      const arcCoreMatF = new THREE.MeshBasicMaterial({
-        color: 0xFF7B3A,
-        transparent: true,
-        opacity: 0.96,
+      // Strip cahaya lantai melingkar terpisah kiri (bersih) vs kanan (karbon)
+      const stripLeftMatF = new THREE.MeshBasicMaterial({ color: '#45B8FF' });
+      const stripRightMatF = new THREE.MeshBasicMaterial({ color: '#FF7B33' });
+      [6.5, 12.2, 18.2, 23.2].forEach((rad) => {
+        const sL = new THREE.Mesh(new THREE.RingGeometry(rad - 0.1, rad + 0.1, 48, 1, Math.PI * 0.5, Math.PI), stripLeftMatF);
+        sL.rotation.x = -Math.PI / 2;
+        sL.position.y = 0.04;
+        const sR = new THREE.Mesh(new THREE.RingGeometry(rad - 0.1, rad + 0.1, 48, 1, -Math.PI * 0.5, Math.PI), stripRightMatF);
+        sR.rotation.x = -Math.PI / 2;
+        sR.position.y = 0.04;
+        hallGrpF.add(sL, sR);
       });
-      const arcCoreF = new THREE.Mesh(
-        new THREE.TorusGeometry(ARC_R_F, 0.135, 14, 28, ARC_LEN_8PCT),
-        arcCoreMatF
-      );
-      arcCoreF.rotation.z = 0.35;
-      sectorRingGroupF.add(arcCoreF);
     
-      const arcGlowMatF = new THREE.MeshBasicMaterial({
-        color: 0xFFA25B,
+      // 2. Dinding panel melengkung R=24 + rusuk kolom interior + kubah berbintang titik-titik
+      const wallPanelTexF = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#121B2B';
+        ctx.fillRect(0, 0, w, h);
+        const cols = 16;
+        const cw = w / cols;
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = c % 2 === 0 ? '#162135' : '#131D2E';
+          ctx.fillRect(c * cw + 4, 24, cw - 8, h - 48);
+          ctx.strokeStyle = 'rgba(110, 165, 225, 0.28)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(c * cw + 6, 26, cw - 12, h - 52);
+        }
+        ctx.fillStyle = '#203049';
+        ctx.fillRect(0, 0, w, 22);
+        ctx.fillRect(0, h - 24, w, 24);
+      }, 2, 1);
+    
+      const hallWallF = new THREE.Mesh(
+        new THREE.CylinderGeometry(HALL_R, HALL_R, 13.8, 64, 1, true),
+        new THREE.MeshStandardMaterial({ map: wallPanelTexF, roughness: 0.58, metalness: 0.25, side: THREE.BackSide })
+      );
+      hallWallF.position.y = 6.9;
+      hallGrpF.add(hallWallF);
+    
+      // Kubah gelap berbintang titik-titik + kisi koordinat planetarium
+      const starDomeTexF = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#070D1A');
+        g.addColorStop(0.65, '#0F1A2E');
+        g.addColorStop(1, '#16243D');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+    
+        // Kisi garis langit planetarium sangat halus
+        ctx.strokeStyle = 'rgba(120, 175, 235, 0.14)';
+        ctx.lineWidth = 1.5;
+        for (let y = 64; y < h; y += 84) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        for (let x = 0; x < w; x += 64) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+    
+        // Bintang titik-titik deterministik
+        const r = makePrng(613);
+        for (let i = 0; i < 620; i++) {
+          const lum = 180 + Math.floor(r() * 75);
+          const rad = 0.8 + r() * 1.9;
+          ctx.fillStyle = `rgba(${lum},${lum + 4},255,${0.45 + r() * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(r() * w, r() * h * 0.92, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      const starDomeF = new THREE.Mesh(
+        new THREE.SphereGeometry(HALL_R + 0.15, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.MeshBasicMaterial({ map: starDomeTexF, side: THREE.BackSide })
+      );
+      starDomeF.position.y = 13.4;
+      hallGrpF.add(starDomeF);
+    
+      // Kubah aksen langit biru bersih di belahan kiri (-X) untuk beat penutup (101.5–104.5)
+      const cleanSkyGlowMatF = new THREE.MeshBasicMaterial({
+        color: '#5CC6FF',
         transparent: true,
-        opacity: 0.38,
-        blending: THREE.AdditiveBlending,
+        opacity: 0.0,
+        side: THREE.BackSide,
         depthWrite: false,
       });
-      const arcGlowF = new THREE.Mesh(
-        new THREE.TorusGeometry(ARC_R_F, 0.28, 12, 28, ARC_LEN_8PCT),
-        arcGlowMatF
+      const cleanSkyHalfF = new THREE.Mesh(
+        new THREE.CylinderGeometry(HALL_R - 0.3, HALL_R - 0.3, 18.0, 32, 1, true, Math.PI, Math.PI),
+        cleanSkyGlowMatF
       );
-      arcGlowF.rotation.z = 0.35;
-      sectorRingGroupF.add(arcGlowF);
+      cleanSkyHalfF.position.y = 9.0;
+      hallGrpF.add(cleanSkyHalfF);
     
-      // Label kecil "8% CO2" tepat di tepi busur bercahaya
-      const arcTagCanvasF = document.createElement('canvas');
-      arcTagCanvasF.width = 256;
-      arcTagCanvasF.height = 96;
-      const atCtxF = arcTagCanvasF.getContext('2d');
-      drawRoundedRectPath(atCtxF, 6, 6, 244, 84, 16);
-      atCtxF.fillStyle = 'rgba(26, 20, 18, 0.9)';
-      atCtxF.fill();
-      atCtxF.lineWidth = 4;
-      atCtxF.strokeStyle = '#FF7B3A';
-      atCtxF.stroke();
-      atCtxF.fillStyle = '#F7F9FC';
-      atCtxF.font = '800 40px system-ui, sans-serif';
-      atCtxF.textAlign = 'center';
-      atCtxF.textBaseline = 'middle';
-      atCtxF.fillText('8% CO2', 128, 50);
-      const arcTagTexF = new THREE.CanvasTexture(arcTagCanvasF);
-      arcTagTexF.colorSpace = THREE.SRGBColorSpace;
-      const arcTagMeshF = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.75, 0.66),
-        new THREE.MeshBasicMaterial({ map: arcTagTexF, transparent: true })
-      );
-      const midArcAng = 0.35 + ARC_LEN_8PCT * 0.5;
-      arcTagMeshF.position.set(-Math.cos(midArcAng) * (ARC_R_F + 0.85), Math.sin(midArcAng) * (ARC_R_F + 0.85), 0.2);
-      sectorRingGroupF.add(arcTagMeshF);
-    
-      // ---- F2 (98.2 - 104.5): SPLIT DIORAMA — KOTA BETON BERKABUT VS KOTA KAYU LANGIT CERAH ----
-      const splitRootF = new THREE.Group();
-      splitRootF.position.set(0, 4.9, 0);
-      gF.add(splitRootF);
-    
-      // Garis cahaya vertikal pembelah di tengah layar (x = 0)
-      const dividerCoreMatF = new THREE.MeshBasicMaterial({
-        color: 0xF7F9FC,
+      // Kabut asap oranye-abu di belahan kanan (+X) untuk beat penutup
+      const smogHalfMatF = new THREE.MeshBasicMaterial({
+        color: '#B85428',
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.0,
+        side: THREE.BackSide,
+        depthWrite: false,
       });
-      const dividerCoreF = new THREE.Mesh(new THREE.BoxGeometry(0.065, 10.2, 0.065), dividerCoreMatF);
-      dividerCoreF.position.set(0, 0.9, 0.45);
-      splitRootF.add(dividerCoreF);
-    
-      const divGlowCanvasF = document.createElement('canvas');
-      divGlowCanvasF.width = 64;
-      divGlowCanvasF.height = 256;
-      const dgCtxF = divGlowCanvasF.getContext('2d');
-      const dgGradF = dgCtxF.createLinearGradient(0, 0, 64, 0);
-      dgGradF.addColorStop(0.0, 'rgba(247,249,252,0.0)');
-      dgGradF.addColorStop(0.5, 'rgba(247,249,252,0.52)');
-      dgGradF.addColorStop(1.0, 'rgba(247,249,252,0.0)');
-      dgCtxF.fillStyle = dgGradF;
-      dgCtxF.fillRect(0, 0, 64, 256);
-      const divGlowTexF = new THREE.CanvasTexture(divGlowCanvasF);
-      divGlowTexF.colorSpace = THREE.SRGBColorSpace;
-      const dividerGlowF = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.95, 10.6),
-        new THREE.MeshBasicMaterial({
-          map: divGlowTexF,
-          transparent: true,
-          opacity: 0.85,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
+      const smogHalfF = new THREE.Mesh(
+        new THREE.CylinderGeometry(HALL_R - 0.3, HALL_R - 0.3, 18.0, 32, 1, true, 0, Math.PI),
+        smogHalfMatF
       );
-      dividerGlowF.position.set(0, 0.9, 0.42);
-      splitRootF.add(dividerGlowF);
+      smogHalfF.position.y = 9.0;
+      hallGrpF.add(smogHalfF);
     
-      // --- Diorama Kiri (x = -2.35): Kota Beton Modern Bercahaya + Kabut Emisi Tipis ---
-      const leftWorldF = new THREE.Group();
-      leftWorldF.position.set(-2.35, 0, 0);
-      splitRootF.add(leftWorldF);
-    
-      const leftSpinF = new THREE.Group();
-      leftWorldF.add(leftSpinF);
-    
-      const leftBaseF = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.92, 1.62, 0.48, 32),
-        new THREE.MeshStandardMaterial({ color: 0x3D434B, roughness: 0.8, metalness: 0.15 })
-      );
-      leftBaseF.position.y = -0.24;
-      leftSpinF.add(leftBaseF);
-    
-      const leftRimF = new THREE.Mesh(
-        new THREE.TorusGeometry(1.92, 0.045, 8, 36),
-        new THREE.MeshBasicMaterial({ color: 0xE8A85A })
-      );
-      leftRimF.rotation.x = Math.PI / 2;
-      leftRimF.position.y = 0.01;
-      leftSpinF.add(leftRimF);
-    
-      // Tekstur jendela menara bercahaya untuk diorama kota beton
-      const cityWinCanvasF = document.createElement('canvas');
-      cityWinCanvasF.width = 128;
-      cityWinCanvasF.height = 256;
-      const cwCtxF = cityWinCanvasF.getContext('2d');
-      cwCtxF.fillStyle = '#535C66';
-      cwCtxF.fillRect(0, 0, 128, 256);
-      for (let r = 0; r < 14; r++) {
-        for (let c = 0; c < 4; c++) {
-          cwCtxF.fillStyle = randF() > 0.42 ? '#FFD78A' : '#1E2A38';
-          cwCtxF.fillRect(10 + c * 28, 10 + r * 17, 18, 9);
-        }
+      // Rusuk struktur & lampu pilar vertikal di dinding aula (16 pilar)
+      const ribMatF = new THREE.MeshStandardMaterial({ color: '#24344C', metalness: 0.45, roughness: 0.45 });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const rx = Math.sin(a) * (HALL_R - 0.4);
+        const rz = Math.cos(a) * (HALL_R - 0.4);
+        const isLeft = rx < -0.1;
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.65, 13.8, 0.7), ribMatF);
+        col.position.set(rx, 6.9, rz);
+        col.rotation.y = a;
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 12.6, 0.16), isLeft ? stripLeftMatF : stripRightMatF);
+        led.position.set(Math.sin(a) * (HALL_R - 0.78), 6.9, Math.cos(a) * (HALL_R - 0.78));
+        led.rotation.y = a;
+        hallGrpF.add(col, led);
       }
-      const cityWinTexF = new THREE.CanvasTexture(cityWinCanvasF);
-      cityWinTexF.colorSpace = THREE.SRGBColorSpace;
     
-      const miniCityMatF = new THREE.MeshStandardMaterial({
-        map: cityWinTexF,
-        emissiveMap: cityWinTexF,
-        emissive: 0xFFD080,
-        emissiveIntensity: 0.45,
-        roughness: 0.65,
-        metalness: 0.2,
-      });
-    
-      const leftCityTowersF = [
-        [ 0.00,  0.00, 0.56, 2.75, 0.56],
-        [-0.68,  0.32, 0.46, 2.15, 0.46],
-        [ 0.66,  0.26, 0.48, 2.35, 0.44],
-        [-0.48, -0.68, 0.50, 1.90, 0.48],
-        [ 0.56, -0.64, 0.46, 1.75, 0.46],
-        [-1.12, -0.22, 0.40, 1.35, 0.42],
-        [ 1.08, -0.18, 0.38, 1.48, 0.40],
-        [ 0.06,  0.96, 0.52, 1.55, 0.42],
-        [-0.14, -1.14, 0.46, 1.20, 0.40],
-        [ 0.72,  0.84, 0.36, 1.15, 0.38],
-        [-0.78,  0.86, 0.38, 1.25, 0.36],
+      // Panel-panel info melengkung di dinding belakang & samping aula (6 layar lengkung)
+      const wallPanelsDefF = [
+        { ang: Math.PI * 0.76, title: 'LANGIT BERSIH', stat: 'BETON HIJAU', sub: 'Penangkap karbon & rendah emisi', col: '#58D2FF' },
+        { ang: Math.PI * 0.90, title: 'ALTERNATIF', stat: '-60% CO2', sub: 'Pozzolan, slag & bahan bio', col: '#56E09B' },
+        { ang: Math.PI * 1.03, title: 'SEMEN GLOBAL', stat: '4 MILIAR TON', sub: 'Produksi klinker setiap tahun', col: '#FFB35C' },
+        { ang: Math.PI * 1.16, title: 'EMISI KARBON', stat: '8% CO2 DUNIA', sub: 'Kalsinasi batu kapur 1.450 C', col: '#FF7038' },
+        { ang: Math.PI * 1.29, title: 'TANUR PUTAR', stat: '1.450 C', sub: 'CaCO3 -> CaO + CO2 ke udara', col: '#FF8A44' },
+        { ang: Math.PI * 0.62, title: 'MASA DEPAN', stat: 'PILIHAN KITA', sub: 'Peradaban kokoh tanpa asap', col: '#69C8FF' },
       ];
-      for (let i = 0; i < leftCityTowersF.length; i++) {
-        const [tx, tz, tw, th, td] = leftCityTowersF[i];
-        const m = new THREE.Mesh(new RoundedBoxGeometry(tw, th, td, 2, 0.03), miniCityMatF);
-        m.position.set(tx, th * 0.5, tz);
-        leftSpinF.add(m);
+      wallPanelsDefF.forEach((wp) => {
+        const pTex = makeCanvasTex(512, 288, (ctx, w, h) => {
+          ctx.fillStyle = 'rgba(12, 22, 36, 0.92)';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = wp.col;
+          ctx.lineWidth = 6;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = wp.col;
+          ctx.font = '700 28px system-ui, sans-serif';
+          ctx.fillText(wp.title, 34, 58);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 54px system-ui, sans-serif';
+          ctx.fillText(wp.stat, 34, 146);
+          ctx.fillStyle = '#C9D8E8';
+          ctx.font = '500 26px system-ui, sans-serif';
+          ctx.fillText(wp.sub, 34, 218);
+        });
+        const arcGeo = new THREE.CylinderGeometry(HALL_R - 1.2, HALL_R - 1.2, 4.4, 14, 1, true, wp.ang - 0.14, 0.28);
+        const panel = new THREE.Mesh(
+          arcGeo,
+          new THREE.MeshBasicMaterial({ map: pTex, side: THREE.BackSide, transparent: true, opacity: 0.94 })
+        );
+        panel.position.y = 7.4;
+        hallGrpF.add(panel);
+      });
+    
+      // Pedestal pusat melingkar & sorot spotlight termotivasi ke Bumi
+      const earthPedestalF = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.4, 5.4, 1.15, 36),
+        new THREE.MeshStandardMaterial({ color: '#1B283C', metalness: 0.45, roughness: 0.35 })
+      );
+      earthPedestalF.position.y = 0.58;
+      hallGrpF.add(earthPedestalF);
+    
+      const spotBeamLMatF = new THREE.MeshBasicMaterial({
+        color: '#6ED4FF',
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const spotBeamL = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 5.2, 16.5, 24, 1, true), spotBeamLMatF);
+      spotBeamL.position.set(-4.2, 12.2, 0);
+      spotBeamL.rotation.z = -0.24;
+      hallGrpF.add(spotBeamL);
+    
+      const spotBeamRMatF = new THREE.MeshBasicMaterial({
+        color: '#FF964A',
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const spotBeamR = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 5.2, 16.5, 24, 1, true), spotBeamRMatF);
+      spotBeamR.position.set(4.2, 12.2, 0);
+      spotBeamR.rotation.z = 0.24;
+      hallGrpF.add(spotBeamR);
+    
+      // Sumber cahaya termotivasi di dalam aula planetarium
+      const lightEarthCleanF = new THREE.PointLight('#6ED2FF', 3.4, 34, 1.3);
+      lightEarthCleanF.position.set(-7.5, 11.5, 4.5);
+      const lightKilnHotF = new THREE.PointLight('#FF7A2E', 4.0, 34, 1.3);
+      lightKilnHotF.position.set(7.5, 7.2, 4.0);
+      const lightCoreF = new THREE.PointLight('#90C2F0', 2.2, 26, 1.4);
+      lightCoreF.position.set(0, 14.5, 2.5);
+      hallGrpF.add(lightEarthCleanF, lightKilnHotF, lightCoreF);
+    
+      // 3. BOLA BUMI RAKSASA DI TENGAH (0, 6.8, 0 relatif hallGrpF => world 600, 6.8, -4)
+      const earthGrpF = new THREE.Group();
+      earthGrpF.position.set(0, 6.8, 0);
+      hallGrpF.add(earthGrpF);
+    
+      const earthTexF = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        // Samudra biru cerah
+        const og = ctx.createLinearGradient(0, 0, 0, h);
+        og.addColorStop(0, '#D8ECFA');
+        og.addColorStop(0.11, '#2678B8');
+        og.addColorStop(0.5, '#1B66A8');
+        og.addColorStop(0.89, '#2474B4');
+        og.addColorStop(1, '#DCEEFB');
+        ctx.fillStyle = og;
+        ctx.fillRect(0, 0, w, h);
+    
+        // Benua bergaya peta dunia
+        const drawContinent = (pts, fillCol) => {
+          ctx.fillStyle = fillCol;
+          ctx.beginPath();
+          pts.forEach(([px, py], i) => {
+            if (i === 0) ctx.moveTo(px * w, py * h);
+            else ctx.lineTo(px * w, py * h);
+          });
+          ctx.closePath();
+          ctx.fill();
+        };
+        // Amerika Utara & Selatan
+        drawContinent([[0.12, 0.16], [0.28, 0.14], [0.32, 0.28], [0.25, 0.44], [0.18, 0.40], [0.10, 0.28]], '#4D9B56');
+        drawContinent([[0.24, 0.48], [0.33, 0.54], [0.36, 0.72], [0.29, 0.86], [0.24, 0.72], [0.22, 0.56]], '#489350');
+        // Eropa & Afrika
+        drawContinent([[0.46, 0.16], [0.58, 0.15], [0.60, 0.30], [0.47, 0.33], [0.44, 0.24]], '#579E59');
+        drawContinent([[0.45, 0.36], [0.60, 0.37], [0.63, 0.56], [0.56, 0.78], [0.49, 0.74], [0.44, 0.50]], '#8FB058');
+        // Asia & Kepulauan Nusantara + Australia
+        drawContinent([[0.58, 0.14], [0.85, 0.18], [0.88, 0.38], [0.76, 0.48], [0.64, 0.42], [0.58, 0.28]], '#5A9E56');
+        drawContinent([[0.74, 0.52], [0.86, 0.52], [0.85, 0.57], [0.73, 0.56]], '#499850');
+        drawContinent([[0.77, 0.62], [0.89, 0.64], [0.90, 0.79], [0.78, 0.78]], '#B39B5A');
+    
+        // Aksen gurun hangat
+        ctx.fillStyle = 'rgba(214, 184, 118, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(w * 0.52, h * 0.43, 62, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    
+      const earthCloudsTexF = makeCanvasTex(1024, 512, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        const r = makePrng(619);
+        for (let i = 0; i < 55; i++) {
+          const cx = r() * w;
+          const cy = h * (0.14 + r() * 0.72);
+          const cw = 36 + r() * 95;
+          const ch = 10 + r() * 18;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.32 + r() * 0.36})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, cw, ch, (r() - 0.5) * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    
+      const earthMeshF = new THREE.Mesh(
+        new THREE.SphereGeometry(3.85, 42, 28),
+        new THREE.MeshStandardMaterial({ map: earthTexF, roughness: 0.55, metalness: 0.08 })
+      );
+      const earthCloudMeshF = new THREE.Mesh(
+        new THREE.SphereGeometry(3.96, 36, 24),
+        new THREE.MeshStandardMaterial({ map: earthCloudsTexF, transparent: true, opacity: 0.72, roughness: 0.9, depthWrite: false })
+      );
+      const earthAtmoMeshF = new THREE.Mesh(
+        new THREE.SphereGeometry(4.18, 32, 20),
+        new THREE.MeshBasicMaterial({ color: '#6AC8FF', transparent: true, opacity: 0.16, side: THREE.BackSide, depthWrite: false })
+      );
+      earthGrpF.add(earthMeshF, earthCloudMeshF, earthAtmoMeshF);
+    
+      // 4. CINCIN TANUR SEMEN MENYALA ORANYE MENGELILINGI BUMI + 4 CEROBONG MINI BERASAP
+      const kilnRingGrpF = new THREE.Group();
+      kilnRingGrpF.position.set(0, 4.9, 0);
+      hallGrpF.add(kilnRingGrpF);
+    
+      const KILN_R = 7.6;
+      const kilnSegMatL = new THREE.MeshStandardMaterial({
+        color: '#5C443B',
+        emissive: '#FF5E14',
+        emissiveIntensity: 1.45,
+        roughness: 0.5,
+      });
+      const kilnSegMatR = new THREE.MeshStandardMaterial({
+        color: '#5C443B',
+        emissive: '#FF5E14',
+        emissiveIntensity: 1.45,
+        roughness: 0.5,
+      });
+      const kilnCoreMatL = new THREE.MeshBasicMaterial({ color: '#FFAC45' });
+      const kilnCoreMatR = new THREE.MeshBasicMaterial({ color: '#FFAC45' });
+    
+      // 28 segmen cincin tanur (belahan kiri x < 0 vs kanan x >= 0 terpisah)
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        const x = Math.cos(a) * KILN_R;
+        const z = Math.sin(a) * KILN_R;
+        const isLeft = x < 0;
+        const seg = new THREE.Mesh(new RoundedBoxGeometry(1.55, 0.78, 1.05, 2, 0.12), isLeft ? kilnSegMatL : kilnSegMatR);
+        seg.position.set(x, 0, z);
+        seg.rotation.y = -a + Math.PI / 2;
+        const glowBand = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.24, 1.12), isLeft ? kilnCoreMatL : kilnCoreMatR);
+        glowBand.position.set(x, 0.04, z);
+        glowBand.rotation.y = -a + Math.PI / 2;
+        kilnRingGrpF.add(seg, glowBand);
       }
     
-      // Kubah kabut emisi tipis melingkupi diorama kota beton (#8C7A6B)
-      const leftHazeDomeF = new THREE.Mesh(
-        new THREE.SphereGeometry(2.14, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.54),
-        new THREE.MeshBasicMaterial({
-          color: 0x8C7A6B,
-          transparent: true,
-          opacity: 0.24,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        })
-      );
-      leftWorldF.add(leftHazeDomeF);
+      // 4 cerobong mini tanur di atas cincin (2 kiri, 2 kanan) + asap mengepul
+      const stackSmokesF = [];
+      const chimneyAnglesF = [
+        { a: Math.PI * 0.78, isLeft: true },
+        { a: Math.PI * 1.24, isLeft: true },
+        { a: Math.PI * 0.22, isLeft: false },
+        { a: Math.PI * 1.76, isLeft: false },
+      ];
+      const chimMatF = new THREE.MeshStandardMaterial({ color: '#4E5661', roughness: 0.7, metalness: 0.35 });
+      chimneyAnglesF.forEach((ch, idx) => {
+        const cx = Math.cos(ch.a) * KILN_R;
+        const cz = Math.sin(ch.a) * KILN_R;
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 2.8, 12), chimMatF);
+        stack.position.set(cx, 1.55, cz);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 6, 12), ch.isLeft ? kilnCoreMatL : kilnCoreMatR);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(cx, 2.95, cz);
+        kilnRingGrpF.add(stack, rim);
     
-      const HAZE_SPECKS_F = 36;
-      const hazeSpecksDataF = [];
-      for (let i = 0; i < HAZE_SPECKS_F; i++) {
-        hazeSpecksDataF.push({
-          ang: randF() * Math.PI * 2,
-          r: 0.6 + randF() * 1.25,
-          y: 1.5 + randF() * 1.4,
-          spd: 0.25 + randF() * 0.35,
-          sz: 0.14 + randF() * 0.18,
+        for (let p = 0; p < 6; p++) {
+          const smMat = new THREE.MeshStandardMaterial({
+            color: ch.isLeft ? '#9EA6B0' : '#A68E7E',
+            roughness: 1,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+          });
+          const sm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 1), smMat);
+          kilnRingGrpF.add(sm);
+          stackSmokesF.push({
+            mesh: sm,
+            mat: smMat,
+            x0: cx,
+            z0: cz,
+            isLeft: ch.isLeft,
+            ph: idx * 0.23 + p / 6,
+          });
+        }
+      });
+    
+      // 5. KISI CO2 — 60 PARTIKEL ABU & BARA NAIK DARI CINCIN TANUR
+      const co2ParticlesF = [];
+      const co2GeoF = new THREE.OctahedronGeometry(0.16, 0);
+      for (let i = 0; i < 60; i++) {
+        const ang = (i / 60) * Math.PI * 2 + randRange(rngF, -0.08, 0.08);
+        const isLeft = Math.cos(ang) < 0;
+        const pm = new THREE.MeshBasicMaterial({
+          color: i % 3 === 0 ? '#FFA45B' : '#B8C0CA',
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false,
+        });
+        const pMesh = new THREE.Mesh(co2GeoF, pm);
+        hallGrpF.add(pMesh);
+        co2ParticlesF.push({
+          mesh: pMesh,
+          mat: pm,
+          ang,
+          rad: KILN_R + randRange(rngF, -1.1, 1.2),
+          ph: randRange(rngF, 0, 1),
+          spd: 0.16 + randRange(rngF, 0, 0.14),
+          isLeft,
         });
       }
-      const hazeSpecksInstF = new THREE.InstancedMesh(
-        new THREE.IcosahedronGeometry(1, 0),
-        new THREE.MeshBasicMaterial({ color: 0x8C7A6B, transparent: true, opacity: 0.36, depthWrite: false }),
-        HAZE_SPECKS_F
+    
+      // Kartu Info Set F (aksen oranye)
+      const cardF = createInfoCard(
+        'JEJAK KARBON',
+        ['4 miliar ton semen per tahun', '8 persen emisi CO2 global'],
+        '#FF7A38'
       );
-      leftWorldF.add(hazeSpecksInstF);
-    
-      // --- Diorama Kanan (x = +2.35): Kota Kayu Rendah di Bawah Langit Biru Cerah (#4FB6F2) ---
-      const rightWorldF = new THREE.Group();
-      rightWorldF.position.set(2.35, 0, 0);
-      splitRootF.add(rightWorldF);
-    
-      const rightSpinF = new THREE.Group();
-      rightWorldF.add(rightSpinF);
-    
-      const rightBaseF = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.92, 1.62, 0.48, 32),
-        new THREE.MeshStandardMaterial({ color: 0x6F5E4D, roughness: 0.9 })
-      );
-      rightBaseF.position.y = -0.24;
-      rightSpinF.add(rightBaseF);
-    
-      const rightGrassF = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.90, 1.92, 0.08, 32),
-        new THREE.MeshStandardMaterial({ color: 0x3D8A58, roughness: 0.88 })
-      );
-      rightGrassF.position.y = 0.03;
-      rightSpinF.add(rightGrassF);
-    
-      const rightRimF = new THREE.Mesh(
-        new THREE.TorusGeometry(1.92, 0.045, 8, 36),
-        new THREE.MeshBasicMaterial({ color: 0x4FB6F2 })
-      );
-      rightRimF.rotation.x = Math.PI / 2;
-      rightRimF.position.y = 0.04;
-      rightSpinF.add(rightRimF);
-    
-      // Rumah-rumah kayu rendah + atap miring
-      const miniWoodMatF = new THREE.MeshStandardMaterial({ color: 0x8A6345, roughness: 0.9 });
-      const miniRoofMatF = new THREE.MeshStandardMaterial({ color: 0xA8533F, roughness: 0.88 });
-      const rightHousesF = [
-        [-0.55,  0.42, 0.56, 0.44, 0.48,  0.3],
-        [ 0.52,  0.38, 0.52, 0.48, 0.52, -0.4],
-        [-0.58, -0.52, 0.50, 0.40, 0.46,  0.8],
-        [ 0.48, -0.56, 0.58, 0.46, 0.46, -0.2],
-        [ 0.02, -0.05, 0.62, 0.54, 0.52,  0.1],
-        [-1.12, -0.05, 0.42, 0.36, 0.42,  1.1],
-        [ 1.08,  0.04, 0.44, 0.38, 0.40, -0.9],
-      ];
-      for (let i = 0; i < rightHousesF.length; i++) {
-        const [hx, hz, hw, hh, hd, rot] = rightHousesF[i];
-        const hg = new THREE.Group();
-        hg.position.set(hx, 0.07, hz);
-        hg.rotation.y = rot;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(hw, hh, hd), miniWoodMatF);
-        body.position.y = hh * 0.5;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(hw, hd) * 0.74, 0.36, 4), miniRoofMatF);
-        roof.rotation.y = Math.PI * 0.25;
-        roof.position.y = hh + 0.18;
-        hg.add(body, roof);
-        rightSpinF.add(hg);
-      }
-    
-      // Pepohonan hijau kecil mengelilingi permukiman kayu
-      const rTreeCoordsF = [
-        [-0.12,  0.98], [ 0.78,  0.92], [-0.95,  0.76],
-        [ 0.96, -0.78], [-0.12, -1.06], [-1.05, -0.82],
-        [ 1.28, -0.35], [-1.32,  0.38], [ 0.25,  1.22],
-      ];
-      for (let i = 0; i < rTreeCoordsF.length; i++) {
-        const [tx, tz] = rTreeCoordsF[i];
-        const tg = new THREE.Group();
-        tg.position.set(tx, 0.07, tz);
-        const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.28, 6), trunkMatE);
-        tk.position.y = 0.14;
-        const cr = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.52, 7), i % 2 === 0 ? leafMat1E : leafMat2E);
-        cr.position.y = 0.45;
-        tg.add(tk, cr);
-        rightSpinF.add(tg);
-      }
-    
-      // Kubah langit biru cerah (#4FB6F2) + awan putih bersih di atas kota kayu
-      const rightSkyDomeF = new THREE.Mesh(
-        new THREE.SphereGeometry(2.14, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.54),
-        new THREE.MeshBasicMaterial({
-          color: 0x4FB6F2,
-          transparent: true,
-          opacity: 0.26,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        })
-      );
-      rightWorldF.add(rightSkyDomeF);
-    
-      const cloudMatF = new THREE.MeshBasicMaterial({
-        color: 0xF7F9FC,
-        transparent: true,
-        opacity: 0.92,
-      });
-      const cloudsF = [];
-      for (let c = 0; c < 4; c++) {
-        const cg = new THREE.Group();
-        const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), cloudMatF);
-        const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), cloudMatF);
-        p2.position.set(-0.2, -0.04, 0);
-        const p3 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), cloudMatF);
-        p3.position.set(0.2, -0.05, 0);
-        cg.add(p1, p2, p3);
-        rightWorldF.add(cg);
-        cloudsF.push({ grp: cg, ang: c * 1.57, r: 0.85 + (c % 2) * 0.35, y: 1.55 + (c % 2) * 0.26 });
-      }
-    
-      // Kartu Info Set F
-      const cardF = createInfoCard({
-        badge: 'JEJAK KARBON',
-        lines: ['4 miliar ton semen per tahun', '8 persen emisi CO2 global'],
-        accent: '#4FB6F2',
-        bgTop: '#1A2029',
-        bgBottom: '#0E1218',
-      });
       gF.add(cardF);
     
-      function applySetF(t, camState) {
-        const active = t >= 88.2 && t <= TOTAL + 1.0;
+      const _cKilnHot = new THREE.Color('#FFAC45');
+      const _cKilnCool = new THREE.Color('#344A61');
+      const _cStripClean = new THREE.Color('#6CE0FF');
+      const _cStripBaseL = new THREE.Color('#45B8FF');
+    
+      function applySetF(t) {
+        const active = t >= WINDOWS.F[0] - 0.15 && t <= WINDOWS.F[1] + 0.15;
         gF.visible = active;
         if (!active) return;
     
-        const enterF = smooth(88.5, 89.5, t);
-        const splitMix = smooth(97.6, 98.7, t);
+        const tf = Math.max(0, t - WINDOWS.F[0]);
+        // Beat penutup (101.5–104.5): belahan kiri bersih & terang vs kanan berasap menyala
+        const splitProg = smoothRange(t, 100.6, 103.6);
     
-        lightFSun.intensity = 2.2 * enterF;
-        lightFHemi.intensity = 1.05 * enterF;
-        lightFArc.intensity = 34 * enterF * (1 - splitMix);
-        lightFLeft.intensity = 32 * splitMix;
-        lightFRight.intensity = 38 * splitMix;
-    
-        // 1) F1: Globe bumi berputar pelan + asap pabrik semen + sorotan busur 8% CO2 (89.3 - 98.2)
-        const globeScale = enterF * (1 - splitMix);
-        globeRootF.visible = globeScale > 0.008;
-        if (globeRootF.visible) {
-          globeRootF.scale.setScalar(Math.max(0.001, globeScale));
-          globeSpinF.rotation.y = (t - 89.3) * 0.28;
-    
-          const arcPulse = 0.85 + 0.15 * Math.sin(t * 5.2);
-          const arcReveal = smooth(90.4, 92.4, t);
-          arcCoreF.scale.setScalar(0.2 + 0.8 * arcReveal);
-          arcGlowF.scale.setScalar(0.2 + 0.8 * arcReveal);
-          arcCoreMatF.opacity = 0.96 * arcReveal;
-          arcGlowMatF.opacity = 0.38 * arcPulse * arcReveal;
-          arcTagMeshF.visible = arcReveal > 0.2;
-          arcTagMeshF.material.opacity = arcReveal;
-    
-          for (let i = 0; i < SMOKE_COUNT_F; i++) {
-            const sm = smokeDataF[i];
-            const fa = factoryAnglesF[sm.fIdx];
-            const u = (sm.phase + (t - 88.0) * sm.speed) % 1;
-            const r = GLOBE_R_F + 0.56 + u * 0.88;
-            const lon = fa.lon + u * 0.95;
-            const lat = fa.lat + sm.latDrift * u;
-            const px = r * Math.cos(lat) * Math.cos(lon);
-            const py = r * Math.sin(lat);
-            const pz = r * Math.cos(lat) * Math.sin(lon);
-            const sc = sm.size * (0.45 + u * 1.15) * (1 - u * 0.65);
-            _dummy.position.set(px, py, pz);
-            _dummy.rotation.set(u * 3.1, lon, 0);
-            _dummy.scale.setScalar(Math.max(0.0001, sc));
-            _dummy.updateMatrix();
-            smokeInstF.setMatrixAt(i, _dummy.matrix);
-          }
-          smokeInstF.instanceMatrix.needsUpdate = true;
+        if (t >= WINDOWS.F[0]) {
+          applyEnvRig(
+            SET_X.F,
+            '#284060',
+            '#101826',
+            lerp(0.62, 0.82, splitProg),
+            '#CCE4FF',
+            lerp(0.85, 1.15, splitProg),
+            [-14, 24, 18],
+            '#090F1C'
+          );
         }
     
-        // 2) F2: Split diorama saling berhadapan & berputar pelan (98.2 - 104.5)
-        splitRootF.visible = splitMix > 0.008;
-        if (splitRootF.visible) {
-          const pop = easeIO(splitMix);
-          dividerCoreF.scale.set(1, Math.max(0.01, pop), 1);
-          dividerGlowF.scale.set(1, Math.max(0.01, pop), 1);
+        // Rotasi Bumi & lapis awan deterministik
+        earthMeshF.rotation.y = tf * 0.22 + 1.1;
+        earthCloudMeshF.rotation.y = tf * 0.29 + 0.5;
+        earthAtmoMeshF.scale.setScalar(1.0 + Math.sin(t * 1.6) * 0.012);
     
-          leftWorldF.scale.setScalar(Math.max(0.001, pop));
-          rightWorldF.scale.setScalar(Math.max(0.001, pop));
+        // Kiri padam & terang bersih, kanan tetap menyala panas berasap
+        const flicker = 0.88 + Math.sin(t * 8.4) * 0.12;
+        kilnSegMatL.emissiveIntensity = lerp(1.45 * flicker, 0.04, splitProg);
+        kilnCoreMatL.color.copy(_cKilnHot).lerp(_cKilnCool, splitProg);
+        kilnSegMatR.emissiveIntensity = lerp(1.45, 2.1, splitProg) * flicker;
     
-          // Geser simetris membuka dari tengah
-          leftWorldF.position.x = lerp(-1.2, -2.35, pop);
-          rightWorldF.position.x = lerp(1.2, 2.35, pop);
+        stripLeftMatF.color.copy(_cStripBaseL).lerp(_cStripClean, splitProg);
+        cleanSkyGlowMatF.opacity = splitProg * 0.28;
+        smogHalfMatF.opacity = splitProg * 0.24;
+        spotBeamLMatF.opacity = lerp(0.14, 0.26, splitProg);
+        spotBeamRMatF.opacity = lerp(0.14, 0.22, splitProg);
     
-          const rotAge = Math.max(0, t - 98.0);
-          leftSpinF.rotation.y = rotAge * 0.24;
-          rightSpinF.rotation.y = -rotAge * 0.24;
+        lightEarthCleanF.intensity = lerp(3.4, 5.8, splitProg);
+        lightKilnHotF.intensity = lerp(4.0, 5.2, splitProg) * flicker;
     
-          // Kabut tipis melayang di atas kota beton kiri
-          for (let i = 0; i < HAZE_SPECKS_F; i++) {
-            const hs = hazeSpecksDataF[i];
-            const a = hs.ang + rotAge * hs.spd;
-            _dummy.position.set(Math.cos(a) * hs.r, hs.y + Math.sin(t * 1.6 + i) * 0.12, Math.sin(a) * hs.r);
-            _dummy.rotation.set(a, t * 0.5, 0);
-            _dummy.scale.setScalar(hs.sz);
-            _dummy.updateMatrix();
-            hazeSpecksInstF.setMatrixAt(i, _dummy.matrix);
-          }
-          hazeSpecksInstF.instanceMatrix.needsUpdate = true;
-    
-          // Awan putih bersih melayang pelan di atas kota kayu kanan
-          for (let c = 0; c < cloudsF.length; c++) {
-            const cl = cloudsF[c];
-            const a = cl.ang - rotAge * 0.22;
-            cl.grp.position.set(Math.cos(a) * cl.r, cl.y + Math.sin(t * 1.4 + c) * 0.06, Math.sin(a) * cl.r);
+        // Asap 4 cerobong mini (kiri meredup bersih di beat penutup, kanan makin pekat)
+        for (let i = 0; i < stackSmokesF.length; i++) {
+          const sm = stackSmokesF[i];
+          const u = (t * 0.34 + sm.ph) % 1;
+          const fadeSide = sm.isLeft ? (1 - splitProg) : (1 + splitProg * 0.35);
+          sm.mesh.visible = fadeSide > 0.02;
+          if (sm.mesh.visible) {
+            sm.mesh.position.set(
+              sm.x0 + Math.sin(t * 1.5 + sm.ph * 6) * 0.45 * u,
+              3.1 + u * 5.6,
+              sm.z0 + Math.cos(t * 1.3 + sm.ph * 6) * 0.45 * u
+            );
+            sm.mesh.scale.setScalar(0.55 + u * 2.1);
+            sm.mat.opacity = Math.sin(u * Math.PI) * 0.44 * clamp01(fadeSide);
           }
         }
     
-        // Kartu F: tampil penuh 90.0 - 102.5, fade 0.6 (frame akhir 103.1 - 104.5 bersih untuk loop)
-        const fCard = cardWindowAlpha(t, 90.0, 102.5, 0.6, false);
-        updateCardBillboard(cardF, camState, SET_X.F, fCard);
+        // Kisi partikel CO2 naik berputar dari cincin tanur
+        for (let i = 0; i < co2ParticlesF.length; i++) {
+          const cp = co2ParticlesF[i];
+          const u = (t * cp.spd + cp.ph) % 1;
+          const a = cp.ang + u * 0.45;
+          const r = cp.rad + Math.sin(u * Math.PI) * 0.9;
+          const sideAlpha = cp.isLeft ? (1 - splitProg * 0.92) : (0.75 + splitProg * 0.25);
+          cp.mesh.visible = sideAlpha > 0.04;
+          if (cp.mesh.visible) {
+            cp.mesh.position.set(Math.cos(a) * r, 5.1 + u * 8.4, Math.sin(a) * r);
+            cp.mesh.rotation.set(t * 1.4 + i, t * 1.1, 0);
+            cp.mesh.scale.setScalar((0.6 + Math.sin(u * Math.PI) * 0.85) * (cp.isLeft ? (1 - splitProg * 0.5) : 1.0));
+            cp.mat.opacity = Math.sin(u * Math.PI) * 0.78 * clamp01(sideAlpha);
+          }
+        }
+    
+        updateCardBillboard(cardF, t, SET_X.F, cardWindowAlpha(t, 90.0, 102.5, 0.45));
       }
     
-      // =========================================================================
-      // ORKESTRASI FRAME & KONTRAK PIPA
-      // =========================================================================
-      function applyFrame(t) {
-        const camState = sampleCam(t);
-        applySetA(t, camState);
-        applySetB(t, camState);
-        applySetC(t, camState);
-        applySetD(t, camState);
-        applySetE(t, camState);
-        applySetF(t, camState);
-    
-        const app = typeof window !== 'undefined' ? window.__app : null;
-        if (app && app.camera) {
-          app.camera.position.copy(camState.pos);
-          if (app.controls && app.controls.target) {
-            app.controls.target.copy(camState.tgt);
-          }
-          app.camera.lookAt(camState.tgt);
-          if (camState.roll) {
-            app.camera.rotateZ(camState.roll);
-          }
-        }
+      // ==========================================================================
+      // PENUTUP PIPELINE — APPLY FRAME & EKSPOR BUILD SCENE
+      // ==========================================================================
+      function applyFrame(rawT) {
+        const t = Math.max(0, Math.min(TOTAL, rawT));
+        sampleCam(t);
+        applySetA(t);
+        applySetB(t);
+        applySetC(t);
+        applySetD(t);
+        applySetE(t);
+        applySetF(t);
       }
+    
+      applyFrame(0);
     
       return {
         group,
@@ -4455,5 +4657,12 @@ export function buildScene() {
       };
     }
     
-    const TOFF = parseFloat(new URLSearchParams(location.search).get('toff') || '0');
+    const TOFF = (() => {
+      if (typeof location === 'undefined' || !location.search) return 0;
+      const raw = new URLSearchParams(location.search).get('toff');
+      const val = raw !== null ? parseFloat(raw) : 0;
+      return Number.isFinite(val) ? val : 0;
+    })();
+    
+    
     
