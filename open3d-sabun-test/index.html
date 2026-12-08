@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Lift Tidak Pernah Ditemukan? · three.js</title>
+  <title>Bagaimana Jika Karet Tidak Pernah Ditemukan? · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -36,45 +36,50 @@
     #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b76; }
-    #card-week { right: 36px; top: 64px; text-align: right; max-width: 430px; }
-    #card-fall { left: 50%; transform: translateX(-50%); top: 64px; white-space: nowrap; }
-    #card-safe { left: 36px; top: 64px; max-width: 460px; }
-    #card-floors { left: 36px; top: 64px; }
-    #card-rent { right: 36px; top: 64px; text-align: right; }
-    #card-flat { left: 36px; top: 64px; max-width: 430px; }
-    #card-crash { left: 50%; transform: translateX(-50%); top: 64px; white-space: nowrap; }
-    #card-cw { left: 36px; top: 64px; max-width: 450px; }
-    #card-t1 { left: 36px; top: 64px; }
-    #card-t2 { right: 36px; top: 210px; text-align: right; }
-    #card-t3 { right: 36px; top: 356px; text-align: right; }
-    #card-lifts { right: 36px; top: 64px; text-align: right; }
+    .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
+    #card-gauge { left: 50%; transform: translateX(-50%); top: 400px; white-space: nowrap; text-align: center; }
+    #card-1839 { left: 36px; top: 64px; }
+    #card-vulk { left: 36px; top: 64px; max-width: 460px; }
+    #card-hot { left: 36px; top: 64px; }
+    #card-cold { right: 36px; top: 64px; text-align: right; }
+    #card-patent { left: 50%; transform: translateX(-50%); top: 64px; white-space: nowrap; }
+    #card-norubber { left: 36px; top: 64px; max-width: 440px; }
+    #card-wheel { left: 36px; top: 64px; }
+    #card-nolist { right: 36px; top: 64px; text-align: right; max-width: 400px; }
+    #card-indo { left: 36px; top: 64px; max-width: 440px; }
+    #card-ton { left: 36px; top: 64px; }
+    #card-pct { right: 36px; top: 64px; text-align: right; }
+    #card-tires { left: 36px; top: 64px; }
+    #card-origin { left: 36px; top: 64px; max-width: 440px; }
     #card-q { left: 36px; right: 36px; top: 64px; padding: 26px 28px; text-align: center; }
     #card-q .big { font-size: 37px; font-weight: 800; line-height: 1.22; }
     #card-q .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Kota dan lift prosedural three.js"></canvas>
-  <div class="title">Lift — What If<small>open-3d-skills · three.js prosedural</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Karet prosedural three.js"></canvas>
+  <div class="title">Karet — What If<small>open-3d-skills · three.js prosedural</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="morning">Morning</button>
     <button data-light="golden">Golden hour</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA<br>LIFT TIDAK PERNAH<br>DITEMUKAN?</div><div class="sub">Satu tali yang dipotong, New York 1854</div></div>
-  <div class="ocard mini" id="card-week">Setiap minggu<small>lift dunia mengangkut manusia setara populasi bumi</small></div>
-  <div class="ocard mini" id="card-fall">Jatuh 1 meter dalam 0,45 detik<small>rem mencengkeram di 4,4 m/detik</small></div>
-  <div class="ocard mini" id="card-safe">&ldquo;ALL SAFE, GENTLEMEN!&rdquo;<small>&ldquo;Semua aman, Tuan-tuan!&rdquo; — Elisha Otis, 1854</small></div>
-  <div class="ocard mini" id="card-floors">5–6 lantai<small>batas kaki manusia sebelum ada lift</small></div>
-  <div class="ocard mini" id="card-rent">Lantai bawah = termahal<small>loteng termurah, untuk pelayan</small></div>
-  <div class="ocard mini" id="card-flat">Kota melebar tanpa ujung<small>semua bangunan berhenti di 5–6 lantai</small></div>
-  <div class="ocard mini" id="card-crash">Jatuh 18 meter · 1,9 detik<small>tanpa rem pengaman: 18,8 m/detik</small></div>
-  <div class="ocard mini" id="card-cw">Penyeimbang = kabin + 40–50% muatan<small>motor hanya mengangkat selisihnya</small></div>
-  <div class="ocard mini" id="card-t1">1857 · 5 lantai<small>lift penumpang pertama, New York</small></div>
-  <div class="ocard mini" id="card-t2">1931 · 102 lantai<small>Empire State Building · 381 m</small></div>
-  <div class="ocard mini" id="card-t3">2010 · 163 lantai<small>Burj Khalifa · 828 m</small></div>
-  <div class="ocard mini" id="card-lifts">21 JUTA lift<small>bekerja di seluruh dunia hari ini</small></div>
-  <div class="ocard" id="card-q"><div class="big">TANPA LIFT, PENCAKAR LANGIT<br>HANYALAH TANGGA AMBISIUS</div><div class="sub">Sampai jumpa di video berikutnya</div></div>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA<br>KARET TIDAK PERNAH<br>DITEMUKAN?</div><div class="sub">Satu tumpahan getah di tungku, 1839</div></div>
+  <div class="ocard mini" id="card-gauge"><span class="bignum" id="gauge-h">15,0 m</span><small id="gauge-sub">bola dilepas dari 15 meter · restitusi 0,82</small></div>
+  <div class="ocard mini" id="card-1839">1839 · Woburn, Amerika<small>campuran karet + belerang jatuh ke tungku panas</small></div>
+  <div class="ocard mini" id="card-vulk">VULKANISASI<small>tidak meleleh — justru kenyal, kuat, tahan panas</small></div>
+  <div class="ocard mini" id="card-hot">PANAS: meleleh lengket<small>pantulan: 0 cm</small></div>
+  <div class="ocard mini" id="card-cold">DINGIN: membeku, lalu retak<small>pantulan: 0 cm</small></div>
+  <div class="ocard mini" id="card-patent">1844 · DIPATENKAN<small>dunia berubah selamanya</small></div>
+  <div class="ocard mini" id="card-norubber">ANDAIKAN TAK PERNAH ADA<small>tak ada vulkanisasi, tak ada karet andal</small></div>
+  <div class="ocard mini" id="card-wheel">Roda kayu &amp; besi<small>keras · berisik · tanpa ban empuk</small></div>
+  <div class="ocard mini" id="card-nolist">Penghapus? Segel kedap air?<small>sarung tangan operasi? Semua hilang</small></div>
+  <div class="ocard mini" id="card-indo">Dari Amazon ke Asia Tenggara<small>getah pohon Hevea disadap di perkebunan luas</small></div>
+  <div class="ocard mini" id="card-ton"><span class="bignum" id="ton-n">0</span> ton<small>karet alam Indonesia per tahun · nomor 2 dunia</small></div>
+  <div class="ocard mini" id="card-pct"><span class="bignum" id="pct-n">0%</span><small>karet alam dunia berakhir sebagai ban</small></div>
+  <div class="ocard mini" id="card-tires"><span class="bignum" id="tires-n">0</span><small>ban baru diproduksi setiap tahun</small></div>
+  <div class="ocard mini" id="card-origin">Satu tumpahan lengket<small>di tungku penemu yang pantang menyerah</small></div>
+  <div class="ocard" id="card-q"><div class="big">KADANG DUNIA BERUBAH BUKAN<br>KARENA PENEMUAN BESAR —</div><div class="sub">tapi karena satu tumpahan getah di tungku yang tepat.</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
