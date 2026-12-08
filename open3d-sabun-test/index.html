@@ -27,29 +27,6 @@
     #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0f12; color: #9aa;
       font: 14px ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease; }
     #loader.done { opacity: 0; pointer-events: none; }
-    /* ---- content overlay cards: ALL inside the top 55% of the frame (safe-zone
-       standard 2026-12-07); the subtitle band (~62-80% height) stays clear. */
-    .ocard { position: fixed; z-index: 5; opacity: 0; pointer-events: none; background: rgba(255,255,255,.96);
-      color: var(--ink); border-radius: 16px; box-shadow: 0 10px 34px rgba(20,35,50,.28);
-      font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
-    #card-hook { left: 36px; right: 36px; top: 64px; padding: 26px 28px; }
-    #card-hook .big { font-size: 43px; font-weight: 800; line-height: 1.14; letter-spacing: .005em; }
-    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
-    .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
-    .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b76; }
-    .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-live { left: 50%; transform: translateX(-50%); top: 400px; white-space: nowrap; text-align: center; }
-    .ocard .kicker { font-size: 17px; font-weight: 700; letter-spacing: .08em;
-      text-transform: uppercase; color: #ff7a1a; margin-bottom: 6px; }
-    .ocard .lead { font-size: 24px; font-weight: 800; line-height: 1.2; }
-    .ocard .sub2 { font-size: 18px; font-weight: 600; opacity: .72; margin-top: 6px; line-height: 1.25; }
-    #card-bab, #card-sumer, #card-ebers, #card-roma, #card-hilang, #card-air,
-    #card-penyakit, #card-wina, #card-mort, #card-cdc, #card-balita,
-    #card-juta, #card-asal { left: 24px; right: 24px; top: 64px; }
-    #card-mort .bignum { color: #b3402f; }
-    #card-q { left: 36px; right: 36px; top: 64px; padding: 26px 28px; text-align: center; }
-    #card-q .big { font-size: 37px; font-weight: 800; line-height: 1.22; }
-    #card-q .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
   </style>
 </head>
 <body>
@@ -60,99 +37,6 @@
     <button data-light="golden">Golden hour</button>
     <button data-light="night">Night</button>
   </nav>
-
-<div class="ocard" id="card-hook">
-  <div class="big">Bagaimana jika sabun tidak pernah ditemukan?</div>
-  <div class="sub">Resep 5.000 tahun yang mengubah sejarah.</div>
-</div>
-
-<div class="ocard mini" id="card-live">
-  <div class="bignum" id="live-num">0,0 m/dtk</div>
-  <div class="sub2" id="live-sub">kecepatan jatuh sabun</div>
-</div>
-
-<div class="ocard mini" id="card-bab">
-  <div class="kicker">Babilonia</div>
-  <div class="lead">2800 SM</div>
-  <div class="sub2">Lemak direbus bersama abu.</div>
-</div>
-
-<div class="ocard mini" id="card-sumer">
-  <div class="kicker">Sumeria</div>
-  <div class="lead">2500 SM</div>
-  <div class="sub2">Minyak + abu kayu untuk mencuci wol.</div>
-</div>
-
-<div class="ocard mini" id="card-ebers">
-  <div class="kicker">Mesir</div>
-  <div class="lead">Papirus Ebers · 1550 SM</div>
-  <div class="sub2">Lemak + trona untuk pengobatan.</div>
-</div>
-
-<div class="ocard mini" id="card-roma">
-  <div class="kicker">Roma</div>
-  <div class="lead">Thermae raksasa</div>
-  <div class="sub2">Tapi mandinya pakai minyak zaitun + strigil, tanpa busa.</div>
-</div>
-
-<div class="ocard mini" id="card-hilang">
-  <div class="kicker">Andaikan</div>
-  <div class="lead">Semua resep itu hilang</div>
-  <div class="sub2">Tak ada busa, tak ada batang sabun.</div>
-</div>
-
-<div class="ocard mini" id="card-air">
-  <div class="kicker">Cuci tangan</div>
-  <div class="lead">Hanya air</div>
-  <div class="sub2">Kuman tetap menempel dan infeksi merajalela.</div>
-</div>
-
-<div class="ocard mini" id="card-penyakit">
-  <div class="kicker">Tanpa penghalang</div>
-  <div class="lead">Rumah sakit tanpa tembok</div>
-  <div class="sub2">Penyakit menular bebas antarkota.</div>
-</div>
-
-<div class="ocard mini" id="card-wina">
-  <div class="kicker">1847</div>
-  <div class="lead">Wina</div>
-  <div class="sub2">Semmelweis: cuci tangan larutan kapur terklorinasi.</div>
-</div>
-
-<div class="ocard mini" id="card-mort">
-  <div class="kicker">Hasil</div>
-  <div class="lead">Kematian ibu melahirkan</div>
-  <div class="bignum"><span id="death-num">18,3%</span> → 2,0%</div>
-</div>
-
-<div class="ocard mini" id="card-cdc">
-  <div class="kicker">CDC</div>
-  <div class="lead">Sabun itu bekerja</div>
-  <div class="sub2">±30% diare & ±20% infeksi pernapasan dicegah.</div>
-</div>
-
-<div class="ocard mini" id="card-balita">
-  <div class="kicker">Namun</div>
-  <div class="lead">1,8 juta balita</div>
-  <div class="sub2">Meninggal tiap tahun: diare + pneumonia.</div>
-</div>
-
-<div class="ocard mini" id="card-juta">
-  <div class="kicker">Rutin cuci tangan</div>
-  <div class="lead">Kematian dicegah per tahun</div>
-  <div class="bignum" id="lives-num">0</div>
-</div>
-
-<div class="ocard mini" id="card-asal">
-  <div class="kicker">Asal-usul</div>
-  <div class="lead">Lemak + abu, Babilonia</div>
-  <div class="sub2">Berakhir di tangan bersih yang menyelamatkan nyawa.</div>
-</div>
-
-<div class="ocard" id="card-q">
-  <div class="big">SEBELUM MAKAN atau SESUDAH DARI TOILET?</div>
-  <div class="sub">Tulis pilihanmu di komentar</div>
-</div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
