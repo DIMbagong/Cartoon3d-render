@@ -4,6 +4,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 export const TOTAL = 96.8;
 
+// INTEGRATION FIX (orchestrator): the recording pipeline passes the chunk
+// start offset as ?toff=<seconds> (see main.js header + open3d-full.yml);
+// the reference scene parses it and offsets recordFrame. Neon's scene
+// omitted it, so every chunk recorded from t=0. Added verbatim-pattern.
+const TOFF = parseFloat(new URLSearchParams(location.search).get('toff') || '0');
+
 const DT = 1 / 240;
 const G = 9.81;
 const DEFAULT_FOV = 42;
@@ -4766,5 +4772,5 @@ export function buildScene() {
     }
   }
 
-  return { group, recordFrame: (t) => applyFrame(t), update: (now) => applyFrame(now % TOTAL) };
+  return { group, recordFrame: (tt) => applyFrame(tt + TOFF), update: (now) => applyFrame(now % TOTAL) };
 }
