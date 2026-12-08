@@ -4443,14 +4443,14 @@ export function buildScene() {
       depthWrite: false,
       side: THREE.DoubleSide
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 1.6), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.6 / 5.1), mat);
     mesh.visible = false;
     mesh.userData = {
       mat,
       badge: 'DATA CDC: KEKUATAN CUCI TANGAN PAKAI SABUN',
       lines
     };
-    group.add(mesh);
+    gF.add(mesh);
     return mesh;
   }
 
