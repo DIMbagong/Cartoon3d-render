@@ -45,7 +45,7 @@ export class Kit {
     const p = this.parts.get(name);
     if (!p) throw new Error('undefined part ' + name);
     p.mats.push(matrix);
-    if (color) p.colors.push(color);
+    if (color !== undefined && color !== null) p.colors.push(color.isColor ? color : new THREE.Color(color));
   }
   build(group) {
     const meshes = {};
