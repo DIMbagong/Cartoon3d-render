@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Manusia Tidak Pernah Perlu Tidur? · Seri Tubuh #1 · three.js</title>
+  <title>Bagaimana Jika Manusia Bisa Berfotosintesis? · Seri Tubuh #2 · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -12,7 +12,7 @@
     } }
   </script>
   <style>
-    :root { color-scheme: light; --ink: #20303c; }
+    :root { color-scheme: light; --ink: #1e3320; }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #0d0f12; overflow: hidden; }
     canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -27,25 +27,27 @@
     #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0f12; color: #9aa;
       font: 14px ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease; }
     #loader.done { opacity: 0; pointer-events: none; }
-    /* ---- content overlay cards (part of the film, driven by the choreography clock) */
     .ocard { position: fixed; z-index: 5; opacity: 0; pointer-events: none; background: rgba(255,255,255,.96);
       color: var(--ink); border-radius: 16px; box-shadow: 0 10px 34px rgba(20,35,50,.28);
-      font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
-    #card-series { left: 36px; top: 20px; padding: 9px 18px; border-radius: 999px; background: #f5b921; color: #20303c;
+      font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; will-change: transform, opacity; }
+    #card-series { left: 36px; top: 20px; padding: 9px 18px; border-radius: 999px; background: #43a047; color: #ffffff;
       font-size: 21px; font-weight: 800; letter-spacing: .06em; opacity: 1; }
     #card-hook { left: 36px; right: 36px; top: 64px; padding: 26px 28px; }
     #card-hook .big { font-size: 41px; font-weight: 800; line-height: 1.14; letter-spacing: .005em; }
-    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b3541e; }
+    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #2e7d32; }
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
-    .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b76; }
+    .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b5a; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-26 { left: 36px; top: 64px; }
-    #card-back { left: 36px; top: 64px; max-width: 470px; }
-    #card-2920 { left: 50%; transform: translateX(-50%); top: 64px; white-space: nowrap; text-align: center; }
-    #card-fresh { right: 36px; top: 64px; text-align: right; }
-    #card-city24 { left: 36px; top: 64px; }
-    #card-coffee { left: 36px; top: 64px; max-width: 470px; }
-    #card-night { left: 36px; top: 64px; max-width: 470px; }
+    #card-pisang { left: 36px; top: 64px; }
+    #card-butuh { left: 36px; top: 64px; }
+    #card-kulit { left: 36px; top: 64px; max-width: 500px; }
+    #card-1persen { left: 36px; top: 64px; }
+    #card-48 { left: 36px; top: 64px; white-space: nowrap; text-align: center; }
+    #card-dunia { left: 36px; top: 64px; max-width: 500px; }
+    #card-mendung { left: 36px; top: 64px; max-width: 500px; }
+    #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
+    #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
+    #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: #2e7d32; }
     #card-tease { left: 36px; right: 36px; top: 64px; padding: 26px 28px; text-align: center; }
     #card-tease .big { font-size: 36px; font-weight: 800; line-height: 1.22; }
     #card-tease .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #2e7d32; }
@@ -53,23 +55,24 @@
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Manusia tanpa tidur prosedural three.js"></canvas>
-  <div class="title">Tidur — Seri Tubuh #1<small>open-3d-skills · three.js prosedural</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Manusia berfotosintesis prosedural three.js"></canvas>
+  <div class="title">Fotosintesis — Seri Tubuh #2<small>open-3d-skills · three.js prosedural</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="morning">Morning</button>
     <button data-light="golden">Golden hour</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">SERI TUBUH #1</div>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA MANUSIA TIDAK PERNAH PERLU TIDUR?</div><div class="sub">Satu kota yang terjaga 30 tahun</div></div>
-  <div class="ocard mini" id="card-26"><span class="bignum">26 TAHUN</span><small>sepertiga hidupmu — habis buat tidur</small></div>
-  <div class="ocard mini" id="card-back">26 TAHUN ITU KEMBALI<small>utuh, buat apa saja yang kamu mau</small></div>
-  <div class="ocard mini" id="card-2920"><span class="bignum" id="n2920">0</span> <span class="bignum">JAM / TAHUN</span><small>sama dengan 122 hari bangun tambahan</small></div>
-  <div class="ocard mini" id="card-fresh">JAM 02.00<small>tetap se-segar jam 08.00</small></div>
-  <div class="ocard mini" id="card-city24">KOTA 24 JAM<small>lampu nggak pernah padam</small></div>
-  <div class="ocard mini" id="card-coffee">KASUR → MUSEUM<small>kopi kehilangan pekerjaan utamanya</small></div>
-  <div class="ocard mini" id="card-night">MALAM = LANGIT GELAP<small>bukan lagi perintah untuk berhenti</small></div>
-  <div class="ocard" id="card-tease"><div class="ep">EPISODE #2</div><div class="big">ANDAIKAN MANUSIA BISA BERFOTOSINTESIS?</div><div class="sub">masih perlukah kita makan?</div></div>
+  <div class="ocard" id="card-series">SERI TUBUH #2</div>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA MANUSIA BISA BERFOTOSINTESIS?</div><div class="sub">Kenyang cuma dengan berjemur?</div></div>
+  <div class="ocard mini" id="card-pisang"><span class="bignum">100 KKAL</span><small>hasil berjemur seharian — setara satu buah pisang</small></div>
+  <div class="ocard mini" id="card-butuh"><span class="bignum">2.000 KKAL / HARI</span><small>kebutuhan energi tubuhmu</small></div>
+  <div class="ocard mini" id="card-kulit"><span class="bignum">KULITMU CUMA 1,8 M²</span><small>panel surya bawaan lahir</small></div>
+  <div class="ocard mini" id="card-1persen"><span class="bignum">EFISIENSI DAUN: 1%</span><small>cahaya yang berhasil jadi energi</small></div>
+  <div class="ocard mini" id="card-48"><span class="bignum" id="n48">0</span> <span class="bignum">M² DAUN</span><small>baru kenyang — seukuran tajuk pohon besar</small></div>
+  <div class="ocard mini" id="card-dunia">JAM MAKAN SIANG = JAM BERJEMUR<small>kantor pindah ke taman</small></div>
+  <div class="ocard mini" id="card-mendung">BERJEMUR SAJA NGGAK CUKUP<small>untuk kenyang, tubuhmu harus jadi pohon</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">KALAU TUBUHMU BERDAUN SELUAS ITU...</div><div class="sub">aktivitas harian apa yang paling berubah?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">EPISODE #3</div><div class="big">ANDAIKAN MATAMU SETAJAM ELANG?</div><div class="sub">apa saja yang bisa kamu lihat?</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
