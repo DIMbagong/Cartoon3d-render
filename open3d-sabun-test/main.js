@@ -36,11 +36,9 @@ controls.enableDamping = true; controls.dampingFactor = 0.07;
 controls.maxPolarAngle = 1.52; controls.minDistance = 3; controls.maxDistance = 400;
 
 function fitFov(aspect, base = 38, baseAspect = 16 / 9) {
-  // INTEGRATION FIX (Neon test): the scene's camera table and in-scene card
-  // billboard math are authored for a fixed vertical FOV of 42 degrees
-  // (scene.js DEFAULT_FOV). The stock fitFov would yield 75 degrees at the
-  // 720x1280 aspect and misplace/shrink the billboards, so pin FOV to 42.
-  return 42;
+  if (aspect >= baseAspect) return base;
+  const h = Math.tan(THREE.MathUtils.degToRad(base) / 2) * baseAspect;
+  return Math.min(THREE.MathUtils.radToDeg(2 * Math.atan(h / aspect)), 75);
 }
 camera.fov = fitFov(camera.aspect); camera.updateProjectionMatrix();
 const startView = VANTAGE[params.get('view')] || VANTAGE.front;

@@ -1,103 +1,14 @@
-{
- "chunks": [
-  {
-   "name": "c01",
-   "toff": 0.0,
-   "len": 10.0,
-   "light": "golden",
-   "shadow": 2048,
-   "aa": 1,
-   "frames": 300
-  },
-  {
-   "name": "c02",
-   "toff": 10.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c03",
-   "toff": 20.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c04",
-   "toff": 30.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c05",
-   "toff": 40.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c06",
-   "toff": 50.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 2048,
-   "aa": 1,
-   "frames": 300
-  },
-  {
-   "name": "c07",
-   "toff": 60.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c08",
-   "toff": 70.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c09",
-   "toff": 80.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c10",
-   "toff": 90.0,
-   "len": 10.0,
-   "light": "morning",
-   "shadow": 1024,
-   "aa": 0,
-   "frames": 300
-  },
-  {
-   "name": "c11",
-   "toff": 100.0,
-   "len": 2.9,
-   "light": "morning",
-   "shadow": 2048,
-   "aa": 1,
-   "frames": 87
-  }
- ]
-}
+{"chunks": [
+ {"name": "c01", "toff": 0.0, "len": 10.0, "light": "morning", "shadow": 2048, "aa": 1, "frames": 300},
+ {"name": "c02", "toff": 10.0, "len": 10.0, "light": "morning", "shadow": 1024, "aa": 0, "frames": 300},
+ {"name": "c03", "toff": 20.0, "len": 10.0, "light": "morning", "shadow": 1024, "aa": 0, "frames": 300},
+ {"name": "c04", "toff": 30.0, "len": 9.36, "light": "morning", "shadow": 2048, "aa": 1, "frames": 281},
+ {"name": "c05", "toff": 39.36, "len": 9.64, "light": "morning", "shadow": 1024, "aa": 0, "frames": 289},
+ {"name": "c06", "toff": 49.0, "len": 8.62, "light": "morning", "shadow": 1024, "aa": 0, "frames": 259},
+ {"name": "c07", "toff": 57.62, "len": 9.38, "light": "morning", "shadow": 1024, "aa": 0, "frames": 281},
+ {"name": "c08", "toff": 67.0, "len": 10.0, "light": "morning", "shadow": 1024, "aa": 0, "frames": 300},
+ {"name": "c09", "toff": 77.0, "len": 10.0, "light": "morning", "shadow": 1024, "aa": 0, "frames": 300},
+ {"name": "c10", "toff": 87.0, "len": 10.0, "light": "morning", "shadow": 1024, "aa": 0, "frames": 300},
+ {"name": "c11", "toff": 97.0, "len": 3.05, "light": "morning", "shadow": 1024, "aa": 0, "frames": 92},
+ {"name": "c12", "toff": 100.05, "len": 8.38, "light": "golden", "shadow": 2048, "aa": 1, "frames": 251}
+]}
