@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Manusia Tidak Butuh Uang Sama Sekali? · Uang &amp; Hidup #1 · three.js</title>
+  <title>Bagaimana Jika Manusia Bisa Berfotosintesis? · Seri Tubuh #2 · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -12,7 +12,7 @@
     } }
   </script>
   <style>
-    :root { color-scheme: light; --ink: #22312a; --series: #17663c; --accent: #b3762a; }
+    :root { color-scheme: light; --ink: #22312a; --series: #2e7d32; --accent: #b3762a; }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #10151c; overflow: hidden; }
     canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -38,13 +38,13 @@
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b72; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-tolak { left: 36px; top: 64px; max-width: 540px; }
-    #card-rantai { left: 36px; top: 64px; max-width: 540px; }
-    #card-kurs { left: 36px; top: 64px; }
-    #card-super { left: 36px; top: 64px; }
-    #card-gaji { left: 36px; top: 64px; max-width: 560px; }
-    #card-inca { left: 36px; top: 64px; max-width: 540px; }
-    #card-berkesan { left: 36px; top: 64px; max-width: 520px; }
+    #card-pisang { left: 36px; top: 64px; max-width: 560px; }
+    #card-butuh { left: 36px; top: 64px; max-width: 560px; }
+    #card-kulit { left: 36px; top: 64px; max-width: 560px; }
+    #card-efisien { left: 36px; top: 64px; max-width: 560px; }
+    #card-kanopi { left: 36px; top: 64px; max-width: 560px; }
+    #card-jamberjemur { left: 36px; top: 64px; max-width: 580px; }
+    #card-berkesan { left: 36px; top: 64px; max-width: 560px; }
     #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
     #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
     #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: var(--series); }
@@ -55,24 +55,24 @@
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Pasar barter prosedural three.js"></canvas>
-  <div class="title">Tak Butuh Uang — Uang &amp; Hidup #1<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Padang berjemur prosedural three.js"></canvas>
+  <div class="title">Fotosintesis — Seri Tubuh #2<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama + fisika hero</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="day">Day</button>
     <button data-light="warm">Warm</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">UANG &amp; HIDUP #1</div>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA MANUSIA NGGAK BUTUH UANG?</div><div class="sub">pagi ini kamu cuma mau sarapan</div></div>
-  <div class="ocard mini" id="card-tolak"><span class="bignum">TELURMU DITOLAK</span><small>penjual nasi cuma mau kayu bakar</small></div>
-  <div class="ocard mini" id="card-rantai"><span class="bignum">4X TUKAR = 1 SARAPAN</span><small>telur jadi ikan, ikan jadi kayu, kayu jadi nasi</small></div>
-  <div class="ocard mini" id="card-kurs"><span class="bignum">4.950 KURS TUKAR</span><small>untuk 100 barang saja — hitungan Jevons, 1875</small></div>
-  <div class="ocard mini" id="card-super"><span class="bignum">450 JUTA KURS</span><small>30 ribu produk supermarket, tanpa satu pun uang</small></div>
-  <div class="ocard mini" id="card-gaji"><span class="bignum">GAJI: 3 BABI + 5.000 KELAPA</span><small>penyanyi Zélie benar-benar pernah dibayar begitu</small></div>
-  <div class="ocard mini" id="card-inca"><span class="bignum">10 JUTA ORANG TANPA UANG</span><small>Kekaisaran Inca: pajak dibayar dengan tenaga</small></div>
-  <div class="ocard mini" id="card-berkesan"><span class="bignum">JEMBATAN PERCAYA</span><small>uang bikin orang asing saling percaya dalam lima detik</small></div>
-  <div class="ocard" id="card-tanya"><div class="big">KALAU GAJIMU DIBAYAR PAKAI BARANG...</div><div class="sub">kamu mau dibayar pakai apa?</div></div>
-  <div class="ocard" id="card-tease"><div class="ep">EPISODE #2</div><div class="big">GIMANA KALAU SEMUA ORANG PUNYA UANG TAK TERBATAS?</div><div class="sub">besok di Uang &amp; Hidup #2</div></div>
+  <div class="ocard" id="card-series">SERI TUBUH #2</div>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA MANUSIA BISA BERFOTOSINTESIS?</div><div class="sub">berjemur seharian, kenyang tanpa makan</div></div>
+  <div class="ocard mini" id="card-pisang"><span class="bignum">100 KKAL = 1 PISANG</span><small>hasil berjemur seharian penuh</small></div>
+  <div class="ocard mini" id="card-butuh"><span class="bignum">BUTUH 2.000 KKAL/HARI</span><small>energi yang harus masuk tiap hari</small></div>
+  <div class="ocard mini" id="card-kulit"><span class="bignum">KULITMU CUMA 1,8 M²</span><small>seluruh permukaan tubuh orang dewasa</small></div>
+  <div class="ocard mini" id="card-efisien"><span class="bignum">EFISIENSI DAUN 1%</span><small>cahaya yang benar-benar jadi energi</small></div>
+  <div class="ocard mini" id="card-kanopi"><span class="bignum"><span id="kanopi-num">0</span> M² DAUN</span><small>yang dibutuhkan biar kenyang dari matahari</small></div>
+  <div class="ocard mini" id="card-jamberjemur"><span class="bignum">JAM MAKAN = JAM BERJEMUR</span><small>kantor pindah ke taman, mendung = lapar</small></div>
+  <div class="ocard mini" id="card-berkesan"><span class="bignum">TUBUHMU HARUS JADI POHON</span><small>berjemur saja tidak akan pernah cukup</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">KALAU TUBUHMU BERDAUN SELUAS ITU...</div><div class="sub">aktivitas harian apa yang paling berubah?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">EPISODE #3</div><div class="big">ANDAIKAN PENGLIHATAN MANUSIA SETAJAM ELANG!</div><div class="sub">besok di Seri Tubuh #3</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>

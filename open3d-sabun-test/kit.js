@@ -11,6 +11,10 @@
 //
 // Ekspor: PALETTE, ROUGHNESS, makeMat, setupRenderer, setupLighting,
 //         roundedBox, contactShadow, makeLabelPlate, makeHero.
+// makeHero juga memuat LAPISAN FISIKA KARAKTER (physics-informed motion):
+// pegas teredam per sendi, bandul bahu, lokomosi momentum, sistem beban
+// carry/pickUp/putDown, squash pendaratan — aktif malas (lazy) saat API
+// fisika pertama dipanggil; API lama tidak berubah. Lihat README.
 // ============================================================================
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -214,6 +218,8 @@ export function makeLabelPlate(text, opts = {}) {
   const pad = c.height * 0.06;
   ctx.beginPath(); ctx.roundRect(pad, pad, c.width - pad * 2, c.height - pad * 2, c.height * 0.11); ctx.stroke();
   ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // Auto-fit (diangkat dari salinan kit produksi Uang #1, 2026-12-10):
+  // teks plat panjang menyusut agar tidak meluber keluar plat.
   const fitFont = (weight, px, str) => {
     let fs = px;
     ctx.font = `${weight} ${fs}px ui-sans-serif, system-ui, sans-serif`;
@@ -457,12 +463,485 @@ export function makeHero(opts = {}) {
     applyPose(blinkF);
     // Napas: upper naik-turun ±0,0045 (kepala & lengan terbawa sebagai anak).
     upper.position.y = UPPER_Y + (breathOn ? 0.0045 * Math.sin(t * Math.PI * 2 / BREATH_PERIOD) : 0);
+    // Fisika karakter: majukan simulasi fixed-step ke t (no-op bila belum
+    // diaktifkan lewat API fisika mana pun).
+    if (phys.enabled) {
+      if (phys.prevT === null || t < phys.prevT) { phys.prevT = t; phys.acc = 0; }
+      phys.acc += Math.min(4, t - phys.prevT);
+      phys.prevT = t;
+      while (phys.acc >= PHYS_DT) { stepPhysics(PHYS_DT); phys.acc -= PHYS_DT; }
+      writePhysics();
+    }
   }
 
   function setBlink(on) { blinkOn = !!on; if (!blinkOn) { blinkStart = -1; applyPose(1); } }
   function setBreathing(on) { breathOn = !!on; if (!breathOn) upper.position.y = UPPER_Y; }
 
+  // ============================================================ FISIKA =====
+  // PHYSICS-INFORMED MOTION / PHYSICS-BASED CHARACTER (ditambahkan
+  // 2026-12-10 atas penunjukan deaji: fisika lama hanya mengatur PROPERTI —
+  // bandul timbangan, kelapa jatuh — sedangkan HERO bergerak kinematik murni
+  // tanpa berat/momentum/reaksi beban). Lapisan ini menutup celah itu:
+  //
+  //   1. Pose dikejar PEGAS TEREDAM (spring-damper) per sendi → overshoot +
+  //      settle natural, bukan lerp linier mentah.
+  //   2. Lengan bebas = BANDUL bahu (periode dari panjang lengan,
+  //      omega0 = sqrt(g/L)) yang ter-entrain oleh fase gait + bereaksi
+  //      terhadap akselerasi tubuh (inersia).
+  //   3. Lokomosi bermomentum: kecepatan dikejar dengan batas akselerasi;
+  //      fase gait maju SEBANDING JARAK (theta' = v / (L_kaki * A)) sehingga
+  //      kaki stance diam terhadap tanah di tengah langkah (anti foot-skate
+  //      di titik berat); bob vertikal 2x frekuensi langkah lewat pegas;
+  //      torso miring mengikuti akselerasi dan tegak kembali saat berhenti
+  //      (follow-through); kepala tertinggal pegas (head lag).
+  //   4. Beban carry(massa): postur dihitung dari massa — torso miring ke
+  //      belakang, lengan melorot ke ekuilibrium pegas di bawah torsi beban
+  //      (sag), lutut menekuk (geometri kaki terlipat), gait melambat.
+  //      Benda yang ditaruh jatuh gravitasi + pantul/settle sesuai massa.
+  //   5. Squash pendaratan pegas setelah lompatan (hop) + serap lutut.
+  //
+  // Integrasi: semi-implicit Euler FIXED-STEP dt = 1/240 di dalam update(t)
+  // (akumulator; tanpa Math.random — deterministik, render frame-demi-frame
+  // di GitHub reproduksibel). State tinggal di closure hero ini; properti
+  // bebas yang jatuh dikelola registri per-hero yang sama.
+  // AKTIVASI MALAS: fisika menyala saat API fisika pertama dipanggil
+  // (setPose/walkTo/faceTo/pickUp/putDown/setCarry/hop). Sebelum itu hero
+  // berperilaku persis seperti sebelumnya (parts boleh diatur langsung).
+  // SETELAH aktif, pose diatur lewat setPose — gait/beban memiliki prioritas
+  // atas saluran yang sedang mereka kendalikan (kaki saat berjalan, lengan
+  // saat memegang). Ekspresi/kedip/napas tetap berjalan bersamaan.
+  // BATASAN yang disadari: tanpa IK penuh — penanaman kaki adalah
+  // pencocokan kecepatan di tengah stance, bukan penanaman eksak; jongkok
+  // memakai geometri lipatan kaki analitik, bukan solver dua-tulang.
+  const PHYS_DT = 1 / 240;
+  const GRAV = 9.81;
+  const L_LEG = 0.68;  // pivot pinggul (y=0,68) ke tapak sepatu
+  const L_ARM = 0.53;  // pivot bahu ke tangan (0,28 + 0,25)
+
+  const smooth01 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  function mkSpring(x0, omega, zeta) { return { x: x0, v: 0, target: x0, omega, zeta }; }
+  function stepSpring(s, dt) {
+    const k = s.omega * s.omega, c = 2 * s.zeta * s.omega;
+    s.v += (-k * (s.x - s.target) - c * s.v) * dt;
+    s.x += s.v * dt;
+  }
+  // Bandul lengan: theta'' = -(g/L) sin(theta) - redaman + pegas ekuilibrium
+  // (kEq * (eq - theta): 0 = bandul bebas; besar = terkunci ke pose genggam)
+  // + drive eksternal (entrainment gait / inersia).
+  function stepArm(arm, drive, dt) {
+    const w0 = Math.sqrt(GRAV / L_ARM);
+    const acc = -(GRAV / L_ARM) * Math.sin(arm.th) - 2 * 0.14 * w0 * arm.w
+      + arm.kEq * (arm.eq - arm.th) + drive;
+    arm.w += acc * dt;
+    arm.th += arm.w * dt;
+  }
+
+  const phys = {
+    enabled: false, prevT: null, acc: 0,
+    ch: null, pose: {}, neutral: {}, neutralArmL: 0, neutralArmR: 0,
+    armL: null, armR: null,
+    px: 0, pz: 0, baseY: 0, vx: 0, vz: 0, ax: 0, az: 0,
+    rotY: 0, rotYVel: 0, walk: null, faceTarget: null,
+    gaitTheta: 0, gaitAmp: null, rootY: null, squash: null, crouch: null,
+    jumpY: 0, jumpVY: 0,
+    carry: {
+      mass: 0, obj: null, attached: false, phase: 'none', t: 0, dur: 0,
+      sag: null, blend: 0, grip: { y: 0.2, z: 0.4 }, spread: 0.12,
+      attachPos: null, attachRot: null,
+    },
+    props: [],
+  };
+
+  function enablePhysics() {
+    if (phys.enabled) return;
+    phys.enabled = true;
+    phys.baseY = root.position.y;
+    phys.px = root.position.x; phys.pz = root.position.z;
+    phys.rotY = root.rotation.y;
+    const P = parts;
+    const cs = (part, key, omega, zeta) => mkSpring(part.rotation[key], omega, zeta);
+    phys.ch = {
+      upperX: cs(P.upper, 'x', 8.5, 0.55), upperZ: cs(P.upper, 'z', 8.5, 0.55),
+      headX: cs(P.head, 'x', 6.0, 0.50), headZ: cs(P.head, 'z', 6.0, 0.50),
+      shoulderLZ: cs(P.shoulderL, 'z', 10, 0.6), shoulderRZ: cs(P.shoulderR, 'z', 10, 0.6),
+      elbowLX: cs(P.elbowL, 'x', 12, 0.65), elbowRX: cs(P.elbowR, 'x', 12, 0.65),
+      hipLX: cs(P.hipL, 'x', 13, 0.8), hipRX: cs(P.hipR, 'x', 13, 0.8),
+      kneeLX: cs(P.kneeL, 'x', 14, 0.75), kneeRX: cs(P.kneeR, 'x', 14, 0.75),
+    };
+    for (const key of Object.keys(phys.ch)) phys.neutral[key] = phys.ch[key].x;
+    phys.armL = { th: P.shoulderL.rotation.x, w: 0, eq: P.shoulderL.rotation.x, kEq: 0 };
+    phys.armR = { th: P.shoulderR.rotation.x, w: 0, eq: P.shoulderR.rotation.x, kEq: 0 };
+    phys.neutralArmL = phys.armL.th; phys.neutralArmR = phys.armR.th;
+    phys.neutral.shoulderLX = phys.neutralArmL; phys.neutral.shoulderRX = phys.neutralArmR;
+    phys.gaitAmp = mkSpring(0, 6, 0.9);
+    phys.rootY = mkSpring(0, 11, 0.6);
+    phys.squash = mkSpring(1, 12, 0.35);
+    phys.crouch = mkSpring(0, 7, 0.75);
+    phys.carry.sag = mkSpring(0, 5, 0.7);
+  }
+
+  // ------------------------------------------------------------- attach ----
+  function attachObj() {
+    const cy = phys.carry, obj = cy.obj;
+    if (!obj) { cy.attached = false; return; }
+    parts.upper.attach(obj); // pertahankan transform dunia, indukkan ke torso
+    cy.attachPos = obj.position.clone();
+    cy.attachRot = obj.rotation.clone();
+    const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+    cy.grip = { y: 0.34 - size.y * 0.30, z: 0.13 + size.z / 2 + 0.07 };
+    cy.spread = THREE.MathUtils.clamp((size.x / 2 + 0.02 - 0.215) / 0.53, -0.30, 0.35);
+    cy.attached = true; cy.blend = 0;
+  }
+
+  function releaseObj() {
+    const cy = phys.carry, obj = cy.obj;
+    if (!obj) return;
+    const parent = root.parent; // grup hero harus anak scene (lihat README)
+    if (parent) parent.attach(obj);
+    const box = new THREE.Box3().setFromObject(obj);
+    phys.props.push({
+      obj, y: obj.position.y, vy: 0,
+      restY: obj.position.y - box.min.y, // posisi y saat dasar menyentuh lantai
+      sizeY: Math.max(0.05, box.max.y - box.min.y),
+      restitution: Math.max(0.08, 0.30 - cy.mass * 0.0022), // makin berat makin tak memantul
+      squash: mkSpring(1, 15, 0.4), settled: false,
+    });
+    cy.obj = null; cy.attached = false; cy.mass = 0;
+  }
+
+  // --------------------------------------------------------- langkah sim ---
+  function stepPhysics(dt) {
+    const c = phys.ch, cy = phys.carry;
+    const eFull = Math.min(1, Math.max(0, cy.mass) / 70);
+    const e = Math.pow(eFull, 1.15); // usaha ternormalisasi 0..1
+
+    // --- mesin fase beban: crouch (antisipasi) -> lift -> hold -> lower
+    if (cy.phase === 'crouch' || cy.phase === 'lift' || cy.phase === 'lower' || cy.phase === 'recover') {
+      cy.t += dt;
+      if (cy.t >= cy.dur) {
+        if (cy.phase === 'crouch') { attachObj(); cy.phase = 'lift'; cy.t = 0; cy.dur = 0.40 + 0.35 * eFull; }
+        else if (cy.phase === 'lift') { cy.phase = 'hold'; cy.t = 0; cy.dur = 0; }
+        else if (cy.phase === 'lower') { releaseObj(); cy.phase = 'recover'; cy.t = 0; cy.dur = 0.45; }
+        else { cy.phase = 'none'; cy.t = 0; cy.dur = 0; }
+      }
+    }
+    const holding = cy.phase === 'lift' || cy.phase === 'hold';
+    const reaching = cy.phase === 'crouch' || cy.phase === 'lower';
+    const residual = 0.15 + 0.35 * e;
+    phys.crouch.target = cy.phase === 'crouch' ? 1 : cy.phase === 'lower' ? 0.85 : holding ? residual : 0;
+    stepSpring(phys.crouch, dt);
+    cy.sag.target = holding ? 0.34 * e : 0; // lengan melorot di bawah torsi beban
+    stepSpring(cy.sag, dt);
+    cy.blend = cy.phase === 'lift' ? smooth01(cy.t / Math.max(0.01, cy.dur))
+      : cy.phase === 'hold' ? 1
+      : cy.phase === 'lower' ? 1 - 0.85 * smooth01(cy.t / Math.max(0.01, cy.dur))
+      : cy.blend;
+
+    // --- lokomosi: kecepatan dikejar dengan batas akselerasi (momentum)
+    const speedScale = cy.phase === 'hold' ? 1 / (1 + cy.mass / 34) : 1;
+    let desVx = 0, desVz = 0;
+    const speedNow = Math.hypot(phys.vx, phys.vz);
+    if (phys.walk) {
+      const dx = phys.walk.tx - phys.px, dz = phys.walk.tz - phys.pz;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.05 && speedNow < 0.15) phys.walk = null;
+      else if (dist > 1e-4) {
+        const top = phys.walk.speed * speedScale;
+        const brake = (speedNow * speedNow) / (2 * 2.2) + 0.05;
+        const want = dist < brake ? top * Math.max(0.12, dist / brake) : top;
+        desVx = dx / dist * want; desVz = dz / dist * want;
+      }
+    }
+    const accelMax = 2.4 * (0.65 + 0.35 * speedScale);
+    let dvx = desVx - phys.vx, dvz = desVz - phys.vz;
+    const dvMag = Math.hypot(dvx, dvz), dvCap = accelMax * dt;
+    if (dvMag > dvCap) { dvx *= dvCap / dvMag; dvz *= dvCap / dvMag; }
+    phys.vx += dvx; phys.vz += dvz;
+    const aSm = Math.min(1, dt * 9); // akselerasi terhalus untuk lean/inersia
+    phys.ax += (dvx / dt - phys.ax) * aSm;
+    phys.az += (dvz / dt - phys.az) * aSm;
+    phys.px += phys.vx * dt; phys.pz += phys.vz * dt;
+    const speed = Math.hypot(phys.vx, phys.vz);
+
+    // --- hadap: pegas sudut ke arah gerak (atau faceTarget saat diam)
+    let targetRot = null;
+    if (speed > 0.08) targetRot = Math.atan2(phys.vx, phys.vz);
+    else if (phys.faceTarget !== null) targetRot = phys.faceTarget;
+    if (targetRot !== null) {
+      let d = targetRot - phys.rotY;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      phys.rotYVel += (55 * d - 10.5 * phys.rotYVel) * dt;
+      phys.rotY += phys.rotYVel * dt;
+    } else phys.rotYVel = 0;
+
+    // --- gait: fase maju sebanding jarak tempuh (anti foot-skate)
+    const strideScale = cy.phase === 'hold' ? 1 - 0.35 * e : 1;
+    phys.gaitAmp.target = speed > 0.04
+      ? Math.min(0.60, Math.max(0.10, (0.16 + 0.30 * speed) * strideScale)) : 0;
+    stepSpring(phys.gaitAmp, dt);
+    const A = phys.gaitAmp.x;
+    if (A > 0.02 && speed > 0.02) phys.gaitTheta += speed / (L_LEG * Math.max(0.10, A)) * dt;
+    const th = phys.gaitTheta, gf = Math.min(1, A / 0.40);
+    const crouchLeg = 1 - Math.min(1, A / 0.30); // lipatan beban surut saat gait penuh
+    const eHold = holding ? e : 0;
+
+    // target dasar semua saluran: pose produksi (setPose) atau netral
+    for (const key of Object.keys(c)) c[key].target = phys.pose[key] ?? phys.neutral[key];
+
+    // gait menimpa kaki: ayunan bandul kaki + tekuk lutut pada fase swing
+    if (A > 0.005) {
+      c.hipLX.target = -A * Math.sin(th);
+      c.hipRX.target = -A * Math.sin(th + Math.PI);
+      const kneeAmp = 0.55 * Math.min(1, A / 0.45);
+      c.kneeLX.target = kneeAmp * Math.pow(Math.max(0, Math.cos(th - 0.45)), 2);
+      c.kneeRX.target = kneeAmp * Math.pow(Math.max(0, Math.cos(th + Math.PI - 0.45)), 2);
+      c.upperZ.target = (phys.pose.upperZ ?? phys.neutral.upperZ) + 0.035 * Math.sin(th) * gf;
+    }
+    // jongkok antisipasi + tekuk menahan beban (lipatan kaki analitik:
+    // paha mundur -0,70 / lutut lipat +0,90 per satuan jongkok)
+    const hipAdd = (-0.70 * phys.crouch.x - 0.30 * eHold) * crouchLeg;
+    const kneeAdd = (0.90 * phys.crouch.x + 0.42 * eHold) * crouchLeg;
+    c.hipLX.target += hipAdd; c.hipRX.target += hipAdd;
+    c.kneeLX.target += kneeAdd; c.kneeRX.target += kneeAdd;
+
+    // lean torso: momentum akselerasi + bungkuk jongkok - miring beban
+    const fwdX = Math.sin(phys.rotY), fwdZ = Math.cos(phys.rotY);
+    const aF = phys.ax * fwdX + phys.az * fwdZ;
+    c.upperX.target = (phys.pose.upperX ?? phys.neutral.upperX)
+      + THREE.MathUtils.clamp(0.10 * aF, -0.10, 0.15)
+      + 0.05 * Math.min(1, speed / 0.9)
+      + 0.38 * phys.crouch.x
+      - (holding ? 0.38 * e : 0);
+    // kepala: tertinggal pegas dari torso (head lag) + kompensasi beban
+    c.headX.target = (phys.pose.headX ?? phys.neutral.headX)
+      - 0.55 * (c.upperX.x - (phys.pose.upperX ?? phys.neutral.upperX))
+      + 0.028 * Math.sin(2 * th + 1.1) * gf
+      + (holding ? 0.16 * e : 0);
+    c.headZ.target = (phys.pose.headZ ?? phys.neutral.headZ)
+      - 0.40 * c.upperZ.x + 0.02 * Math.sin(th) * gf;
+
+    // root Y: bob pegas di 2x frekuensi langkah + penurunan jongkok/beban
+    const bobAmp = (0.016 + 0.014 * Math.min(1, speed)) * (1 + 0.5 * eHold);
+    phys.rootY.target = (A > 0.005 ? -bobAmp * (0.5 - 0.5 * Math.cos(2 * th)) : 0)
+      - 0.085 * phys.crouch.x - 0.038 * eHold;
+    stepSpring(phys.rootY, dt);
+
+    // --- lengan: bandul bahu bebas / menjangkau / memegang beban
+    const driveBase = 6.5 * gf + (aF / L_ARM) * 0.85;
+    for (const side of [0, 1]) {
+      const arm = side === 0 ? phys.armL : phys.armR;
+      const poseKey = side === 0 ? 'shoulderLX' : 'shoulderRX';
+      const elbKey = side === 0 ? 'elbowLX' : 'elbowRX';
+      const shZKey = side === 0 ? 'shoulderLZ' : 'shoulderRZ';
+      let drive = 0;
+      if (holding) {
+        arm.eq = -0.98 + cy.sag.x + (A > 0.005 ? 0.04 * Math.sin(2 * th) * e : 0);
+        arm.kEq = 22;
+        c[elbKey].target = -0.45 - 0.28 * e;
+        c[shZKey].target = (side === 0 ? -1 : 1) * cy.spread;
+      } else if (reaching) {
+        arm.eq = -0.75; arm.kEq = 20;
+        c[elbKey].target = -0.25;
+      } else if (phys.pose[poseKey] !== undefined) {
+        // Pose sukarela (menunjuk/melambai) harus menang melawan gravitasi
+        // bandul (GRAV/L_ARM ≈ 18,5): kEq 16 membuat lengan angkat penuh
+        // melorot ke horizontal. 60 = otot sukarela kuat, tetap berpegas.
+        arm.eq = phys.pose[poseKey]; arm.kEq = 60;
+        c[elbKey].target = phys.pose[elbKey] ?? phys.neutral[elbKey];
+      } else {
+        arm.kEq = 0; // bandul bebas: ter-entrain gait, berlawanan kaki se-sisi
+        drive = driveBase * Math.sin(th + (side === 0 ? 0 : Math.PI));
+        c[elbKey].target = (phys.pose[elbKey] ?? phys.neutral[elbKey]) - 0.30 * Math.max(0, arm.th);
+      }
+      stepArm(arm, drive, dt);
+    }
+
+    // majukan semua saluran pegas
+    for (const key of Object.keys(c)) stepSpring(c[key], dt);
+
+    // --- lompatan balistik + squash pendaratan
+    if (phys.jumpVY !== 0 || phys.jumpY > 0) {
+      phys.jumpVY -= GRAV * dt;
+      phys.jumpY += phys.jumpVY * dt;
+      if (phys.jumpY <= 0) {
+        const impact = -phys.jumpVY;
+        phys.jumpY = 0; phys.jumpVY = 0;
+        phys.squash.v -= impact * 0.50; // impuls squash sebanding tumbukan
+        phys.crouch.v += impact * 0.45;  // lutut menyerap lewat pegas jongkok
+      }
+    }
+    stepSpring(phys.squash, dt);
+
+    // --- properti bebas: jatuh gravitasi + pantulan/settle sesuai material
+    for (const pr of phys.props) {
+      if (!pr.settled) {
+        pr.vy -= GRAV * dt;
+        pr.y += pr.vy * dt;
+        if (pr.y <= pr.restY) {
+          pr.y = pr.restY;
+          const impact = -pr.vy;
+          if (impact > 0.6) { pr.vy = impact * pr.restitution; pr.squash.v -= impact * 0.32; }
+          else { pr.vy = 0; pr.settled = true; pr.squash.v -= impact * 0.22; }
+        }
+      }
+      stepSpring(pr.squash, dt);
+    }
+  }
+
+  function writePhysics() {
+    const P = parts, c = phys.ch, cy = phys.carry;
+    P.upper.rotation.x = c.upperX.x; P.upper.rotation.z = c.upperZ.x;
+    P.head.rotation.x = c.headX.x; P.head.rotation.z = c.headZ.x;
+    P.shoulderL.rotation.x = phys.armL.th; P.shoulderR.rotation.x = phys.armR.th;
+    P.shoulderL.rotation.z = c.shoulderLZ.x; P.shoulderR.rotation.z = c.shoulderRZ.x;
+    P.elbowL.rotation.x = c.elbowLX.x; P.elbowR.rotation.x = c.elbowRX.x;
+    P.hipL.rotation.x = c.hipLX.x; P.hipR.rotation.x = c.hipRX.x;
+    P.kneeL.rotation.x = c.kneeLX.x; P.kneeR.rotation.x = c.kneeRX.x;
+    root.position.x = phys.px; root.position.z = phys.pz;
+    root.position.y = phys.baseY + phys.rootY.x + phys.jumpY;
+    root.rotation.y = phys.rotY;
+    const s = phys.squash.x, sxz = 1 / Math.sqrt(Math.max(0.5, s));
+    root.scale.set(sxz, s, sxz); // squash bervolume tetap, berpangkal di tapak
+    if (cy.obj && cy.attached && cy.attachPos) {
+      const b = cy.blend;
+      cy.obj.position.set(
+        cy.attachPos.x + (0 - cy.attachPos.x) * b,
+        cy.attachPos.y + (cy.grip.y - cy.attachPos.y) * b,
+        cy.attachPos.z + (cy.grip.z - cy.attachPos.z) * b);
+      cy.obj.rotation.set(
+        cy.attachRot.x * (1 - b), cy.attachRot.y * (1 - b), cy.attachRot.z * (1 - b));
+    }
+    for (const pr of phys.props) {
+      const ps = pr.squash.x, pxz = 1 / Math.sqrt(Math.max(0.5, ps));
+      pr.obj.position.y = pr.y + (1 - ps) * pr.sizeY * 0.5; // kompensasi pangkal squash
+      pr.obj.scale.set(pxz, ps, pxz);
+    }
+  }
+
+  // ------------------------------------------------------------ API fisika -
+  const POSE_MAP = {
+    upper: ['upperX', 'upperZ'], head: ['headX', 'headZ'],
+    shoulderL: ['shoulderLX', 'shoulderLZ'], shoulderR: ['shoulderRX', 'shoulderRZ'],
+    elbowL: ['elbowLX', null], elbowR: ['elbowRX', null],
+    hipL: ['hipLX', null], hipR: ['hipRX', null], kneeL: ['kneeLX', null], kneeR: ['kneeRX', null],
+  };
+  // setPose(pose, opts?) — target pose dikejar pegas teredam (overshoot +
+  // settle), bukan lerp. Bentuk datar: { upperX: 0.3, kneeLX: 0.5, ... }
+  // atau bersarang: { upper: {x, z}, shoulderL: {x, z}, ... }.
+  // opts { omega, zeta } menimpa kekakuan saluran yang disentuh.
+  function setPose(pose = {}, opts = {}) {
+    enablePhysics();
+    const put = (chKey, val) => {
+      phys.pose[chKey] = val;
+      const s = phys.ch[chKey];
+      if (s) { if (opts.omega) s.omega = opts.omega; if (opts.zeta) s.zeta = opts.zeta; }
+    };
+    for (const [key, val] of Object.entries(pose)) {
+      if (typeof val === 'number') put(key, val);
+      else if (val && typeof val === 'object' && POSE_MAP[key]) {
+        const [cx, cz] = POSE_MAP[key];
+        if (typeof val.x === 'number' && cx) put(cx, val.x);
+        if (typeof val.z === 'number' && cz) put(cz, val.z);
+      }
+    }
+  }
+
+  // walkTo(x | {x, z}, { speed }) — berjalan bermomentum ke titik; berhenti
+  // dengan deselerasi + settle pegas. Kecepatan efektif diskala massa beban.
+  function walkTo(target, opts = {}) {
+    enablePhysics();
+    const tx = typeof target === 'number' ? target : (target?.x ?? phys.px);
+    const tz = typeof target === 'number' ? phys.pz : (target?.z ?? phys.pz);
+    phys.walk = { tx, tz, speed: Math.max(0.05, opts.speed ?? 0.9) };
+    phys.faceTarget = null;
+  }
+  function stopWalk() { phys.walk = null; }
+  // faceTo(x, z) / faceTo({x, z}) — memutar badan (pegas) menghadap titik.
+  function faceTo(a, b) {
+    enablePhysics();
+    const tx = typeof a === 'object' ? a.x : a;
+    const tz = typeof a === 'object' ? a.z : b;
+    phys.faceTarget = Math.atan2(tx - phys.px, tz - phys.pz);
+  }
+  // pickUp(obj3d, massKg) — jongkok antisipasi (durasi/kedalaman ~ massa),
+  // objek diindukkan ke torso dan dibaur ke titik genggam, lalu postur
+  // beban berlaku. Grup hero harus sudah anak scene. Kembali false bila
+  // sedang sibuk membawa.
+  function pickUp(obj, massKg = 10) {
+    enablePhysics();
+    const cy = phys.carry;
+    if (!obj || cy.phase !== 'none') return false;
+    cy.obj = obj; cy.mass = Math.max(0, massKg); cy.attached = false;
+    cy.phase = 'crouch'; cy.t = 0;
+    cy.dur = 0.32 + 0.30 * Math.min(1, cy.mass / 70);
+    return true;
+  }
+  // putDown() — menurunkan beban; objek lepas menjadi properti fisik bebas
+  // (jatuh gravitasi + pantul/settle), tubuh pulih lewat pegas (recovery).
+  function putDown() {
+    const cy = phys.carry;
+    if (cy.phase !== 'hold') return false;
+    cy.phase = 'lower'; cy.t = 0; cy.dur = 0.38;
+    return true;
+  }
+  // setCarry(massKg | null) — efek postur/kecepatan beban TANPA objek
+  // (mis. beban sudah menempel lewat cara lain). null/0 = lepas postur.
+  function setCarry(massKg) {
+    enablePhysics();
+    const cy = phys.carry;
+    if (massKg === null || massKg === undefined || massKg <= 0) {
+      if (cy.phase === 'hold' && !cy.obj) { cy.phase = 'recover'; cy.t = 0; cy.dur = 0.45; cy.mass = 0; }
+      return;
+    }
+    cy.mass = massKg;
+    if (cy.phase === 'none') cy.phase = 'hold';
+  }
+  // hop(heightMeter) — lompatan balistik kecil; mendarat memicu squash.
+  function hop(height = 0.16) {
+    enablePhysics();
+    if (phys.jumpY === 0 && phys.jumpVY === 0) {
+      phys.jumpVY = Math.sqrt(2 * GRAV * Math.max(0.02, height));
+    }
+  }
+  // physicsState() — diagnostik terukur untuk QA (sudut dalam derajat).
+  function physicsState() {
+    if (!phys.enabled) return { enabled: false };
+    return {
+      enabled: true,
+      speed: +Math.hypot(phys.vx, phys.vz).toFixed(3),
+      leanDeg: +(phys.ch.upperX.x * 180 / Math.PI).toFixed(2),
+      sagDeg: +(phys.carry.sag.x * 180 / Math.PI).toFixed(2),
+      gaitAmpDeg: +(phys.gaitAmp.x * 180 / Math.PI).toFixed(2),
+      carrying: (phys.carry.phase === 'hold' || phys.carry.phase === 'lift') ? phys.carry.mass : 0,
+      phase: phys.carry.phase,
+      pos: [+phys.px.toFixed(3), +phys.pz.toFixed(3)],
+    };
+  }
+
+  // teleport(x, y, z, rotY?) — pindah seketika antar-set (produksi multi-set:
+  // set di x=0/120/240/360). Fisika MEMILIKI root.position setelah aktif
+  // (px/pz/baseY), jadi mengubah group.position langsung akan tertimpa
+  // update berikutnya — selalu pakai teleport. Argumen null = pertahankan
+  // nilai sekarang (mis. teleport(null, 0.46, null) untuk duduk di bangku).
+  // Kecepatan + target jalan dibatalkan; pose/ekspresi tidak berubah.
+  function teleport(x, y, z, rotY) {
+    enablePhysics();
+    if (x !== null && x !== undefined) phys.px = x;
+    if (y !== null && y !== undefined) phys.baseY = y;
+    if (z !== null && z !== undefined) phys.pz = z;
+    if (rotY !== null && rotY !== undefined) phys.rotY = rotY;
+    phys.vx = 0; phys.vz = 0; phys.walk = null; phys.faceTarget = null;
+    phys.jumpY = 0; phys.jumpVY = 0;
+    root.position.set(phys.px, phys.baseY + phys.rootY.x, phys.pz);
+    root.rotation.y = phys.rotY;
+  }
+
   setExpression('normal');
 
-  return { group: root, parts, setExpression, update, setBlink, setBreathing };
+  return {
+    group: root, parts, setExpression, update, setBlink, setBreathing,
+    setPose, walkTo, stopWalk, faceTo, pickUp, putDown, setCarry, hop, physicsState,
+    teleport,
+  };
 }
