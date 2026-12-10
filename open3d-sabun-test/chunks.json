@@ -1,1 +1,85 @@
-{"chunks":[{"aa":1,"frames":297,"len":9.9,"light":"morning","name":"c01","shadow":2048,"toff":0.0},{"aa":0,"frames":297,"len":9.9,"light":"morning","name":"c02","shadow":1024,"toff":9.9},{"aa":0,"frames":297,"len":9.9,"light":"morning","name":"c03","shadow":1024,"toff":19.8},{"aa":0,"frames":274,"len":9.13,"light":"morning","name":"c04","shadow":1024,"toff":29.7},{"aa":0,"frames":221,"len":7.37,"light":"golden","name":"c05","shadow":1024,"toff":38.83},{"aa":0,"frames":210,"len":7.0,"light":"golden","name":"c06","shadow":1024,"toff":46.2},{"aa":1,"frames":193,"len":6.43,"light":"golden","name":"c07","shadow":2048,"toff":53.2}]}
+{
+ "chunks": [
+  {
+   "name": "c01",
+   "toff": 0.0,
+   "len": 7.92,
+   "frames": 238,
+   "light": "morning",
+   "shadow": 2048,
+   "aa": 1
+  },
+  {
+   "name": "c02",
+   "toff": 7.92,
+   "len": 7.87,
+   "frames": 236,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c03",
+   "toff": 15.79,
+   "len": 9.57,
+   "frames": 287,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c04",
+   "toff": 25.36,
+   "len": 5.88,
+   "frames": 176,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c05",
+   "toff": 31.24,
+   "len": 5.75,
+   "frames": 173,
+   "light": "morning",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c06",
+   "toff": 36.99,
+   "len": 6.58,
+   "frames": 197,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c07",
+   "toff": 43.57,
+   "len": 5.59,
+   "frames": 168,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c08",
+   "toff": 49.16,
+   "len": 5.74,
+   "frames": 172,
+   "light": "golden",
+   "shadow": 1024,
+   "aa": 0
+  },
+  {
+   "name": "c09",
+   "toff": 54.9,
+   "len": 4.85,
+   "frames": 146,
+   "light": "golden",
+   "shadow": 2048,
+   "aa": 1
+  }
+ ]
+}
