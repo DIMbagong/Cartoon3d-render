@@ -1428,7 +1428,7 @@ hero.setPose({ head: { x: -0.3 }, upper: { x: 0 }, shoulderR: { x: -2.5, z: -0.1
 }],
 [41.90, () => {
 hero.setPose({ head: { x: 0 }, shoulderR: { x: 0 } });
-hero.walkTo({ x: 240 + 2.2, z: 1.6 }, { speed: 0.92 });
+hero.walkTo({ x: 240 + 2.05, z: 2.55 }, { speed: 2.3 }); // P-16 sprint tiba sebelum kaget
 }],
 [43.60, () => {
 hero.stopWalk();
@@ -1581,7 +1581,7 @@ const CAM_SEGS = [
 // C4: tracking hero jalan ke semak pesta
 [41.90, 43.60, [238.75, 1.55, 4.95], [241.55, 1.62, 5.55], [237.60, 1.45, -0.60], [242.35, 1.05, 1.70], 42, 42],
 // C5: push-in kaget pesta + balon lepas naik + whip punch akhir menuju D1
-[43.60, 46.57, [240.85, 1.75, 5.95], [241.10, 2.50, 6.45], [242.55, 1.05, 1.75], [242.80, 1.85, 1.75], 42, 50],
+[43.60, 46.57, [240.55, 1.85, 7.30], [240.85, 2.70, 7.70], [242.25, 1.05, 1.90], [242.45, 1.85, 1.90], 42, 50],
 // D1: crane turun dari posisi tinggi ungkap gerbang + raksasa + hero (wide utuh)
 [46.57, 49.60, [359.70, 3.60, 6.60], [359.85, 1.72, 5.55], [359.95, 1.35, -0.70], [359.95, 1.18, -0.55], 50, 42],
 // D2: medium hero pertanyaan orbit pelan (raksasa tetap terlihat latar kanan utuh)
