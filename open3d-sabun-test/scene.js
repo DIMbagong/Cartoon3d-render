@@ -1,2894 +1,1938 @@
 import * as THREE from 'three';
-import { Kit, place, lathe, canvasTex, rng } from './kit.js';
+import {
+  PALETTE,
+  makeMat,
+  roundedBox,
+  contactShadow,
+  makeLabelPlate,
+  makeHero
+} from './kit.js';
+
+const TOTAL = 56.96;
+const _urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const TOFF = _urlParams && _urlParams.has('toff') ? parseFloat(_urlParams.get('toff')) || 0 : 0;
+const SET_X = { A: 0, B: 120, C: 240, D: 360 };
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const invLerp = (a, b, v) => clamp((v - a) / (b - a || 1e-6), 0, 1);
+const ss = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+function addMesh(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(pos[0], pos[1], pos[2]);
+  m.rotation.set(rot[0], rot[1], rot[2]);
+  m.scale.set(scale[0], scale[1], scale[2]);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function makeSimpleTree(rng, trunkH = 1.9, foliageScale = 1.0, leafColor = '#8FA88B') {
+  const g = new THREE.Group();
+  const trunkMat = makeMat('matte', '#5E4230');
+  const leafMat = makeMat('matte', leafColor);
+  addMesh(g, new THREE.CylinderGeometry(0.11, 0.17, trunkH, 20), trunkMat, [0, trunkH * 0.5, 0]);
+  const c1 = addMesh(g, new THREE.SphereGeometry(0.78 * foliageScale, 24, 20), leafMat, [0, trunkH + 0.35 * foliageScale, 0]);
+  const c2 = addMesh(g, new THREE.SphereGeometry(0.62 * foliageScale, 24, 20), leafMat, [0.42 * foliageScale, trunkH + 0.12 * foliageScale, 0.25 * foliageScale]);
+  const c3 = addMesh(g, new THREE.SphereGeometry(0.58 * foliageScale, 24, 20), leafMat, [-0.38 * foliageScale, trunkH + 0.16 * foliageScale, -0.22 * foliageScale]);
+  c1.rotation.y = rng() * Math.PI;
+  c2.rotation.y = rng() * Math.PI;
+  c3.rotation.y = rng() * Math.PI;
+  const sh = contactShadow(1.9 * foliageScale, 0.28);
+  sh.position.y = 0.005;
+  g.add(sh);
+  return g;
+}
+
+function makeFishMesh(silverMat, finMat) {
+  const fg = new THREE.Group();
+  const body = addMesh(fg, new THREE.CapsuleGeometry(0.055, 0.22, 16, 24), silverMat, [0, 0, 0], [0, 0, Math.PI * 0.5], [1, 1, 0.58]);
+  body.castShadow = true;
+  const tailGeo = new THREE.ConeGeometry(0.075, 0.13, 20);
+  addMesh(fg, tailGeo, finMat, [-0.18, 0, 0], [0, 0, -Math.PI * 0.5], [1, 1, 0.35]);
+  const dorsal = addMesh(fg, new THREE.ConeGeometry(0.035, 0.08, 20), finMat, [0.02, 0.055, 0], [0, 0, 0.25], [1, 1, 0.3]);
+  dorsal.castShadow = false;
+  return fg;
+}
+
+function makeLogBundle(woodMat, barkMat, ropeMat) {
+  const bg = new THREE.Group();
+  const offs = [
+    [0, 0.04, 0],
+    [0.055, 0.04, 0.04],
+    [0.028, 0.088, 0.02]
+  ];
+  offs.forEach(([ox, oy, oz]) => {
+    addMesh(bg, new THREE.CylinderGeometry(0.036, 0.038, 0.38, 20), barkMat, [ox, oy, oz], [0, 0, Math.PI * 0.5]);
+    addMesh(bg, new THREE.CylinderGeometry(0.031, 0.031, 0.384, 20), woodMat, [ox, oy, oz], [0, 0, Math.PI * 0.5]);
+  });
+  addMesh(bg, new THREE.TorusGeometry(0.068, 0.011, 16, 24), ropeMat, [0.03, 0.055, 0.02], [0, Math.PI * 0.5, 0]);
+  return bg;
+}
 
 export function buildScene() {
-  const TOTAL = 59.75;
-  const FPS = 30;
-  const N_FRAMES = Math.ceil(TOTAL * FPS); // 1793
-  const TOFF = (() => {
-    const p = new URLSearchParams(window.location.search);
-    const v = parseFloat(p.get('toff'));
-    return Number.isFinite(v) ? v : 0;
-  })();
+  const rng = mulberry32(20261210);
+  const group = new THREE.Group();
 
-  const rand = rng(20261210);
-  const root = new THREE.Group();
+  const refs = {
+    hero: null,
+    sellerA: null,
+    chickens: [],
+    steamA: [],
+    scaleArmA: null,
+    eggBasket: null,
+    goodsA: {
+      eggBasket: null,
+      fishProp: null,
+      logProp: null,
+      riceBowl: null
+    },
+    boardTiles: null,
+    flipIdx: [],
+    dustB: [],
+    lampsB: [],
+    physicsReport: {}
+  };
 
-  // Set X offsets
-  const SET_X = { A: 0, B: 120, C: 240, D: 360 };
-  const gA = new THREE.Group(); gA.position.x = SET_X.A;
-  const gB = new THREE.Group(); gB.position.x = SET_X.B;
-  const gC = new THREE.Group(); gC.position.x = SET_X.C;
-  const gD = new THREE.Group(); gD.position.x = SET_X.D;
-  root.add(gA, gB, gC, gD);
+  if (typeof window !== 'undefined') {
+    window.__physicsReport = refs.physicsReport;
+  }
 
-  // Global ground plane (500x60 m) covering entire world including inter-set transitions
-  const groundTex = canvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#7e9468';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 3200; i++) {
-      const gx = rand() * w;
-      const gy = rand() * h;
-      const gSize = 2 + rand() * 5;
-      ctx.fillStyle = rand() > 0.5 ? 'rgba(98, 120, 78, 0.35)' : 'rgba(155, 172, 125, 0.3)';
-      ctx.fillRect(gx, gy, gSize, gSize);
+  // Strip tanah penghubung antar-set + pohon penanda jalan tiap 15 m
+  const stripMat = makeMat('matte', '#B5A68E');
+  const roadEdgeMat = makeMat('matte', '#9B8B72');
+  const stripMesh = addMesh(group, roundedBox(500, 0.04, 26, 0.01, 2), stripMat, [180, -0.02, 0]);
+  stripMesh.castShadow = false;
+  addMesh(group, roundedBox(500, 0.02, 2.6, 0.005, 2), roadEdgeMat, [180, -0.008, 4.2]);
+
+  for (let x = -15; x <= 390; x += 15) {
+    const nearSet =
+      Math.abs(x - SET_X.A) < 8.5 ||
+      Math.abs(x - SET_X.B) < 8.5 ||
+      Math.abs(x - SET_X.C) < 8.5 ||
+      Math.abs(x - SET_X.D) < 8.5;
+    if (nearSet) continue;
+    const tLeft = makeSimpleTree(rng, 1.8 + rng() * 0.5, 0.85 + rng() * 0.3, rng() > 0.4 ? '#8FA88B' : '#7E987A');
+    tLeft.position.set(x, 0, -5.8 - rng() * 2.2);
+    group.add(tLeft);
+
+    const tRight = makeSimpleTree(rng, 1.7 + rng() * 0.5, 0.8 + rng() * 0.25, '#8FA88B');
+    tRight.position.set(x + 7.5, 0, 5.8 + rng() * 1.8);
+    group.add(tRight);
+  }
+
+  // Grup set utama
+  const gA = new THREE.Group();
+  gA.position.set(SET_X.A, 0, 0);
+  group.add(gA);
+
+  const gB = new THREE.Group();
+  gB.position.set(SET_X.B, 0, 0);
+  group.add(gB);
+
+  const gC = new THREE.Group();
+  gC.position.set(SET_X.C, 0, 0);
+  group.add(gC);
+
+  const gD = new THREE.Group();
+  gD.position.set(SET_X.D, 0, 0);
+  group.add(gD);
+
+  // =========================================================================
+  // SET A: PASAR BARTER PAGI (x = 0)
+  // =========================================================================
+  const floorAMat = makeMat('matte', '#A68868');
+  const plankAMat = makeMat('matte', '#8F6A4A');
+  const woodLightMat = makeMat('matte', '#B58963');
+  const woodDarkMat = makeMat('matte', '#6E4C34');
+  const creamMat = makeMat('matte', PALETTE.cream);
+  const sageMat = makeMat('matte', PALETTE.sage);
+  const terracottaMat = makeMat('matte', PALETTE.heroShirt);
+  const ochreMat = makeMat('matte', '#D68945');
+  const plumMat = makeMat('matte', '#7D5A78');
+  const iceMat = makeMat('glass', '#DCEAF2');
+  const silverFishMat = makeMat('metal', '#8EA5B8');
+  const finFishMat = makeMat('matte', '#60788D');
+  const brassMat = makeMat('metal', '#C49A45');
+  const ropeMat = makeMat('matte', '#C7B089');
+  const roofMat = makeMat('matte', '#7A4F38');
+
+  // Lantai tanah-papan pasar 14 x 10 m
+  const floorA = addMesh(gA, roundedBox(14, 0.06, 10, 0.02, 3), floorAMat, [0, -0.03, 0]);
+  floorA.castShadow = false;
+  for (let i = -5; i <= 5; i++) {
+    const p = addMesh(gA, roundedBox(13.2, 0.015, 0.34, 0.006, 2), plankAMat, [0, 0.004, i * 0.85]);
+    p.castShadow = false;
+  }
+
+  // 1. Warung Nasi di (1.6, 0, -1.6)
+  const warungG = new THREE.Group();
+  warungG.position.set(1.6, 0, -1.6);
+  gA.add(warungG);
+  addMesh(warungG, roundedBox(2.2, 1.05, 0.8, 0.04, 4), plankAMat, [0, 0.525, 0]);
+  addMesh(warungG, roundedBox(2.32, 0.07, 0.92, 0.025, 3), woodLightMat, [0, 1.06, 0]);
+  // Tiang & atap tenda kain sage miring
+  const poleCoords = [
+    [-1.02, 1.15, -0.34],
+    [1.02, 1.15, -0.34],
+    [-1.02, 1.02, 0.34],
+    [1.02, 1.02, 0.34]
+  ];
+  poleCoords.forEach(([px, ph, pz]) => {
+    addMesh(warungG, new THREE.CylinderGeometry(0.035, 0.04, ph, 20), woodDarkMat, [px, 1.05 + ph * 0.5, pz]);
+  });
+  addMesh(warungG, roundedBox(2.45, 0.05, 1.18, 0.02, 3), sageMat, [0, 2.16, 0.02], [0.18, 0, 0]);
+  // Valance lipatan depan tenda
+  for (let k = -3; k <= 3; k++) {
+    addMesh(warungG, roundedBox(0.32, 0.14, 0.04, 0.015, 2), k % 2 === 0 ? sageMat : creamMat, [k * 0.33, 2.02, 0.58]);
+  }
+  // Baskom lebar + gunung nasi cream
+  addMesh(warungG, new THREE.CylinderGeometry(0.34, 0.24, 0.14, 28), woodDarkMat, [-0.35, 1.16, 0.05]);
+  addMesh(warungG, new THREE.SphereGeometry(0.31, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.52), creamMat, [-0.35, 1.19, 0.05]);
+  // Mangkuk-mangkuk kecil di konter
+  for (let b = 0; b < 4; b++) {
+    addMesh(warungG, new THREE.CylinderGeometry(0.11, 0.07, 0.08, 24), creamMat, [0.35 + (b % 2) * 0.26, 1.13 + Math.floor(b / 2) * 0.065, -0.08 + (b % 2) * 0.18]);
+  }
+  const plateNasi = makeLabelPlate('NASI', { w: 0.62, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
+  plateNasi.position.set(0, 0.62, 0.415);
+  warungG.add(plateNasi);
+
+  // Kepulan uap nasi (8 sprite plane transparan kecil)
+  const steamTexCanvas = document.createElement('canvas');
+  steamTexCanvas.width = 64;
+  steamTexCanvas.height = 64;
+  const sctx = steamTexCanvas.getContext('2d');
+  const sgrad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  sgrad.addColorStop(0, 'rgba(255,252,245,0.75)');
+  sgrad.addColorStop(1, 'rgba(255,252,245,0)');
+  sctx.fillStyle = sgrad;
+  sctx.fillRect(0, 0, 64, 64);
+  const steamTex = new THREE.CanvasTexture(steamTexCanvas);
+
+  for (let i = 0; i < 8; i++) {
+    const sMat = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.55, depthWrite: false });
+    const sp = new THREE.Sprite(sMat);
+    sp.position.set(1.25 + Math.cos(i) * 0.1, 1.48 + i * 0.09, -1.55 + Math.sin(i) * 0.1);
+    sp.scale.set(0.22, 0.22, 1);
+    gA.add(sp);
+    refs.steamA.push(sp);
+  }
+
+  // 2. Lapak Sayur di (-2.4, 0, -1.4)
+  const sayurG = new THREE.Group();
+  sayurG.position.set(-2.4, 0, -1.4);
+  gA.add(sayurG);
+  addMesh(sayurG, roundedBox(1.35, 0.78, 0.76, 0.035, 3), woodLightMat, [0, 0.39, 0]);
+  addMesh(sayurG, roundedBox(1.44, 0.06, 0.84, 0.02, 3), plankAMat, [0, 0.8, 0]);
+  // 3 bakul kayu dangkal + tumpukan bola sayur
+  const vegColors = [sageMat, ochreMat, plumMat];
+  [-0.42, 0, 0.42].forEach((bx, idx) => {
+    addMesh(sayurG, new THREE.CylinderGeometry(0.2, 0.15, 0.09, 24), woodDarkMat, [bx, 0.87, 0]);
+    for (let v = 0; v < 6; v++) {
+      const ang = (v / 5) * Math.PI * 2;
+      const rOff = v < 5 ? 0.09 : 0;
+      const yOff = v < 5 ? 0.93 : 1.01;
+      addMesh(
+        sayurG,
+        new THREE.SphereGeometry(0.068, 22, 20),
+        vegColors[idx],
+        [bx + Math.cos(ang) * rOff, yOff, Math.sin(ang) * rOff]
+      );
     }
   });
-  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-  groundTex.repeat.set(60, 8);
-  const globalGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(500, 60),
-    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92, metalness: 0.02 })
-  );
-  globalGround.rotation.x = -Math.PI / 2;
-  globalGround.position.set(180, -0.02, 0);
-  globalGround.receiveShadow = true;
-  root.add(globalGround);
+  const plateSayur = makeLabelPlate('SAYUR', { w: 0.68, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
+  plateSayur.position.set(0, 0.48, 0.395);
+  sayurG.add(plateSayur);
 
-  // Shared refs across parts
-  const refs = window.__refs = {
-    SET_X, gA, gB, gC, gD,
-    TOTAL, FPS, N_FRAMES,
-    hero: null,
-    // Set A
-    giantHeartA: null,
-    heartRingA: null,
-    odometerDrums: [],
-    curtainsA: [],
-    dustMotesA: [],
-    // Set B
-    whaleOrb: null,
-    mouseWheel: null,
-    mouseBody: null,
-    hummingWings: [],
-    hummingOrb: null,
-    ekgCanvas: null,
-    ekgCtx: null,
-    ekgTex: null,
-    coffeeRings: [],
-    gaugeLiquid: null,
-    compHeartB: null,
-    // Placeholders for Set C & D (populated in Part 2)
-    heroHeartC: null,
-    statueHeartC: null,
-    statueHeartD: null
-  };
+  // 3. Lapak Ikan di (-2.5, 0, 1.5)
+  const ikanG = new THREE.Group();
+  ikanG.position.set(-2.5, 0, 1.5);
+  gA.add(ikanG);
+  addMesh(ikanG, roundedBox(1.36, 0.76, 0.76, 0.035, 3), plankAMat, [0, 0.38, 0]);
+  addMesh(ikanG, roundedBox(1.44, 0.06, 0.84, 0.02, 3), woodLightMat, [0, 0.78, 0]);
+  // Alas es roundedBox putih kebiruan
+  addMesh(ikanG, roundedBox(1.16, 0.09, 0.58, 0.025, 3), iceMat, [0, 0.855, 0]);
+  // 4 ikan di atas es
+  const fishOffsets = [
+    [-0.36, 0.93, -0.1, 0.22],
+    [-0.12, 0.93, 0.11, -0.18],
+    [0.14, 0.93, -0.09, 0.15],
+    [0.37, 0.93, 0.09, -0.25]
+  ];
+  fishOffsets.forEach(([fx, fy, fz, fry]) => {
+    const f = makeFishMesh(silverFishMat, finFishMat);
+    f.position.set(fx, fy, fz);
+    f.rotation.y = fry;
+    ikanG.add(f);
+  });
+  const plateIkan = makeLabelPlate('IKAN', { w: 0.62, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
+  plateIkan.position.set(0, 0.46, 0.395);
+  ikanG.add(plateIkan);
 
-  // =========================================================================
-  // PRECOMPUTED PHYSICS (dt = 1/240, semi-implicit Euler, 30 fps arrays)
-  // =========================================================================
-  const DT = 1 / 240;
-  const STEPS_PER_FRAME = Math.round((1 / FPS) / DT); // 8
-  const TURBO_HZ = 140 / 60; // 2.333333... Hz
-  const NORMAL_HZ = 70 / 60; // 1.166666... Hz
-
-  const beatTurboWave = new Float32Array(N_FRAMES);
-  const beatTurboPhase = new Float32Array(N_FRAMES);
-  const beatNormalWave = new Float32Array(N_FRAMES);
-  const beatNormalPhase = new Float32Array(N_FRAMES);
-  const wheelAngleArr = new Float32Array(N_FRAMES);
-  const ripplePhaseArr = new Float32Array(N_FRAMES);
-
-  function pulseWave(phase) {
-    const p = phase - Math.floor(phase);
-    if (p < 0.15) {
-      return p / 0.15;
+  // 4. Lapak Kayu di (2.6, 0, 0.9)
+  const kayuG = new THREE.Group();
+  kayuG.position.set(2.6, 0, 0.9);
+  gA.add(kayuG);
+  addMesh(kayuG, roundedBox(1.1, 0.14, 0.86, 0.02, 3), woodDarkMat, [0, 0.07, 0]);
+  // Tumpukan 9 batang kayu tersusun piramida (4 + 3 + 2)
+  const rows = [
+    { count: 4, y: 0.23, xStart: -0.3 },
+    { count: 3, y: 0.39, xStart: -0.2 },
+    { count: 2, y: 0.55, xStart: -0.1 }
+  ];
+  rows.forEach((row) => {
+    for (let c = 0; c < row.count; c++) {
+      const lx = row.xStart + c * 0.2;
+      addMesh(kayuG, new THREE.CylinderGeometry(0.092, 0.095, 0.74, 22), woodDarkMat, [lx, row.y, 0], [Math.PI * 0.5, 0, 0]);
+      addMesh(kayuG, new THREE.CylinderGeometry(0.078, 0.078, 0.746, 22), woodLightMat, [lx, row.y, 0], [Math.PI * 0.5, 0, 0]);
     }
-    return Math.exp(-5.2 * (p - 0.15));
+  });
+  const plateKayu = makeLabelPlate('KAYU', { w: 0.64, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
+  plateKayu.position.set(0, 0.24, 0.45);
+  kayuG.add(plateKayu);
+
+  // 5. Timbangan gantung di (0.4, 0, -0.6)
+  const scaleStandG = new THREE.Group();
+  scaleStandG.position.set(0.4, 0, -0.6);
+  gA.add(scaleStandG);
+  addMesh(scaleStandG, roundedBox(0.36, 0.08, 0.36, 0.02, 3), woodDarkMat, [0, 0.04, 0]);
+  addMesh(scaleStandG, new THREE.CylinderGeometry(0.025, 0.032, 1.38, 20), woodDarkMat, [0, 0.72, 0]);
+  addMesh(scaleStandG, roundedBox(0.32, 0.04, 0.05, 0.015, 2), woodDarkMat, [0.12, 1.38, 0]);
+
+  const scaleArmA = new THREE.Group();
+  scaleArmA.position.set(0.24, 1.34, 0);
+  scaleStandG.add(scaleArmA);
+  refs.scaleArmA = scaleArmA;
+  addMesh(scaleArmA, new THREE.CylinderGeometry(0.012, 0.012, 0.5, 20), brassMat, [0, 0, 0], [0, 0, Math.PI * 0.5]);
+  [-0.24, 0.24].forEach((px) => {
+    addMesh(scaleArmA, new THREE.CylinderGeometry(0.005, 0.005, 0.26, 20), ropeMat, [px, -0.13, 0]);
+    addMesh(scaleArmA, new THREE.CylinderGeometry(0.095, 0.075, 0.022, 24), brassMat, [px, -0.26, 0]);
+  });
+
+  // 6. Properti tukar hero (goodsA)
+  const eggBasket = new THREE.Group();
+  eggBasket.position.set(-0.35, 0, 0.55);
+  gA.add(eggBasket);
+  addMesh(eggBasket, new THREE.CylinderGeometry(0.19, 0.14, 0.18, 24, 1, true), plankAMat, [0, 0.09, 0]);
+  addMesh(eggBasket, new THREE.CylinderGeometry(0.14, 0.14, 0.02, 24), woodDarkMat, [0, 0.01, 0]);
+  addMesh(eggBasket, new THREE.TorusGeometry(0.185, 0.014, 16, 28), woodDarkMat, [0, 0.18, 0], [Math.PI * 0.5, 0, 0]);
+  // 10 telur bola cream kecil
+  for (let e = 0; e < 10; e++) {
+    const layer = e < 6 ? 0 : 1;
+    const idx = layer === 0 ? e : e - 6;
+    const totalInLayer = layer === 0 ? 6 : 4;
+    const a = (idx / totalInLayer) * Math.PI * 2 + layer * 0.4;
+    const rad = layer === 0 ? 0.085 : 0.048;
+    const ey = layer === 0 ? 0.11 : 0.165;
+    addMesh(eggBasket, new THREE.SphereGeometry(0.036, 22, 20), creamMat, [Math.cos(a) * rad, ey, Math.sin(a) * rad], [0, 0, 0], [0.88, 1.18, 0.88]);
   }
+  const plateTelur = makeLabelPlate('TELUR', { w: 0.42, h: 0.17, bg: PALETTE.cream, ink: PALETTE.labelInk });
+  plateTelur.position.set(0, 0.09, 0.185);
+  eggBasket.add(plateTelur);
 
-  let phTurbo = 0;
-  let phNormal = 0;
-  let wheelOmega = 0;
-  let wheelTheta = 0;
-  let phRipple = 0;
-  let wheelOmega249 = 0;
-  let tSim = 0;
+  const fishProp = makeFishMesh(silverFishMat, finFishMat);
+  fishProp.position.set(-2.1, 0.93, 1.5);
+  fishProp.visible = false;
+  gA.add(fishProp);
 
-  for (let f = 0; f < N_FRAMES; f++) {
-    for (let s = 0; s < STEPS_PER_FRAME; s++) {
-      // P1: Oscillators
-      phTurbo += TURBO_HZ * DT;
-      phNormal += NORMAL_HZ * DT;
+  const logProp = makeLogBundle(woodLightMat, woodDarkMat, ropeMat);
+  logProp.position.set(2.2, 0.25, 0.9);
+  logProp.visible = false;
+  gA.add(logProp);
 
-      // P2: Mouse wheel (starts at t=17.0 with omega0 = 14 rad/s, friction 0.25/s)
-      if (tSim >= 17.0 && tSim - DT < 17.0) {
-        wheelOmega = 14.0;
-      }
-      if (tSim >= 17.0) {
-        wheelOmega += (-0.25 * wheelOmega) * DT;
-        wheelTheta += wheelOmega * DT;
-      }
-      if (Math.abs(tSim - 24.9) < DT * 0.6) {
-        wheelOmega249 = wheelOmega;
-      }
+  const riceBowl = new THREE.Group();
+  addMesh(riceBowl, new THREE.CylinderGeometry(0.14, 0.09, 0.09, 24), terracottaMat, [0, 0.045, 0]);
+  addMesh(riceBowl, new THREE.SphereGeometry(0.125, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), creamMat, [0, 0.075, 0]);
+  riceBowl.position.set(1.3, 1.12, -1.4);
+  riceBowl.visible = false;
+  gA.add(riceBowl);
 
-      // P3: Coffee ripple phase starts at t=25.4 at turbo frequency
-      if (tSim >= 25.4) {
-        phRipple += TURBO_HZ * DT;
-      }
+  refs.eggBasket = eggBasket;
+  refs.goodsA = { eggBasket, fishProp, logProp, riceBowl };
 
-      tSim += DT;
+  // 7. Latar belakang Set A: 3 rumah sederhana di z=-4.5 x=-4 / 0.5 / 4.5
+  [-4, 0.5, 4.5].forEach((hx, idx) => {
+    const houseG = new THREE.Group();
+    houseG.position.set(hx, 0, -4.5);
+    gA.add(houseG);
+    const hw = idx === 1 ? 2.6 : 2.2;
+    const hh = idx === 1 ? 2.1 : 1.85;
+    addMesh(houseG, roundedBox(hw, hh, 2.0, 0.04, 3), creamMat, [0, hh * 0.5, 0]);
+    // Atap segitiga kayu
+    const roofGeo = new THREE.ConeGeometry(hw * 0.78, 1.05, 4);
+    addMesh(houseG, roofGeo, roofMat, [0, hh + 0.5, 0], [0, Math.PI * 0.25, 0], [1.15, 1, 0.95]);
+    // Pintu & jendela
+    addMesh(houseG, roundedBox(0.55, 1.15, 0.06, 0.02, 2), woodDarkMat, [0, 0.575, 1.01]);
+    addMesh(houseG, roundedBox(0.45, 0.45, 0.06, 0.02, 2), plankAMat, [0.68, 1.1, 1.01]);
+  });
+
+  // 4 pohon tepi pasar + semak bola kecil
+  [
+    [-5.8, -3.2, 1.05],
+    [5.9, -2.8, 1.1],
+    [-5.6, 3.1, 0.95],
+    [5.7, 3.3, 1.0]
+  ].forEach(([tx, tz, sc]) => {
+    const tree = makeSimpleTree(rng, 1.9, sc, PALETTE.sage);
+    tree.position.set(tx, 0, tz);
+    gA.add(tree);
+  });
+
+  [
+    [-4.6, -2.6, 0.34],
+    [-4.2, -2.9, 0.26],
+    [4.8, -2.4, 0.32],
+    [-4.5, 2.7, 0.3],
+    [4.9, 2.5, 0.35],
+    [0.2, -3.5, 0.28]
+  ].forEach(([bx, bz, br]) => {
+    addMesh(gA, new THREE.SphereGeometry(br, 22, 20), sageMat, [bx, br * 0.78, bz]);
+  });
+
+  // Minimal 12 item dressing interior pasar (peti kayu, kendi terracotta, karung goni, bangku, payung)
+  const dressingSpecs = [
+    { type: 'crate', pos: [-1.45, 0.2, -1.6], rot: 0.2, col: plankAMat },
+    { type: 'crate', pos: [-1.45, 0.56, -1.6], rot: -0.15, col: woodLightMat },
+    { type: 'jar', pos: [0.35, 0, -1.85], rot: 0, col: terracottaMat },
+    { type: 'jar', pos: [0.12, 0, -1.72], rot: 0.4, col: ochreMat },
+    { type: 'sack', pos: [-3.35, 0.24, -1.1], rot: 0.3, col: ropeMat },
+    { type: 'sack', pos: [-3.3, 0.24, -1.55], rot: -0.2, col: creamMat },
+    { type: 'crate', pos: [-3.4, 0.2, 1.3], rot: 0.1, col: woodDarkMat },
+    { type: 'jar', pos: [3.35, 0, 0.55], rot: 0, col: terracottaMat },
+    { type: 'stool', pos: [2.45, 0, -2.2], rot: 0.3, col: woodDarkMat },
+    { type: 'crate', pos: [3.15, 0.2, -1.35], rot: -0.25, col: plankAMat },
+    { type: 'sack', pos: [1.95, 0.24, 1.55], rot: 0.5, col: ropeMat },
+    { type: 'jar', pos: [-1.6, 0, 1.85], rot: 0.2, col: plumMat },
+    { type: 'crate', pos: [-0.95, 0.18, -2.35], rot: 0.12, col: woodLightMat },
+    { type: 'stool', pos: [-1.95, 0, -0.55], rot: -0.4, col: plankAMat }
+  ];
+  dressingSpecs.forEach((d) => {
+    if (d.type === 'crate') {
+      addMesh(gA, roundedBox(0.44, 0.38, 0.44, 0.02, 2), d.col, d.pos, [0, d.rot, 0]);
+    } else if (d.type === 'jar') {
+      addMesh(gA, new THREE.CylinderGeometry(0.11, 0.15, 0.34, 24), d.col, [d.pos[0], 0.17, d.pos[2]], [0, d.rot, 0]);
+      addMesh(gA, new THREE.TorusGeometry(0.11, 0.018, 16, 24), d.col, [d.pos[0], 0.34, d.pos[2]], [Math.PI * 0.5, 0, 0]);
+    } else if (d.type === 'sack') {
+      addMesh(gA, new THREE.SphereGeometry(0.24, 22, 20), makeMat('cloth', '#B99B6B'), [d.pos[0], 0.17, d.pos[2]], [0, d.rot, 0], [1.18, 0.78, 1.0]);
+    } else if (d.type === 'stool') {
+      addMesh(gA, roundedBox(0.38, 0.34, 0.38, 0.02, 2), d.col, [d.pos[0], 0.17, d.pos[2]], [0, d.rot, 0]);
     }
+  });
 
-    beatTurboPhase[f] = phTurbo;
-    beatTurboWave[f] = pulseWave(phTurbo);
-    beatNormalPhase[f] = phNormal;
-    beatNormalWave[f] = pulseWave(phNormal);
-    wheelAngleArr[f] = wheelTheta;
-    ripplePhaseArr[f] = phRipple;
-  }
+  // Dua ayam prosedural di (-1.2, 0, 2.2) dan (3.1, 0, 2.6)
+  const chickenPositions = [
+    [-1.2, 0, 2.2, 0.6],
+    [3.1, 0, 2.6, -2.1]
+  ];
+  chickenPositions.forEach(([cx, cy, cz, cry]) => {
+    const cg = new THREE.Group();
+    cg.position.set(cx, cy, cz);
+    cg.rotation.y = cry;
+    gA.add(cg);
 
-  const totalSimTime = N_FRAMES * STEPS_PER_FRAME * DT;
-  const measuredTurboHz = phTurbo / totalSimTime;
-  const measuredNormalHz = phNormal / totalSimTime;
-  const rippleDuration = Math.max(0.001, totalSimTime - 25.4);
-  const measuredRippleHz = phRipple / rippleDuration;
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0.16, 0);
+    cg.add(pivot);
 
-  window.__physicsReport = {
-    beat: {
-      turboHz: Number(measuredTurboHz.toFixed(3)),
-      normalHz: Number(measuredNormalHz.toFixed(3)),
-      turboBeats60: Math.round(measuredTurboHz * 60)
-    },
-    wheel: {
-      omega0: 14.0,
-      omegaAkhir: Number(wheelOmega249.toFixed(3)),
-      putaranTotal: Number((wheelTheta / (Math.PI * 2)).toFixed(3))
-    },
-    coffee: {
-      rippleHz: Number(measuredRippleHz.toFixed(3))
-    }
-  };
+    addMesh(pivot, new THREE.SphereGeometry(0.13, 22, 20), creamMat, [0, 0.02, 0], [0, 0, 0], [0.85, 0.95, 1.2]);
+    addMesh(pivot, new THREE.SphereGeometry(0.072, 20, 20), creamMat, [0, 0.13, 0.11]);
+    // Paruh kerucut oranye + jengger merah
+    addMesh(pivot, new THREE.ConeGeometry(0.024, 0.065, 20), ochreMat, [0, 0.125, 0.195], [Math.PI * 0.5, 0, 0]);
+    addMesh(pivot, new THREE.SphereGeometry(0.024, 20, 20), terracottaMat, [0, 0.195, 0.115], [0, 0, 0], [0.5, 1.1, 1.2]);
+    // Ekor pipih
+    addMesh(pivot, roundedBox(0.03, 0.12, 0.11, 0.01, 2), creamMat, [0, 0.11, -0.14], [-0.45, 0, 0]);
+    // Kaki
+    addMesh(cg, new THREE.CylinderGeometry(0.01, 0.01, 0.12, 20), ochreMat, [-0.04, 0.06, 0]);
+    addMesh(cg, new THREE.CylinderGeometry(0.01, 0.01, 0.12, 20), ochreMat, [0.04, 0.06, 0]);
 
-  refs.physics = {
-    beatTurboWave,
-    beatTurboPhase,
-    beatNormalWave,
-    beatNormalPhase,
-    wheelAngleArr,
-    ripplePhaseArr
-  };
+    const csh = contactShadow(0.36, 0.26);
+    csh.position.y = 0.004;
+    cg.add(csh);
 
-  // =========================================================================
-  // HELPERS: FIGURE, HERO EXPRESSIONS, HEART
-  // =========================================================================
-  function makeFigure(skinHex, shirtHex, pantsHex, H = 1.7) {
-    const g = new THREE.Group();
-    const matSkin = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.65 });
-    const matShirt = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.72 });
-    const matPants = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.78 });
-    const matShoe = new THREE.MeshStandardMaterial({ color: 0x262629, roughness: 0.8 });
+    refs.chickens.push({ group: cg, pivot });
+  });
 
-    // Legs (cylinder length 0.48H)
-    const legLen = 0.48 * H;
-    const legRad = 0.046 * H;
-    const legGeo = new THREE.CylinderGeometry(legRad, legRad * 0.85, legLen, 14);
-    legGeo.translate(0, -legLen / 2, 0);
+  // NPC Penjual Nasi di (1.6, 0, -2.15) menghadap +z
+  const sellerA = makeHero({ shirt: PALETTE.sage, blinkSeed: 777 });
+  sellerA.group.position.set(2.25, 0, -2.05);
+  sellerA.group.rotation.y = 0;
+  const sellerShadow = contactShadow(0.75, 0.34);
+  sellerShadow.position.y = 0.004;
+  sellerA.group.add(sellerShadow);
+  gA.add(sellerA.group);
+  refs.sellerA = sellerA;
 
-    const legL = new THREE.Group();
-    legL.position.set(-0.068 * H, legLen, 0);
-    const meshLegL = new THREE.Mesh(legGeo, matPants);
-    meshLegL.castShadow = true;
-    const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.085 * H, 0.045 * H, 0.145 * H), matShoe);
-    shoeL.position.set(0, -legLen + 0.022 * H, 0.028 * H);
-    legL.add(meshLegL, shoeL);
-
-    const legR = new THREE.Group();
-    legR.position.set(0.068 * H, legLen, 0);
-    const meshLegR = new THREE.Mesh(legGeo, matPants);
-    meshLegR.castShadow = true;
-    const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.085 * H, 0.045 * H, 0.145 * H), matShoe);
-    shoeR.position.set(0, -legLen + 0.022 * H, 0.028 * H);
-    legR.add(meshLegR, shoeR);
-
-    // Torso (capsule from 0.44H to 0.82H -> height 0.38H, center y=0.63H)
-    const torsoH = 0.38 * H;
-    const torsoR = 0.105 * H;
-    const torso = new THREE.Mesh(
-      new THREE.CapsuleGeometry(torsoR, Math.max(0.01, torsoH - 2 * torsoR), 10, 18),
-      matShirt
-    );
-    torso.scale.set(1.12, 1.0, 0.72);
-    torso.position.y = 0.63 * H;
-    torso.castShadow = true;
-
-    // Neck
-    const neck = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.034 * H, 0.04 * H, 0.06 * H, 12),
-      matSkin
-    );
-    neck.position.y = 0.835 * H;
-
-    // Head (sphere r=0.064H at center y=0.90H)
-    const head = new THREE.Group();
-    head.position.set(0, 0.90 * H, 0);
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.064 * H, 20, 18), matSkin);
-    headMesh.castShadow = true;
-    head.add(headMesh);
-
-    // Arms (cylinders pivoted at shoulder y=0.79H)
-    const armLen = 0.33 * H;
-    const armRad = 0.032 * H;
-    const armGeo = new THREE.CylinderGeometry(armRad, armRad * 0.84, armLen, 12);
-    armGeo.translate(0, -armLen / 2, 0);
-
-    const armL = new THREE.Group();
-    armL.position.set(-0.145 * H, 0.79 * H, 0);
-    const meshArmL = new THREE.Mesh(armGeo, matShirt);
-    meshArmL.castShadow = true;
-    const handL = new THREE.Mesh(new THREE.SphereGeometry(0.031 * H, 10, 10), matSkin);
-    handL.position.y = -armLen;
-    armL.add(meshArmL, handL);
-
-    const armR = new THREE.Group();
-    armR.position.set(0.145 * H, 0.79 * H, 0);
-    const meshArmR = new THREE.Mesh(armGeo, matShirt);
-    meshArmR.castShadow = true;
-    const handR = new THREE.Mesh(new THREE.SphereGeometry(0.031 * H, 10, 10), matSkin);
-    handR.position.y = -armLen;
-    armR.add(meshArmR, handR);
-
-    g.add(legL, legR, torso, neck, head, armL, armR);
-    g.userData = { head, armL, armR, legL, legR, H };
-    return g;
-  }
-
-  function makeHero() {
-    const H = 1.72;
-    const hero = makeFigure(0xe8b08a, 0xb03a2e, 0x2b3245, H);
-    const head = hero.userData.head;
-
-    const matWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
-    const matIris = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.3 });
-    const matPupil = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.2 });
-    const matBrow = new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 0.75 });
-    const matLid = new THREE.MeshStandardMaterial({ color: 0xe8b08a, roughness: 0.65, side: THREE.DoubleSide });
-
-    function buildEye(side) {
-      // side: -1 for left (viewer's left, -x), +1 for right (+x)
-      const eyeGrp = new THREE.Group();
-      eyeGrp.position.set(side * 0.047, 0.004, 0.090);
-
-      const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 14), matWhite);
-      eyeGrp.add(sclera);
-
-      const iris = new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), matIris);
-      iris.position.z = 0.0256;
-      eyeGrp.add(iris);
-
-      const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.007, 14), matPupil);
-      pupil.position.z = 0.0261;
-      eyeGrp.add(pupil);
-
-      const hi = new THREE.Mesh(new THREE.CircleGeometry(0.0028, 10), matWhite);
-      hi.position.set(0.004, 0.004, 0.0265);
-      eyeGrp.add(hi);
-
-      // Eyelid hemisphere/cap pivoted at top edge of eye
-      const lidPivot = new THREE.Group();
-      lidPivot.position.set(0, 0.026, 0.004);
-      const lidGeo = new THREE.SphereGeometry(0.028, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
-      const lidMesh = new THREE.Mesh(lidGeo, matLid);
-      lidMesh.position.set(0, -0.026, 0);
-      lidPivot.add(lidMesh);
-      eyeGrp.add(lidPivot);
-
-      head.add(eyeGrp);
-      return { eyeGrp, lidPivot };
-    }
-
-    const leftEye = buildEye(-1);
-    const rightEye = buildEye(1);
-
-    // Eyebrows pivoted at inner end
-    function buildBrow(side) {
-      const browPivot = new THREE.Group();
-      // Inner end near x = side * 0.015
-      browPivot.position.set(side * 0.015, 0.042, 0.098);
-      const browMesh = new THREE.Mesh(new THREE.BoxGeometry(0.069, 0.013, 0.010), matBrow);
-      browMesh.position.set(side * (0.069 * 0.5), 0, 0);
-      browPivot.add(browMesh);
-      head.add(browPivot);
-      return browPivot;
-    }
-
-    const browL = buildBrow(-1);
-    const browR = buildBrow(1);
-
-    Object.assign(hero.userData, {
-      eyeL: leftEye.eyeGrp,
-      eyeR: rightEye.eyeGrp,
-      browL,
-      browR,
-      lidL: leftEye.lidPivot,
-      lidR: rightEye.lidPivot,
-      exprState: { browY: 0, browRot: 0, lidCover: 0.12, eyeScale: 1.0 }
-    });
-
-    setExpression(hero, 'normal', 1.0);
-    return hero;
-  }
-
-  const EXPR_TARGETS = {
-    normal: { browY: 0.0, browRot: 0.0, lidCover: 0.12, eyeScale: 1.0 },
-    kaget: { browY: 0.014, browRot: 0.24, lidCover: 0.0, eyeScale: 1.3 },
-    berusaha: { browY: -0.008, browRot: -0.26, lidCover: 0.45, eyeScale: 0.9 },
-    kagum: { browY: 0.009, browRot: 0.12, lidCover: 0.05, eyeScale: 1.18 },
-    lega: { browY: 0.009, browRot: 0.05, lidCover: 0.15, eyeScale: 1.0 }
-  };
-
-  function setExpression(hero, name, k = 1.0) {
-    const tgt = EXPR_TARGETS[name] || EXPR_TARGETS.normal;
-    const base = EXPR_TARGETS.normal;
-    const st = hero.userData.exprState;
-    const alpha = Math.max(0, Math.min(1, k));
-
-    st.browY = base.browY + (tgt.browY - base.browY) * alpha;
-    st.browRot = base.browRot + (tgt.browRot - base.browRot) * alpha;
-    st.lidCover = base.lidCover + (tgt.lidCover - base.lidCover) * alpha;
-    st.eyeScale = base.eyeScale + (tgt.eyeScale - base.eyeScale) * alpha;
-
-    const { browL, browR, lidL, lidR, eyeL, eyeR } = hero.userData;
-    browL.position.y = 0.042 + st.browY;
-    browR.position.y = 0.042 + st.browY;
-    // Positive browRot tilts outer end upward (left brow -z rot, right brow +z rot)
-    browL.rotation.z = -st.browRot;
-    browR.rotation.z = st.browRot;
-
-    const lidAngle = (st.lidCover - 0.5) * 1.15;
-    lidL.rotation.x = lidAngle;
-    lidR.rotation.x = lidAngle;
-
-    eyeL.scale.setScalar(st.eyeScale);
-    eyeR.scale.setScalar(st.eyeScale);
-  }
-
-  refs.makeFigure = makeFigure;
-  refs.makeHero = makeHero;
-  refs.setExpression = setExpression;
-  refs.EXPR_TARGETS = EXPR_TARGETS;
-
-  function makeHeart(sk = 1.0) {
-    const grp = new THREE.Group();
-    const matHeart = new THREE.MeshStandardMaterial({
-      color: 0xc22f3d,
-      roughness: 0.32,
-      metalness: 0.08
-    });
-    const matVessel = new THREE.MeshStandardMaterial({
-      color: 0x99202c,
-      roughness: 0.4
-    });
-
-    // Parametric 3D heart surface via deformed sphere
-    const geo = new THREE.SphereGeometry(0.5, 36, 28);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let y = pos.getY(i);
-      let z = pos.getZ(i);
-
-      // Normalize y in [-0.5, 0.5] -> u in [-1, 1]
-      const u = y * 2;
-      if (u >= 0) {
-        // Two upper lobes + central cleft
-        const lobe = Math.sin(Math.min(1, Math.abs(x) * 2.4) * Math.PI * 0.5);
-        y += 0.16 * lobe * (1 - u * 0.35) - 0.14 * Math.exp(-x * x * 42) * u;
-        x *= 1.15;
-      } else {
-        // Taper sharply toward bottom apex
-        const taper = Math.pow(Math.max(0, 1 + u), 0.72);
-        x *= taper * 1.08;
-        z *= taper * 0.92;
-        y -= 0.12 * (-u);
-      }
-      z *= 0.78;
-      pos.setXYZ(i, x, y, z);
-    }
-    geo.computeVertexNormals();
-
-    const body = new THREE.Mesh(geo, matHeart);
-    body.castShadow = true;
-    grp.add(body);
-
-    // Subtle anatomical aorta/vena cava stubs on top
-    const vessel1 = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.22, 12), matVessel);
-    vessel1.position.set(-0.07, 0.46, 0.02);
-    vessel1.rotation.z = 0.18;
-    const vessel2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.18, 12), matVessel);
-    vessel2.position.set(0.09, 0.44, -0.02);
-    vessel2.rotation.z = -0.22;
-    grp.add(vessel1, vessel2);
-
-    grp.scale.setScalar(sk);
-    grp.userData = { baseScale: sk };
-    return grp;
-  }
-  refs.makeHeart = makeHeart;
-
-  // Instantiate main Hero (repositioned across sets in applyFrame)
-  const hero = makeHero();
-  root.add(hero);
+  // HERO utama
+  const hero = makeHero({ blinkSeed: 12345 });
+  hero.group.position.set(-0.6, 0, 0.9);
+  const heroShadow = contactShadow(0.78, 0.35);
+  heroShadow.position.y = 0.004;
+  hero.group.add(heroShadow);
+  group.add(hero.group);
   refs.hero = hero;
 
   // =========================================================================
-  // SET A — KAMAR PAGI (x = 0, window 0 - 15.79s)
+  // SET B: AULA PAPAN KURS (x = 120, palet sejuk)
   // =========================================================================
-  (function buildSetA() {
-    // 1. Wood plank floor texture
-    const woodTex = canvasTex(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#c89b6e';
-      ctx.fillRect(0, 0, w, h);
-      const planks = 8;
-      const pw = w / planks;
-      for (let i = 0; i < planks; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#c39364' : '#cfa376';
-        ctx.fillRect(i * pw, 0, pw - 2, h);
-        ctx.fillStyle = '#8b633c';
-        ctx.fillRect(i * pw + pw - 2, 0, 2, h);
-        for (let g = 0; g < 18; g++) {
-          ctx.fillStyle = 'rgba(120, 80, 42, 0.14)';
-          ctx.fillRect(i * pw + rand() * (pw - 6), rand() * h, 2, 40 + rand() * 80);
-        }
-      }
+  const floorBMat = makeMat('matte', '#C5D0DC');
+  const wallBMat = makeMat('matte', '#DCE4EC');
+  const darkBoardMat = makeMat('matte', '#6B4A33');
+  const trimBoardMat = makeMat('matte', '#523724');
+  const glassMat = makeMat('glass', '#EBF4FA');
+  const benchWoodMat = makeMat('matte', '#7D583E');
+
+  // Lantai aula 14 x 10 m abu-biru muda
+  const floorB = addMesh(gB, roundedBox(14, 0.06, 10, 0.02, 3), floorBMat, [0, -0.03, 0]);
+  floorB.castShadow = false;
+
+  // Dinding samping & belakang aula
+  addMesh(gB, roundedBox(14.2, 8.2, 0.25, 0.02, 2), wallBMat, [0, 4.1, -3.35]);
+  [-6.5, 6.5].forEach((wx) => {
+    addMesh(gB, roundedBox(0.24, 8.2, 10, 0.02, 2), wallBMat, [wx, 4.1, 0]);
+    // Jendela tinggi di dinding samping (bingkai cream + plane glass)
+    [-1.4, 1.6].forEach((wz) => {
+      const innerX = wx > 0 ? wx - 0.14 : wx + 0.14;
+      addMesh(gB, roundedBox(0.08, 4.2, 1.5, 0.02, 2), creamMat, [innerX, 3.4, wz]);
+      addMesh(gB, roundedBox(0.03, 3.9, 1.24, 0.01, 2), glassMat, [innerX, 3.4, wz]);
     });
-    woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
-    woodTex.repeat.set(4, 4);
-
-    const floorA = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 8),
-      new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 })
-    );
-    floorA.rotation.x = -Math.PI / 2;
-    floorA.receiveShadow = true;
-    gA.add(floorA);
-
-    const wallMatA = new THREE.MeshStandardMaterial({ color: 0xf4ead8, roughness: 0.88 });
-    const trimMatA = new THREE.MeshStandardMaterial({ color: 0x8d5b3c, roughness: 0.65 });
-
-    // Ceiling
-    const ceilA = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 8),
-      new THREE.MeshStandardMaterial({ color: 0xfbf6ec, roughness: 0.9 })
-    );
-    ceilA.rotation.x = Math.PI / 2;
-    ceilA.position.y = 3.0;
-    gA.add(ceilA);
-
-    // Back wall z = -3.2 with doorway opening at x=0 (width 0.95, height 2.1)
-    const backWallLeft = new THREE.Mesh(new THREE.BoxGeometry(4.525, 3.0, 0.18), wallMatA);
-    backWallLeft.position.set(-2.7375, 1.5, -3.2);
-    const backWallRight = new THREE.Mesh(new THREE.BoxGeometry(4.525, 3.0, 0.18), wallMatA);
-    backWallRight.position.set(2.7375, 1.5, -3.2);
-    const backWallTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.9, 0.18), wallMatA);
-    backWallTop.position.set(0, 2.55, -3.2);
-    gA.add(backWallLeft, backWallRight, backWallTop);
-
-    // Door frame (0.95 x 2.1 m) at (0, 0, -3.2) for T1 fly-through
-    const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.14, 0.24), trimMatA);
-    frameL.position.set(-0.515, 1.07, -3.2);
-    const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.14, 0.24), trimMatA);
-    frameR.position.set(0.515, 1.07, -3.2);
-    const frameT = new THREE.Mesh(new THREE.BoxGeometry(1.11, 0.08, 0.24), trimMatA);
-    frameT.position.set(0, 2.14, -3.2);
-    gA.add(frameL, frameR, frameT);
-
-    // Right wall x = 5
-    const rightWallA = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.0, 8.0), wallMatA);
-    rightWallA.position.set(5.0, 1.5, 0);
-    gA.add(rightWallA);
-
-    // Left wall x = -5 with large window opening (z in [-1.6, 1.6], y in [0.85, 2.45])
-    const leftWallBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.0, 2.4), wallMatA);
-    leftWallBack.position.set(-5.0, 1.5, -2.8);
-    const leftWallFront = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.0, 2.4), wallMatA);
-    leftWallFront.position.set(-5.0, 1.5, 2.8);
-    const leftWallLow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 3.2), wallMatA);
-    leftWallLow.position.set(-5.0, 0.425, 0);
-    const leftWallHigh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 3.2), wallMatA);
-    leftWallHigh.position.set(-5.0, 2.725, 0);
-    gA.add(leftWallBack, leftWallFront, leftWallLow, leftWallHigh);
-
-    // Window mullions & morning garden backdrop outside x = -5.8
-    const winMullionV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.6, 0.06), trimMatA);
-    winMullionV.position.set(-5.0, 1.65, 0);
-    const winMullionH = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 3.2), trimMatA);
-    winMullionH.position.set(-5.0, 1.65, 0);
-    gA.add(winMullionV, winMullionH);
-
-    const gardenTex = canvasTex(512, 256, (ctx, w, h) => {
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, '#a8d8f0');
-      sky.addColorStop(0.65, '#ffe7ba');
-      sky.addColorStop(1, '#93b874');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-      // Warm sun glow
-      ctx.fillStyle = 'rgba(255, 245, 195, 0.85)';
-      ctx.beginPath();
-      ctx.arc(w * 0.35, h * 0.32, 34, 0, Math.PI * 2);
-      ctx.fill();
-      // Rolling hills & trees (pure painting, no text)
-      ctx.fillStyle = '#6f9c54';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.25, h * 0.85, 170, 55, 0, 0, Math.PI * 2);
-      ctx.ellipse(w * 0.75, h * 0.88, 190, 62, 0, 0, Math.PI * 2);
-      ctx.fill();
-      for (let t = 0; t < 7; t++) {
-        const tx = 45 + t * 72;
-        const ty = h * 0.62 + (t % 2) * 14;
-        ctx.fillStyle = '#4e7a39';
-        ctx.beginPath();
-        ctx.arc(tx, ty, 24 + (t % 3) * 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-    const gardenBackdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.5, 3.6),
-      new THREE.MeshBasicMaterial({ map: gardenTex })
-    );
-    gardenBackdrop.rotation.y = Math.PI / 2;
-    gardenBackdrop.position.set(-6.2, 1.7, 0);
-    gA.add(gardenBackdrop);
-
-    // 2. Bed at (0, 0, 0.6) facing +z
-    const bedGrp = new THREE.Group();
-    bedGrp.position.set(0, 0, 0.6);
-    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.28, 2.15), trimMatA);
-    bedFrame.position.y = 0.14;
-    const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.05, 0.12), trimMatA);
-    headboard.position.set(0, 0.525, -1.04);
-    const mattress = new THREE.Mesh(
-      new THREE.BoxGeometry(1.48, 0.22, 2.04),
-      new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.85 })
-    );
-    mattress.position.y = 0.36;
-    const blanket = new THREE.Mesh(
-      new THREE.BoxGeometry(1.52, 0.25, 1.32),
-      new THREE.MeshStandardMaterial({ color: 0xd96b38, roughness: 0.82 })
-    );
-    blanket.position.set(0, 0.37, 0.36);
-    const pillow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.14, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0xfffdf8, roughness: 0.8 })
-    );
-    pillow.position.set(0, 0.52, -0.72);
-    bedGrp.add(bedFrame, headboard, mattress, blanket, pillow);
-    gA.add(bedGrp);
-
-    // 3. Nightstand + glowing lamp at (-1.15, 0, -0.1)
-    const nightstand = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.54, 0.48), trimMatA);
-    nightstand.position.set(-1.15, 0.27, -0.1);
-    const lampBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.10, 0.18, 14),
-      new THREE.MeshStandardMaterial({ color: 0xd9a760, metalness: 0.4, roughness: 0.4 })
-    );
-    lampBase.position.set(-1.15, 0.63, -0.1);
-    const lampShade = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.18, 0.22, 16, 1, true),
-      new THREE.MeshStandardMaterial({
-        color: 0xffe4b5,
-        emissive: 0xffb347,
-        emissiveIntensity: 0.65,
-        side: THREE.DoubleSide
-      })
-    );
-    lampShade.position.set(-1.15, 0.79, -0.1);
-    gA.add(nightstand, lampBase, lampShade);
-
-    // 4. Alarm clock on nightstand
-    const clockBody = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 0.045, 18),
-      new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.4 })
-    );
-    clockBody.rotation.x = Math.PI / 2;
-    clockBody.position.set(-1.04, 0.615, 0.06);
-    gA.add(clockBody);
-
-    // 5. Mechanical Odometer Drum Box at right wall (x=3.4, y=1.9, z=-1.2)
-    const odoGrp = new THREE.Group();
-    odoGrp.position.set(3.4, 1.9, -1.2);
-    odoGrp.rotation.y = -Math.PI / 2;
-    const odoHousing = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 0.52, 0.36),
-      new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.5, metalness: 0.35 })
-    );
-    odoGrp.add(odoHousing);
-
-    const digitTex = canvasTex(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#f6efe2';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#1f1d1b';
-      ctx.font = 'bold 64px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const step = w / 10;
-      for (let d = 0; d < 10; d++) {
-        ctx.fillText(String(d), d * step + step * 0.5, h * 0.52);
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.fillRect(d * step, 0, 2, h);
-        ctx.fillStyle = '#1f1d1b';
-      }
-    });
-    digitTex.wrapS = THREE.RepeatWrapping;
-
-    for (let d = 0; d < 3; d++) {
-      const drum = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.17, 0.17, 0.26, 24),
-        new THREE.MeshStandardMaterial({ map: digitTex, roughness: 0.45 })
-      );
-      drum.rotation.z = Math.PI / 2;
-      drum.position.set(-0.32 + d * 0.32, 0, 0.06);
-      odoGrp.add(drum);
-      refs.odometerDrums.push(drum);
-    }
-    gA.add(odoGrp);
-
-    // 6. Wardrobe at (-3.4, 0, -2.5)
-    const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.05, 0.62), trimMatA);
-    wardrobe.position.set(-3.4, 1.025, -2.5);
-    gA.add(wardrobe);
-
-    // 7. Round rug under bed/hero
-    const rugA = new THREE.Mesh(
-      new THREE.CircleGeometry(1.65, 32),
-      new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.92 })
-    );
-    rugA.rotation.x = -Math.PI / 2;
-    rugA.position.set(0.3, 0.008, 0.9);
-    gA.add(rugA);
-
-    // 8. Chair at (2.8, 0, 0.9)
-    const chairGrp = new THREE.Group();
-    chairGrp.position.set(2.8, 0, 0.9);
-    chairGrp.rotation.y = -0.5;
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), trimMatA);
-    seat.position.y = 0.45;
-    const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.06), trimMatA);
-    chairBack.position.set(0, 0.70, -0.20);
-    chairGrp.add(seat, chairBack);
-    for (const lx of [-0.18, 0.18]) {
-      for (const lz of [-0.18, 0.18]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.45, 8), trimMatA);
-        leg.position.set(lx, 0.225, lz);
-        chairGrp.add(leg);
-      }
-    }
-    gA.add(chairGrp);
-
-    // 9. Potted plant at (-3.8, 0, 2.1)
-    const potA = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.16, 0.34, 14),
-      new THREE.MeshStandardMaterial({ color: 0xb85d3b, roughness: 0.75 })
-    );
-    potA.position.set(-3.8, 0.17, 2.1);
-    const foliageA = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.36, 1),
-      new THREE.MeshStandardMaterial({ color: 0x4f7d42, roughness: 0.8 })
-    );
-    foliageA.position.set(-3.8, 0.56, 2.1);
-    gA.add(potA, foliageA);
-
-    // 10. Wavy curtains flanking left window
-    const curtainMat = new THREE.MeshStandardMaterial({
-      color: 0xf7e3c6,
-      roughness: 0.85,
-      side: THREE.DoubleSide
-    });
-    for (const cz of [-1.45, 1.45]) {
-      const cGeo = new THREE.PlaneGeometry(0.75, 1.95, 10, 8);
-      const pos = cGeo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const px = pos.getX(i);
-        pos.setZ(i, Math.sin(px * 16) * 0.045);
-      }
-      cGeo.computeVertexNormals();
-      const curtain = new THREE.Mesh(cGeo, curtainMat);
-      curtain.rotation.y = Math.PI / 2;
-      curtain.position.set(-4.84, 1.68, cz);
-      gA.add(curtain);
-      refs.curtainsA.push(curtain);
-    }
-
-    // 11. Plain abstract poster on back wall (-1.75, 1.75, -3.09)
-    const posterA = new THREE.Mesh(
-      new THREE.BoxGeometry(0.72, 0.92, 0.03),
-      new THREE.MeshStandardMaterial({ color: 0xe29578, roughness: 0.7 })
-    );
-    posterA.position.set(-1.75, 1.75, -3.09);
-    gA.add(posterA);
-
-    // 12. Pair of slippers beside bed (-0.45, 0, 1.45)
-    for (let s = 0; s < 2; s++) {
-      const slip = new THREE.Mesh(
-        new THREE.BoxGeometry(0.11, 0.05, 0.24),
-        new THREE.MeshStandardMaterial({ color: 0x5c6b73, roughness: 0.85 })
-      );
-      slip.position.set(-0.52 + s * 0.16, 0.025, 1.45);
-      gA.add(slip);
-    }
-
-    // 13. Stack of books on floor at (1.15, 0, -0.25)
-    const bookColors = [0x8d493a, 0x4b6e58, 0xd4a373];
-    for (let b = 0; b < 3; b++) {
-      const bk = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32 - b * 0.02, 0.06, 0.24),
-        new THREE.MeshStandardMaterial({ color: bookColors[b], roughness: 0.75 })
-      );
-      bk.position.set(1.15, 0.03 + b * 0.06, -0.25);
-      bk.rotation.y = b * 0.22;
-      gA.add(bk);
-    }
-
-    // 14. Round wall mirror at (1.75, 1.75, -3.09)
-    const mirrorFrame = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 0.04, 24),
-      trimMatA
-    );
-    mirrorFrame.rotation.x = Math.PI / 2;
-    mirrorFrame.position.set(1.75, 1.75, -3.09);
-    const mirrorGlass = new THREE.Mesh(
-      new THREE.CircleGeometry(0.37, 24),
-      new THREE.MeshStandardMaterial({ color: 0xdcebf2, metalness: 0.65, roughness: 0.15 })
-    );
-    mirrorGlass.position.set(1.75, 1.75, -3.065);
-    gA.add(mirrorFrame, mirrorGlass);
-
-    // Giant floating heart at (1.35, 1.35, 0.9) (~0.95 m tall) + glowing base ring
-    const giantHeartA = makeHeart(0.62);
-    giantHeartA.position.set(0.55, 1.45, 1.55);
-    gA.add(giantHeartA);
-    refs.giantHeartA = giantHeartA;
-
-    const heartRingA = new THREE.Mesh(
-      new THREE.RingGeometry(0.36, 0.50, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0xff6b7a,
-        transparent: true,
-        opacity: 0.65,
-        side: THREE.DoubleSide
-      })
-    );
-    heartRingA.rotation.x = -Math.PI / 2;
-    heartRingA.position.set(0.55, 0.02, 1.55);
-    gA.add(heartRingA);
-    refs.heartRingA = heartRingA;
-
-    // Floating morning dust motes in window sunbeam
-    const moteGeo = new THREE.SphereGeometry(0.012, 6, 6);
-    const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.7 });
-    for (let m = 0; m < 26; m++) {
-      const mote = new THREE.Mesh(moteGeo, moteMat);
-      const bx = -4.2 + rand() * 4.5;
-      const by = 0.7 + rand() * 1.9;
-      const bz = -1.4 + rand() * 2.8;
-      mote.position.set(bx, by, bz);
-      mote.userData = { bx, by, bz, phase: rand() * Math.PI * 2, speed: 0.6 + rand() * 0.8 };
-      gA.add(mote);
-      refs.dustMotesA.push(mote);
-    }
-
-    // Morning sunlight entering from left window (-x -> +x)
-    const sunLightA = new THREE.DirectionalLight(0xffe9c2, 1.85);
-    sunLightA.position.set(-7.5, 4.2, 0.8);
-    sunLightA.target.position.set(0.5, 0.6, 0.4);
-    sunLightA.castShadow = true;
-    gA.add(sunLightA, sunLightA.target);
-
-    const fillLightA = new THREE.HemisphereLight(0xfff5e4, 0xc99c72, 0.85);
-    gA.add(fillLightA);
-  })();
-
-  // =========================================================================
-  // SET B — LAB JANTUNG (x = 120, window 15.79 - 36.99s)
-  // =========================================================================
-  (function buildSetB() {
-    // Cool blue-white laboratory palette
-    const tileTex = canvasTex(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#b7cbdd';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#8fa9c0';
-      ctx.lineWidth = 3;
-      const step = w / 4;
-      for (let i = 0; i <= 4; i++) {
-        ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, h); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(w, i * step); ctx.stroke();
-      }
-    });
-    tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping;
-    tileTex.repeat.set(6, 5);
-
-    const floorB = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 9),
-      new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.45, metalness: 0.08 })
-    );
-    floorB.rotation.x = -Math.PI / 2;
-    floorB.receiveShadow = true;
-    gB.add(floorB);
-
-    const wallMatB = new THREE.MeshStandardMaterial({ color: 0xc3d5e6, roughness: 0.72 });
-    const panelAccentB = new THREE.MeshStandardMaterial({ color: 0x9bb7cf, roughness: 0.6 });
-    const metalMatB = new THREE.MeshStandardMaterial({ color: 0x7c8f9e, metalness: 0.55, roughness: 0.35 });
-
-    // Back wall z = -4.5, Left wall x = -6, Right wall x = 6 (with large window), +z open
-    const backWallB = new THREE.Mesh(new THREE.BoxGeometry(12, 3.6, 0.2), wallMatB);
-    backWallB.position.set(0, 1.8, -4.5);
-    const leftWallB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.6, 9), wallMatB);
-    leftWallB.position.set(-6.0, 1.8, 0);
-    const ceilB = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 9),
-      new THREE.MeshStandardMaterial({ color: 0xf2f7fb, roughness: 0.85 })
-    );
-    ceilB.rotation.x = Math.PI / 2;
-    ceilB.position.y = 3.6;
-    gB.add(backWallB, leftWallB, ceilB);
-
-    // Right wall x = 6 with large field window (z in [-2.6, 0.8], y in [1.0, 2.8])
-    const rWallBackB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.6, 1.9), wallMatB);
-    rWallBackB.position.set(6.0, 1.8, -3.55);
-    const rWallFrontB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.6, 3.7), wallMatB);
-    rWallFrontB.position.set(6.0, 1.8, 2.65);
-    const rWallLowB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.0, 3.4), wallMatB);
-    rWallLowB.position.set(6.0, 0.5, -0.9);
-    const rWallHighB = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 3.4), wallMatB);
-    rWallHighB.position.set(6.0, 3.2, -0.9);
-    gB.add(rWallBackB, rWallFrontB, rWallLowB, rWallHighB);
-
-    // Field painting backdrop outside right window
-    const fieldTexB = canvasTex(512, 256, (ctx, w, h) => {
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#8cc8f2');
-      grad.addColorStop(0.62, '#d8eefc');
-      grad.addColorStop(0.63, '#6ea356');
-      grad.addColorStop(1, '#4e7d3b');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#5a8f45';
-      ctx.beginPath();
-      ctx.ellipse(w * 0.4, h * 0.64, 210, 36, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    const fieldBackdropB = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.0, 3.8),
-      new THREE.MeshBasicMaterial({ map: fieldTexB })
-    );
-    fieldBackdropB.rotation.y = -Math.PI / 2;
-    fieldBackdropB.position.set(7.2, 1.9, -0.9);
-    gB.add(fieldBackdropB);
-
-    // 1. ANIMAL DIORAMA on long table at z = -1.6
-    const dioramaTable = new THREE.Mesh(
-      new THREE.BoxGeometry(6.8, 0.85, 1.15),
-      new THREE.MeshStandardMaterial({ color: 0x7d99b5, roughness: 0.45 })
-    );
-    dioramaTable.position.set(0.8, 0.425, -1.6);
-    gB.add(dioramaTable);
-
-    // (a) Giant Whale silhouette backdrop (7 m long) + slow pulse orb
-    const whaleTex = canvasTex(1024, 384, (ctx, w, h) => {
-      ctx.fillStyle = '#cfe3f5';
-      ctx.fillRect(0, 0, w, h);
-      // Deep blue whale silhouette (pure illustration, no text)
-      ctx.fillStyle = '#1d436b';
-      ctx.beginPath();
-      ctx.moveTo(w * 0.10, h * 0.55);
-      ctx.bezierCurveTo(w * 0.22, h * 0.22, w * 0.58, h * 0.24, w * 0.80, h * 0.48);
-      ctx.lineTo(w * 0.93, h * 0.34);
-      ctx.lineTo(w * 0.89, h * 0.53);
-      ctx.lineTo(w * 0.94, h * 0.70);
-      ctx.lineTo(w * 0.80, h * 0.58);
-      ctx.bezierCurveTo(w * 0.56, h * 0.78, w * 0.22, h * 0.76, w * 0.10, h * 0.55);
-      ctx.closePath();
-      ctx.fill();
-      // Belly grooves
-      ctx.strokeStyle = '#366596';
-      ctx.lineWidth = 4;
-      for (let g = 0; g < 6; g++) {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.16, h * (0.58 + g * 0.025));
-        ctx.quadraticCurveTo(w * 0.36, h * (0.67 + g * 0.02), w * 0.52, h * (0.61 + g * 0.018));
-        ctx.stroke();
-      }
-    });
-    const whalePanel = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.0, 2.3),
-      new THREE.MeshStandardMaterial({ map: whaleTex, roughness: 0.65 })
-    );
-    whalePanel.position.set(-0.2, 1.95, -4.36);
-    gB.add(whalePanel);
-
-    const whaleOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 24, 20),
-      new THREE.MeshStandardMaterial({
-        color: 0xc22f3d,
-        emissive: 0x8a1924,
-        emissiveIntensity: 0.45,
-        roughness: 0.3
-      })
-    );
-    whaleOrb.position.set(-1.3, 1.42, -1.65);
-    gB.add(whaleOrb);
-    refs.whaleOrb = whaleOrb;
-
-    // (b) Small Mouse on transparent running wheel (r = 0.16 m) at (1.8, 1.0, -1.4)
-    const wheelStand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.22), metalMatB);
-    wheelStand.position.set(1.8, 0.925, -1.4);
-    gB.add(wheelStand);
-
-    const mouseWheel = new THREE.Group();
-    mouseWheel.position.set(1.8, 1.16, -1.4);
-    const rimMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.16, 0.11, 28, 1, true),
-      new THREE.MeshStandardMaterial({
-        color: 0xd9f0ff,
-        transparent: true,
-        opacity: 0.45,
-        roughness: 0.15,
-        side: THREE.DoubleSide
-      })
-    );
-    rimMesh.rotation.x = Math.PI / 2;
-    mouseWheel.add(rimMesh);
-
-    const spokeMat = new THREE.MeshStandardMaterial({ color: 0x627d94, roughness: 0.4 });
-    for (let sp = 0; sp < 6; sp++) {
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.008, 0.008), spokeMat);
-      spoke.rotation.z = (sp * Math.PI) / 6;
-      spoke.position.z = -0.052;
-      mouseWheel.add(spoke);
-    }
-    gB.add(mouseWheel);
-    refs.mouseWheel = mouseWheel;
-
-    // Mouse figure inside bottom of wheel
-    const mouseBody = new THREE.Group();
-    mouseBody.position.set(1.8, 1.045, -1.4);
-    const mMat = new THREE.MeshStandardMaterial({ color: 0x8e949c, roughness: 0.75 });
-    const mTorso = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), mMat);
-    mTorso.scale.set(1.5, 0.85, 0.9);
-    const mEar1 = new THREE.Mesh(new THREE.CircleGeometry(0.015, 10), mMat);
-    mEar1.position.set(0.032, 0.024, 0.016);
-    const mEar2 = mEar1.clone();
-    mEar2.position.z = -0.016;
-    const mTail = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.005, 0.075, 8), mMat);
-    mTail.rotation.z = Math.PI / 2.4;
-    mTail.position.set(-0.075, 0.01, 0);
-    mouseBody.add(mTorso, mEar1, mEar2, mTail);
-    gB.add(mouseBody);
-    refs.mouseBody = mouseBody;
-
-    // (c) Hovering Hummingbird at (3.1, 1.7, -1.5) + fast pulse orb
-    const hummingGrp = new THREE.Group();
-    hummingGrp.position.set(3.1, 1.7, -1.5);
-    const hbBody = new THREE.Mesh(
-      new THREE.SphereGeometry(0.048, 14, 12),
-      new THREE.MeshStandardMaterial({ color: 0x1e8f63, metalness: 0.55, roughness: 0.25 })
-    );
-    hbBody.scale.set(1.4, 0.85, 0.85);
-    hbBody.rotation.z = 0.45;
-    const hbBeak = new THREE.Mesh(
-      new THREE.ConeGeometry(0.007, 0.075, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.4 })
-    );
-    hbBeak.rotation.z = -Math.PI / 2 + 0.25;
-    hbBeak.position.set(0.075, 0.035, 0);
-    hummingGrp.add(hbBody, hbBeak);
-
-    const wingMat = new THREE.MeshBasicMaterial({
-      color: 0xcff7ea,
-      transparent: true,
-      opacity: 0.42,
-      side: THREE.DoubleSide
-    });
-    for (const wz of [-0.03, 0.03]) {
-      const wingDisc = new THREE.Mesh(new THREE.CircleGeometry(0.075, 18), wingMat);
-      wingDisc.scale.set(0.55, 1.25, 1);
-      wingDisc.position.set(-0.005, 0.025, wz);
-      hummingGrp.add(wingDisc);
-      refs.hummingWings.push(wingDisc);
-    }
-    gB.add(hummingGrp);
-
-    const hummingOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 18, 14),
-      new THREE.MeshStandardMaterial({
-        color: 0xe63946,
-        emissive: 0xb01e2b,
-        emissiveIntensity: 0.55,
-        roughness: 0.25
-      })
-    );
-    hummingOrb.position.set(3.1, 1.25, -1.5);
-    gB.add(hummingOrb);
-    refs.hummingOrb = hummingOrb;
-
-    // Comparative normal heart on diorama table at (0.35, 1.25, -1.45)
-    const compHeartB = makeHeart(0.38);
-    compHeartB.position.set(2.45, 1.18, -1.55);
-    gB.add(compHeartB);
-    refs.compHeartB = compHeartB;
-
-    // 2. LAB BED at (-2.4, 0, -0.6) + EKG Monitor beside it
-    const labBed = new THREE.Group();
-    labBed.position.set(-4.3, 0, 0.9);
-    const lbFrame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 2.05), metalMatB);
-    lbFrame.position.y = 0.26;
-    const lbPad = new THREE.Mesh(
-      new THREE.BoxGeometry(0.90, 0.14, 1.98),
-      new THREE.MeshStandardMaterial({ color: 0x5c8ab5, roughness: 0.65 })
-    );
-    lbPad.position.y = 0.59;
-    const lbPillow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.11, 0.36),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 })
-    );
-    lbPillow.position.set(0, 0.71, -0.74);
-    labBed.add(lbFrame, lbPad, lbPillow);
-    gB.add(labBed);
-
-    // EKG monitor stand at (-3.35, 0, -0.9)
-    const ekgStand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.18, 1.25, 12), metalMatB);
-    ekgStand.position.set(-3.55, 0.625, 0.0);
-    const ekgBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.42, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0x26323d, roughness: 0.4 })
-    );
-    ekgBox.position.set(-3.55, 1.38, 0.0);
-    ekgBox.rotation.y = -0.9;
-    gB.add(ekgStand, ekgBox);
-
-    const ekgCanvas = document.createElement('canvas');
-    ekgCanvas.width = 256;
-    ekgCanvas.height = 160;
-    const ekgCtx = ekgCanvas.getContext('2d');
-    const ekgTex = new THREE.CanvasTexture(ekgCanvas);
-    const ekgScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.48, 0.34),
-      new THREE.MeshBasicMaterial({ map: ekgTex })
-    );
-    ekgScreen.position.set(0, 0, 0.072);
-    ekgBox.add(ekgScreen);
-    refs.ekgCanvas = ekgCanvas;
-    refs.ekgCtx = ekgCtx;
-    refs.ekgTex = ekgTex;
-
-    // 3. SMALL COFFEE TABLE at (-1.2, 0, -0.1) + cup with ripple discs (P3)
-    const coffeeTbl = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.32, 0.04, 20),
-      new THREE.MeshStandardMaterial({ color: 0xf7fafc, roughness: 0.4 })
-    );
-    coffeeTbl.position.set(-1.2, 0.56, -0.1);
-    const coffeeLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.16, 0.56, 12), metalMatB);
-    coffeeLeg.position.set(-1.2, 0.28, -0.1);
-    gB.add(coffeeTbl, coffeeLeg);
-
-    const mug = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.065, 0.058, 0.12, 18),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
-    );
-    mug.position.set(-1.2, 0.64, -0.1);
-    const coffeeSurface = new THREE.Mesh(
-      new THREE.CircleGeometry(0.060, 20),
-      new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.2 })
-    );
-    coffeeSurface.rotation.x = -Math.PI / 2;
-    coffeeSurface.position.set(-1.2, 0.692, -0.1);
-    gB.add(mug, coffeeSurface);
-
-    for (let r = 0; r < 3; r++) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.012, 0.017, 24),
-        new THREE.MeshBasicMaterial({
-          color: 0x8c5a3c,
-          transparent: true,
-          opacity: 0.75,
-          side: THREE.DoubleSide
-        })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(-1.2, 0.694 + r * 0.0005, -0.1);
-      gB.add(ring);
-      refs.coffeeRings.push(ring);
-    }
-
-    // 4. 4-STEP STAIRCASE at (3.0, 0, -0.6) + Vertical Glass Gauge Tube (1.9 m tall)
-    const stairGrp = new THREE.Group();
-    stairGrp.position.set(3.0, 0, -0.6);
-    for (let st = 0; st < 4; st++) {
-      const stepH = (st + 1) * 0.22;
-      const stepMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, stepH, 0.36),
-        panelAccentB
-      );
-      stepMesh.position.set(0, stepH * 0.5, -st * 0.36);
-      stairGrp.add(stepMesh);
-    }
-    gB.add(stairGrp);
-
-    // Glass gauge tube beside stairs at (3.85, 0, -1.1)
-    const gaugeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.12, 18), metalMatB);
-    gaugeBase.position.set(3.85, 0.06, -1.1);
-    const gaugeGlass = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.09, 0.09, 1.9, 20),
-      new THREE.MeshStandardMaterial({
-        color: 0xe3f4ff,
-        transparent: true,
-        opacity: 0.32,
-        roughness: 0.12
-      })
-    );
-    gaugeGlass.position.set(3.85, 1.07, -1.1);
-
-    const liquidGeo = new THREE.CylinderGeometry(0.078, 0.078, 1.85, 18);
-    liquidGeo.translate(0, 0.925, 0);
-    const gaugeLiquid = new THREE.Mesh(
-      liquidGeo,
-      new THREE.MeshStandardMaterial({
-        color: 0xd62839,
-        emissive: 0x7a121c,
-        emissiveIntensity: 0.4,
-        roughness: 0.25
-      })
-    );
-    gaugeLiquid.position.set(3.85, 0.12, -1.1);
-    gaugeLiquid.scale.y = 0.22;
-    refs.gaugeLiquid = gaugeLiquid;
-
-    // Red maximum marker ring near top of tube (pure geometry, no text)
-    const maxMarkerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.105, 0.016, 10, 24),
-      new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0x991b27, emissiveIntensity: 0.5 })
-    );
-    maxMarkerRing.rotation.x = Math.PI / 2;
-    maxMarkerRing.position.set(3.85, 1.78, -1.1);
-    gB.add(gaugeBase, gaugeGlass, gaugeLiquid, maxMarkerRing);
-
-    // 5. DINING TABLE at (-0.6, 0, -2.6) with oversized food pile
-    const foodTbl = new THREE.Mesh(
-      new THREE.BoxGeometry(1.55, 0.76, 0.92),
-      new THREE.MeshStandardMaterial({ color: 0xedf4fa, roughness: 0.5 })
-    );
-    foodTbl.position.set(-2.2, 0.38, -2.6);
-    gB.add(foodTbl);
-
-    // Mound of rice on large plate
-    const plate = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.22, 0.03, 20),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
-    );
-    plate.position.set(-2.45, 0.775, -2.55);
-    const riceMound = new THREE.Mesh(
-      new THREE.SphereGeometry(0.23, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      new THREE.MeshStandardMaterial({ color: 0xfcfbf7, roughness: 0.85 })
-    );
-    riceMound.position.set(-2.45, 0.78, -2.55);
-    gB.add(plate, riceMound);
-
-    // Whole roasted chicken
-    const chicken = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0xb8652a, roughness: 0.55 })
-    );
-    chicken.scale.set(1.45, 0.9, 1.0);
-    chicken.position.set(-1.92, 0.86, -2.62);
-    gB.add(chicken);
-
-    // Eggs pile + large glass
-    for (let e = 0; e < 4; e++) {
-      const egg = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xf5e6d3, roughness: 0.6 })
-      );
-      egg.scale.set(0.85, 1.2, 0.85);
-      egg.position.set(-2.15 + (e % 2) * 0.09, 0.81 + Math.floor(e / 2) * 0.06, -2.36);
-      gB.add(egg);
-    }
-    const bigGlass = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.085, 0.07, 0.26, 16),
-      new THREE.MeshStandardMaterial({ color: 0xffe082, transparent: true, opacity: 0.75, roughness: 0.2 })
-    );
-    bigGlass.position.set(-1.7, 0.89, -2.42);
-    gB.add(bigGlass);
-
-    // 6-15. Additional lab interior dressing (total >= 14 items)
-    // Second lab bench + microscope at (-4.5, 0, -3.2)
-    const bench2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.82, 0.85), panelAccentB);
-    bench2.position.set(-4.5, 0.41, -3.2);
-    const scopeBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.22), metalMatB);
-    scopeBase.position.set(-4.3, 0.845, -3.1);
-    const scopeArm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.28, 10), metalMatB);
-    scopeArm.position.set(-4.3, 0.98, -3.14);
-    scopeArm.rotation.x = 0.28;
-    gB.add(bench2, scopeBase, scopeArm);
-
-    // Bottle rack at (-4.8, 0.82, -3.35)
-    const rack = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.16), metalMatB);
-    rack.position.set(-4.85, 0.96, -3.35);
-    gB.add(rack);
-
-    // 2 Swivel stools at (-1.5, 0, 0.8) and (1.2, 0, 0.9)
-    for (const [sx, sz] of [[-1.5, 0.8], [1.2, 0.9]]) {
-      const stoolTop = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.20, 0.20, 0.06, 16),
-        new THREE.MeshStandardMaterial({ color: 0x3c5a78, roughness: 0.6 })
-      );
-      stoolTop.position.set(sx, 0.52, sz);
-      const stoolStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.18, 0.52, 12), metalMatB);
-      stoolStem.position.set(sx, 0.26, sz);
-      gB.add(stoolTop, stoolStem);
-    }
-
-    // Lab desk lamp at (-4.0, 0.82, -3.0)
-    const labLamp = new THREE.Mesh(
-      new THREE.ConeGeometry(0.11, 0.16, 14),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeeff, emissiveIntensity: 0.4 })
-    );
-    labLamp.position.set(-4.0, 1.15, -3.0);
-    labLamp.rotation.z = 0.5;
-    gB.add(labLamp);
-
-    // Storage cabinet at (-5.4, 0, 1.4)
-    const cabinetB = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.95, 1.2), panelAccentB);
-    cabinetB.position.set(-5.5, 0.975, -0.9);
-    gB.add(cabinetB);
-
-    // Wall clock at (-4.2, 2.75, -4.36)
-    const clockB = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.24, 0.05, 24),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
-    );
-    clockB.rotation.x = Math.PI / 2;
-    clockB.position.set(-4.2, 2.75, -4.36);
-    gB.add(clockB);
-
-    // Plain whiteboard at (4.5, 1.85, -4.36)
-    const boardB = new THREE.Mesh(
-      new THREE.BoxGeometry(1.65, 1.05, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.35 })
-    );
-    boardB.position.set(4.5, 1.85, -4.36);
-    gB.add(boardB);
-
-    // Potted lab plant at (5.1, 0, 2.1)
-    const potB = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.18, 0.38, 14),
-      new THREE.MeshStandardMaterial({ color: 0xe2ebf2, roughness: 0.5 })
-    );
-    potB.position.set(5.1, 0.19, 2.1);
-    const leafB = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.38, 1),
-      new THREE.MeshStandardMaterial({ color: 0x3d7a5d, roughness: 0.75 })
-    );
-    leafB.position.set(5.1, 0.62, 2.1);
-    gB.add(potB, leafB);
-
-    // Wire basket at (-3.6, 0, 0.4)
-    const basketB = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.14, 0.34, 14, 1, true),
-      metalMatB
-    );
-    basketB.position.set(-3.6, 0.17, 0.4);
-    gB.add(basketB);
-
-    // 2 Plain geometric wall posters on left wall (-5.88, 1.95, -1.6) & (-5.88, 1.95, -0.3)
-    for (let p = 0; p < 2; p++) {
-      const pMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, 0.85, 0.62),
-        new THREE.MeshStandardMaterial({ color: p === 0 ? 0x6ea4bf : 0xd96b6b, roughness: 0.6 })
-      );
-      pMesh.position.set(-5.88, 1.95, -1.6 + p * 1.15);
-      gB.add(pMesh);
-    }
-
-    // Oxygen cylinder at (-5.35, 0, -1.8)
-    const oxyTank = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.13, 1.28, 16),
-      new THREE.MeshStandardMaterial({ color: 0x3b7a9e, metalness: 0.45, roughness: 0.35 })
-    );
-    oxyTank.position.set(-5.35, 0.64, -1.8);
-    gB.add(oxyTank);
-
-    // Cool lab lighting
-    const dirLightB = new THREE.DirectionalLight(0xeef6ff, 1.55);
-    dirLightB.position.set(6.5, 4.8, 2.5);
-    dirLightB.target.position.set(0, 0.8, -1.2);
-    dirLightB.castShadow = true;
-    gB.add(dirLightB, dirLightB.target);
-
-    const hemiLightB = new THREE.HemisphereLight(0xf0f7ff, 0x9fb6c9, 0.95);
-    gB.add(hemiLightB);
-  })();
-  // =========================================================================
-  // SET C — TAMAN KOTA SORE (x = 240, window 36.99 - 49.16s)
-  // =========================================================================
-  Object.assign(refs, {
-    parkLampsC: [],
-    cloudsC: [],
-    bgWalkersC: [],
-    fallingLeavesC: [],
-    parkLampsD: [],
-    cloudsD: [],
-    coinsD: []
   });
 
-  (function buildSetC() {
-    // Golden afternoon warm grass & curved path
-    const grassTexC = canvasTex(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#6e944b';
-      ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 3600; i++) {
-        const gx = rand() * w;
-        const gy = rand() * h;
-        ctx.fillStyle = rand() > 0.45 ? 'rgba(139, 173, 78, 0.36)' : 'rgba(79, 117, 52, 0.34)';
-        ctx.fillRect(gx, gy, 3, 5);
+  // Dinding papan kurs raksasa di z = -3 (lebar 13m, tinggi 7.5m, tebal 0.3m, y=0..7.5)
+  addMesh(gB, roundedBox(13, 7.5, 0.3, 0.03, 3), darkBoardMat, [0, 3.75, -3.0]);
+  // Bingkai keliling papan
+  addMesh(gB, roundedBox(13.3, 0.22, 0.38, 0.02, 2), trimBoardMat, [0, 7.55, -2.98]);
+  addMesh(gB, roundedBox(13.3, 0.22, 0.38, 0.02, 2), trimBoardMat, [0, 0.11, -2.98]);
+  addMesh(gB, roundedBox(0.22, 7.6, 0.38, 0.02, 2), trimBoardMat, [-6.55, 3.75, -2.98]);
+  addMesh(gB, roundedBox(0.22, 7.6, 0.38, 0.02, 2), trimBoardMat, [6.55, 3.75, -2.98]);
+
+  // Grid petak plakat kecil: 55 kolom x 90 baris = 4.950 petak
+  const COLS = 55;
+  const ROWS = 90;
+  const TOTAL_TILES = COLS * ROWS;
+  const tileGeo = roundedBox(0.16, 0.055, 0.02, 0.005, 2);
+  const tileMat = makeMat('matte', '#FFFFFF');
+  const boardTiles = new THREE.InstancedMesh(tileGeo, tileMat, TOTAL_TILES);
+  boardTiles.castShadow = false;
+  boardTiles.receiveShadow = true;
+
+  const tilePalette = [
+    new THREE.Color(PALETTE.cream),
+    new THREE.Color('#EAE4D7'),
+    new THREE.Color('#C8D6C5')
+  ];
+  const dummy = new THREE.Object3D();
+  const startX = -((COLS - 1) * 0.22) * 0.5;
+  const startY = 0.42;
+  const stepX = 0.22;
+  const stepY = 0.076;
+
+  let idx = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      dummy.position.set(startX + c * stepX, startY + r * stepY, -2.835);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      boardTiles.setMatrixAt(idx, dummy.matrix);
+      const cPick = Math.floor(rng() * tilePalette.length);
+      boardTiles.setColorAt(idx, tilePalette[cPick]);
+      idx++;
+    }
+  }
+  boardTiles.instanceMatrix.needsUpdate = true;
+  if (boardTiles.instanceColor) boardTiles.instanceColor.needsUpdate = true;
+  gB.add(boardTiles);
+  refs.boardTiles = boardTiles;
+
+  // 12 indeks petak dipilih PRNG untuk berbalik di Bagian 3
+  const usedFlip = new Set();
+  while (refs.flipIdx.length < 12) {
+    const pick = Math.floor(rng() * TOTAL_TILES);
+    if (!usedFlip.has(pick)) {
+      usedFlip.add(pick);
+      refs.flipIdx.push(pick);
+    }
+  }
+
+  // 5 plat label besar makeLabelPlate menempel di papan
+  const rateLabels = [
+    { text: 'TELUR = 3 IKAN', pos: [-3.4, 5.4, -2.805] },
+    { text: 'IKAN = 2 KAYU', pos: [3.2, 5.1, -2.805] },
+    { text: 'KAYU = 1 NASI', pos: [-2.8, 2.8, -2.805] },
+    { text: 'AYAM = 40 TELUR', pos: [0.2, 4.1, -2.805] },
+    { text: 'NASI = 6 TELUR', pos: [3.0, 2.5, -2.805] }
+  ];
+  rateLabels.forEach((rl) => {
+    const pl = makeLabelPlate(rl.text, { w: 2.35, h: 0.56, bg: PALETTE.cream, ink: PALETTE.labelInk });
+    pl.position.set(rl.pos[0], rl.pos[1], rl.pos[2]);
+    gB.add(pl);
+  });
+
+  // Podium kecil + tumpukan 3 buku kurs di (-2.2, 0, -0.8) relatif set B
+  const podiumG = new THREE.Group();
+  podiumG.position.set(-2.2, 0, -0.8);
+  gB.add(podiumG);
+  addMesh(podiumG, roundedBox(0.85, 0.1, 0.65, 0.02, 2), trimBoardMat, [0, 0.05, 0]);
+  addMesh(podiumG, roundedBox(0.62, 0.96, 0.44, 0.03, 3), benchWoodMat, [0, 0.58, 0]);
+  addMesh(podiumG, roundedBox(0.92, 0.08, 0.68, 0.025, 3), trimBoardMat, [0, 1.08, 0], [0.14, 0, 0]);
+  // 3 buku kurs bertumpuk
+  const bookCols = [terracottaMat, sageMat, plankAMat];
+  bookCols.forEach((bMat, bi) => {
+    addMesh(
+      podiumG,
+      roundedBox(0.38 - bi * 0.02, 0.065, 0.28 - bi * 0.015, 0.012, 2),
+      bMat,
+      [-0.08, 1.155 + bi * 0.068, 0.02],
+      [0.14, (bi - 1) * 0.12, 0]
+    );
+  });
+
+  // Bangku panjang kayu di (2.4, 0, -0.6) relatif set B
+  const benchG = new THREE.Group();
+  benchG.position.set(2.4, 0, -0.6);
+  gB.add(benchG);
+  addMesh(benchG, roundedBox(1.5, 0.07, 0.46, 0.02, 3), benchWoodMat, [0, 0.46, 0]);
+  [-0.58, 0.58].forEach((bx) => {
+    addMesh(benchG, roundedBox(0.1, 0.44, 0.38, 0.015, 2), trimBoardMat, [bx, 0.22, 0]);
+  });
+
+  // Lampu gantung aula 2 buah (bola glass + tali)
+  [-2.6, 2.6].forEach((lx) => {
+    const lampPivot = new THREE.Group();
+    lampPivot.position.set(lx, 7.6, -1.2);
+    gB.add(lampPivot);
+    addMesh(lampPivot, new THREE.CylinderGeometry(0.012, 0.012, 1.8, 20), trimBoardMat, [0, -0.9, 0]);
+    addMesh(lampPivot, new THREE.ConeGeometry(0.24, 0.16, 24), brassMat, [0, -1.82, 0]);
+    const bulb = addMesh(lampPivot, new THREE.SphereGeometry(0.18, 24, 22), glassMat, [0, -1.96, 0]);
+    bulb.castShadow = false;
+    refs.lampsB.push(lampPivot);
+  });
+
+  // Debu beterbangan di aula (20 titik sprite kecil)
+  for (let d = 0; d < 20; d++) {
+    const dMat = new THREE.SpriteMaterial({
+      map: steamTex,
+      color: '#F4F7FA',
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false
+    });
+    const dsp = new THREE.Sprite(dMat);
+    const bx = (rng() - 0.5) * 10.5;
+    const by = 0.6 + rng() * 5.2;
+    const bz = -2.2 + rng() * 4.5;
+    dsp.position.set(bx, by, bz);
+    const sc = 0.05 + rng() * 0.05;
+    dsp.scale.set(sc, sc, 1);
+    dsp.userData = { baseX: bx, baseY: by, baseZ: bz, phase: rng() * Math.PI * 2, speed: 0.4 + rng() * 0.5 };
+    gB.add(dsp);
+    refs.dustB.push(dsp);
+  }
+
+// === BAGIAN 2 ===
+
+// =========================================================================
+  // SET C: SUPERMARKET MODERN (x = 240, preset day terang sejuk)
+  // =========================================================================
+  const floorCMat = makeMat('floor', '#A9BFD2', { roughness: 0.85 });
+  const wallCMat = makeMat('matte', '#7E95AD');
+  const rackMetalMat = makeMat('metal', '#C8D0D8');
+  const rackShelfMat = makeMat('matte', '#ECE9E2');
+  const counterMat = makeMat('matte', '#B5BFC9');
+  const beltDarkMat = makeMat('matte', '#2B3038');
+  const goldEmissiveMat = makeMat('matte', '#FFF2C8', {
+    emissive: '#FFE49E',
+    emissiveIntensity: 1.6
+  });
+  const panelLampMat = makeMat('matte', '#FAF6EB', {
+    emissive: '#FFF5DA',
+    emissiveIntensity: 0.9
+  });
+  const coconutMat = makeMat('matte', '#4B3222');
+  const pigPinkMat = makeMat('matte', '#D99B96');
+  const pigSnoutMat = makeMat('matte', '#C47D78');
+
+  // Lantai ubin 14 (x) x 12 (z) m
+  const floorC = addMesh(gC, roundedBox(14, 0.06, 12, 0.02, 3), floorCMat, [0, -0.03, 0]);
+  floorC.castShadow = false;
+
+  // Dinding samping & ujung lorong belakang (z = -6.5)
+  addMesh(gC, roundedBox(14.2, 4.4, 0.28, 0.02, 2), wallCMat, [0, 2.2, -6.5]);
+  [-6.8, 6.8].forEach((wx) => {
+    addMesh(gC, roundedBox(0.26, 4.4, 12.6, 0.02, 2), wallCMat, [wx, 2.2, -0.2]);
+  });
+
+  // Jam dinding di dinding belakang
+  const clockG = new THREE.Group();
+  clockG.position.set(0, 2.65, -6.32);
+  gC.add(clockG);
+  addMesh(clockG, new THREE.CylinderGeometry(0.42, 0.42, 0.06, 28), trimBoardMat, [0, 0, 0], [Math.PI * 0.5, 0, 0]);
+  addMesh(clockG, new THREE.CylinderGeometry(0.37, 0.37, 0.07, 28), creamMat, [0, 0, 0.01], [Math.PI * 0.5, 0, 0]);
+  addMesh(clockG, roundedBox(0.025, 0.24, 0.02, 0.005, 2), beltDarkMat, [0, 0.09, 0.05]);
+  addMesh(clockG, roundedBox(0.18, 0.022, 0.02, 0.005, 2), terracottaMat, [0.07, 0, 0.05]);
+
+  // Dua baris rak gondola membujur arah z di x relatif -2.3 dan +2.3 (z = -5.5..1.5)
+  const shelvesC = new THREE.Group();
+  gC.add(shelvesC);
+  refs.shelvesC = shelvesC;
+
+  const shelfLevelsY = [0.42, 1.02, 1.62];
+  [-2.3, 2.3].forEach((sx) => {
+    // Tiang vertikal rak
+    for (let zPost = -5.4; zPost <= 1.45; zPost += 1.7) {
+      addMesh(shelvesC, roundedBox(0.07, 2.1, 0.07, 0.015, 2), rackMetalMat, [sx, 1.05, zPost]);
+    }
+    // Panel tengah pemisah dua sisi rak
+    addMesh(shelvesC, roundedBox(0.04, 1.98, 7.0, 0.01, 2), rackMetalMat, [sx, 1.02, -2.0]);
+    // 3 tingkat papan rak + alas bawah
+    [0.08, ...shelfLevelsY].forEach((sy) => {
+      addMesh(shelvesC, roundedBox(0.86, 0.045, 7.04, 0.012, 2), rackShelfMat, [sx, sy, -2.0]);
+    });
+  });
+
+  // InstancedMesh produk di rak (~220 buah)
+  const prodGeo = roundedBox(0.34, 0.44, 0.26, 0.025, 3);
+  const prodMat = makeMat('matte', '#FFFFFF');
+  const prodTransforms = [];
+  const prodColors = [
+    new THREE.Color(PALETTE.sage),
+    new THREE.Color(PALETTE.denim),
+    new THREE.Color(PALETTE.floorWood),
+    new THREE.Color(PALETTE.cream),
+    new THREE.Color('#D68945'),
+    new THREE.Color('#7D5A78')
+  ];
+
+  [-2.3, 2.3].forEach((sx) => {
+    const innerX = sx < 0 ? sx + 0.24 : sx - 0.24;
+    shelfLevelsY.forEach((sy) => {
+      for (let pz = -5.2; pz <= 1.25; pz += 0.34) {
+        if (prodTransforms.length >= 224) break;
+        if (rng() < 0.06) continue;
+        prodTransforms.push({
+          x: innerX + (rng() - 0.5) * 0.04,
+          y: sy + 0.245,
+          z: pz,
+          ry: (rng() - 0.5) * 0.14,
+          syScale: 0.88 + rng() * 0.22,
+          col: prodColors[Math.floor(rng() * prodColors.length)]
+        });
       }
     });
-    grassTexC.wrapS = grassTexC.wrapT = THREE.RepeatWrapping;
-    grassTexC.repeat.set(8, 8);
+  });
 
-    const lawnC = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, 22),
-      new THREE.MeshStandardMaterial({ map: grassTexC, roughness: 0.88 })
-    );
-    lawnC.rotation.x = -Math.PI / 2;
-    lawnC.receiveShadow = true;
-    gC.add(lawnC);
+  const prodInst = new THREE.InstancedMesh(prodGeo, prodMat, prodTransforms.length);
+  prodInst.castShadow = true;
+  prodInst.receiveShadow = true;
+  const pDummy = new THREE.Object3D();
+  prodTransforms.forEach((pt, i) => {
+    pDummy.position.set(pt.x, pt.y, pt.z);
+    pDummy.rotation.set(0, pt.ry, 0);
+    pDummy.scale.set(1, pt.syScale, 1);
+    pDummy.updateMatrix();
+    prodInst.setMatrixAt(i, pDummy.matrix);
+    prodInst.setColorAt(i, pt.col);
+  });
+  prodInst.instanceMatrix.needsUpdate = true;
+  if (prodInst.instanceColor) prodInst.instanceColor.needsUpdate = true;
+  shelvesC.add(prodInst);
 
-    // Curved park pathway (ribbon mesh along smooth S-curve)
-    const pathCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.35, 0.015, 6.5),
-      new THREE.Vector3(0.28, 0.015, 3.2),
-      new THREE.Vector3(-0.18, 0.015, 0.4),
-      new THREE.Vector3(0.45, 0.015, -2.0),
-      new THREE.Vector3(1.85, 0.015, -5.2)
-    ]);
-    const pathPoints = pathCurve.getPoints(48);
-    const pathVerts = [];
-    const pathIndices = [];
-    const halfW = 1.05;
-    for (let i = 0; i < pathPoints.length; i++) {
-      const pt = pathPoints[i];
-      const tan = pathCurve.getTangent(i / (pathPoints.length - 1));
-      const perpX = -tan.z;
-      const perpZ = tan.x;
-      pathVerts.push(pt.x - perpX * halfW, pt.y, pt.z - perpZ * halfW);
-      pathVerts.push(pt.x + perpX * halfW, pt.y, pt.z + perpZ * halfW);
-      if (i < pathPoints.length - 1) {
-        const idx = i * 2;
-        pathIndices.push(idx, idx + 1, idx + 2, idx + 1, idx + 3, idx + 2);
+  // 10 plat label kecil bergantian di muka rak terdepan
+  const groceryNames = ['BERAS', 'SUSU', 'MINYAK', 'TEH', 'KOPI', 'GULA', 'SABUN', 'MIE', 'ROTI', 'TELUR'];
+  groceryNames.forEach((lbl, idx) => {
+    const isLeft = idx % 2 === 0;
+    const lx = isLeft ? -1.85 : 1.85;
+    const ly = shelfLevelsY[idx % 3] - 0.01;
+    const lz = 1.15 - Math.floor(idx / 2) * 0.95;
+    const plate = makeLabelPlate(lbl, { w: 0.3, h: 0.18, bg: PALETTE.cream, ink: PALETTE.labelInk });
+    plate.position.set(lx, ly, lz);
+    plate.rotation.y = isLeft ? Math.PI * 0.5 : -Math.PI * 0.5;
+    shelvesC.add(plate);
+  });
+
+  // Langit-langit: 6 panel lampu di y=3.4 + SKYLIGHT bercahaya di (0, 3.6, -0.5) relatif set C
+  refs.lampPanelsC = [];
+  [-2.6, 2.6].forEach((lx) => {
+    [-4.2, -1.2, 2.2].forEach((lz) => {
+      const lp = addMesh(gC, roundedBox(1.35, 0.06, 0.72, 0.015, 2), panelLampMat, [lx, 3.4, lz]);
+      lp.castShadow = false;
+      refs.lampPanelsC.push(lp);
+    });
+  });
+
+  const skylightG = new THREE.Group();
+  skylightG.position.set(0, 3.6, -0.5);
+  gC.add(skylightG);
+  addMesh(skylightG, roundedBox(3.65, 0.14, 2.85, 0.02, 2), rackMetalMat, [0, 0.02, 0]);
+  const skylightPlane = addMesh(skylightG, roundedBox(3.4, 0.04, 2.6, 0.01, 2), goldEmissiveMat, [0, -0.02, 0]);
+  skylightPlane.castShadow = false;
+  refs.skylightC = skylightG;
+
+  // Konter kasir di (0, 0, 3.6) relatif set C
+  const counterG = new THREE.Group();
+  counterG.position.set(0, 0, 3.6);
+  gC.add(counterG);
+  addMesh(counterG, roundedBox(2.6, 1.0, 0.9, 0.035, 3), counterMat, [0, 0.5, 0]);
+  // Ban berjalan gelap
+  addMesh(counterG, roundedBox(1.45, 0.04, 0.52, 0.01, 2), beltDarkMat, [-0.45, 1.01, 0]);
+  // Mesin kasir kecil + layar miring
+  addMesh(counterG, roundedBox(0.36, 0.16, 0.34, 0.02, 2), rackMetalMat, [0.78, 1.08, 0.05]);
+  addMesh(counterG, roundedBox(0.32, 0.24, 0.04, 0.015, 2), glassMat, [0.78, 1.26, 0.12], [-0.35, 0, 0]);
+  const plateKasir = makeLabelPlate('KASIR', { w: 0.78, h: 0.28, bg: PALETTE.cream, ink: PALETTE.labelInk });
+  plateKasir.position.set(0, 0.58, 0.465);
+  counterG.add(plateKasir);
+
+  // NPC Kasir di (0.7, 0, 4.35) relatif set C menghadap -z
+  const cashierC = makeHero({ shirt: PALETTE.denim, blinkSeed: 4242 });
+  cashierC.group.position.set(0.7, 0, 4.35);
+  cashierC.group.rotation.y = Math.PI;
+  const cashierSh = contactShadow(0.75, 0.34);
+  cashierSh.position.y = 0.004;
+  cashierC.group.add(cashierSh);
+  gC.add(cashierC.group);
+  refs.cashierC = cashierC;
+
+  // NPC Pembeli jauh di (-1.8, 0, -4.2) relatif set C membelakangi kamera
+  const shopperC = makeHero({ shirt: PALETTE.sage, blinkSeed: 99 });
+  shopperC.group.position.set(-1.8, 0, -4.2);
+  shopperC.group.rotation.y = Math.PI;
+  const shopperSh = contactShadow(0.72, 0.3);
+  shopperSh.position.y = 0.004;
+  shopperC.group.add(shopperSh);
+  gC.add(shopperC.group);
+  refs.shopperC = shopperC;
+
+  // Troli belanja hero (refs.cartC) posisi awal (0, 0, -1.2) relatif set C
+  const cartC = new THREE.Group();
+  cartC.position.set(0, 0, -1.2);
+  gC.add(cartC);
+  // Rangka bawah & 4 roda
+  addMesh(cartC, roundedBox(0.46, 0.04, 0.66, 0.01, 2), rackMetalMat, [0, 0.14, 0]);
+  const cartWheels = [];
+  [
+    [-0.2, 0.06, -0.26],
+    [0.2, 0.06, -0.26],
+    [-0.2, 0.06, 0.26],
+    [0.2, 0.06, 0.26]
+  ].forEach(([wx, wy, wz]) => {
+    const w = addMesh(cartC, new THREE.CylinderGeometry(0.055, 0.055, 0.03, 20), beltDarkMat, [wx, wy, wz], [0, 0, Math.PI * 0.5]);
+    cartWheels.push(w);
+  });
+  // Tiang penyangga & keranjang kawat
+  [
+    [-0.2, 0.32, -0.24],
+    [0.2, 0.32, -0.24],
+    [-0.2, 0.32, 0.24],
+    [0.2, 0.32, 0.24]
+  ].forEach(([px, py, pz]) => {
+    addMesh(cartC, new THREE.CylinderGeometry(0.014, 0.014, 0.36, 20), rackMetalMat, [px, py, pz]);
+  });
+  addMesh(cartC, roundedBox(0.48, 0.03, 0.68, 0.01, 2), rackMetalMat, [0, 0.48, 0]);
+  addMesh(cartC, roundedBox(0.48, 0.26, 0.025, 0.008, 2), rackMetalMat, [0, 0.61, 0.33]);
+  addMesh(cartC, roundedBox(0.48, 0.26, 0.025, 0.008, 2), rackMetalMat, [0, 0.61, -0.33]);
+  addMesh(cartC, roundedBox(0.025, 0.26, 0.68, 0.008, 2), rackMetalMat, [-0.23, 0.61, 0]);
+  addMesh(cartC, roundedBox(0.025, 0.26, 0.68, 0.008, 2), rackMetalMat, [0.23, 0.61, 0]);
+  // Pegangan troli
+  addMesh(cartC, new THREE.CylinderGeometry(0.016, 0.016, 0.5, 20), terracottaMat, [0, 0.84, -0.38], [0, 0, Math.PI * 0.5]);
+  addMesh(cartC, new THREE.CylinderGeometry(0.012, 0.012, 0.24, 20), rackMetalMat, [-0.22, 0.74, -0.34], [-0.45, 0, 0]);
+  addMesh(cartC, new THREE.CylinderGeometry(0.012, 0.012, 0.24, 20), rackMetalMat, [0.22, 0.74, -0.34], [-0.45, 0, 0]);
+  const cartSh = contactShadow(0.75, 0.26);
+  cartSh.position.y = 0.004;
+  cartC.add(cartSh);
+  cartC.userData.wheels = cartWheels;
+  refs.cartC = cartC;
+
+  // Objek gaji di konter (refs.salaryC): 8 kelapa + 1 ayam + babi mini + rollCoconut
+  const salaryC = new THREE.Group();
+  salaryC.position.set(0, 0, 3.6);
+  gC.add(salaryC);
+  refs.salaryC = salaryC;
+  refs.coconuts = [];
+
+  const cocoCoords = [
+    [-0.55, 1.11, 0.14],
+    [-0.37, 1.11, 0.16],
+    [-0.19, 1.11, 0.14],
+    [-0.46, 1.11, -0.04],
+    [-0.28, 1.11, -0.04],
+    [-0.46, 1.25, 0.08],
+    [-0.28, 1.25, 0.08],
+    [-0.37, 1.38, 0.06]
+  ];
+  cocoCoords.forEach(([cx, cy, cz]) => {
+    const coco = addMesh(salaryC, new THREE.SphereGeometry(0.09, 24, 20), coconutMat, [cx, cy, cz]);
+    refs.coconuts.push(coco);
+  });
+
+  // 1 ayam gaji di atas konter
+  const salChickG = new THREE.Group();
+  salChickG.position.set(0.18, 1.02, 0.08);
+  salChickG.rotation.y = -0.5;
+  salaryC.add(salChickG);
+  const salChickPivot = new THREE.Group();
+  salChickPivot.position.set(0, 0.14, 0);
+  salChickG.add(salChickPivot);
+  addMesh(salChickPivot, new THREE.SphereGeometry(0.12, 22, 20), creamMat, [0, 0.02, 0], [0, 0, 0], [0.85, 0.95, 1.2]);
+  addMesh(salChickPivot, new THREE.SphereGeometry(0.068, 20, 20), creamMat, [0, 0.12, 0.1]);
+  addMesh(salChickPivot, new THREE.ConeGeometry(0.022, 0.06, 20), ochreMat, [0, 0.115, 0.18], [Math.PI * 0.5, 0, 0]);
+  addMesh(salChickPivot, new THREE.SphereGeometry(0.022, 20, 20), terracottaMat, [0, 0.18, 0.105], [0, 0, 0], [0.5, 1.1, 1.2]);
+  addMesh(salChickPivot, roundedBox(0.028, 0.11, 0.1, 0.01, 2), creamMat, [0, 0.1, -0.13], [-0.45, 0, 0]);
+  addMesh(salChickG, new THREE.CylinderGeometry(0.01, 0.01, 0.11, 20), ochreMat, [-0.038, 0.055, 0]);
+  addMesh(salChickG, new THREE.CylinderGeometry(0.01, 0.01, 0.11, 20), ochreMat, [0.038, 0.055, 0]);
+  refs.salaryChicken = { group: salChickG, pivot: salChickPivot };
+
+  // Babi mini prosedural di lantai samping konter (-1.0, 0, -0.4) relatif konter -> (239.0, 0, 3.2)
+  const pigG = new THREE.Group();
+  pigG.position.set(-1.0, 0, -0.4);
+  pigG.rotation.y = 0.65;
+  salaryC.add(pigG);
+  addMesh(pigG, roundedBox(0.32, 0.26, 0.52, 0.11, 4), pigPinkMat, [0, 0.23, 0]);
+  addMesh(pigG, new THREE.SphereGeometry(0.145, 22, 20), pigPinkMat, [0, 0.27, 0.26]);
+  addMesh(pigG, new THREE.CylinderGeometry(0.055, 0.06, 0.07, 20), pigSnoutMat, [0, 0.24, 0.39], [Math.PI * 0.5, 0, 0]);
+  // Telinga segitiga pipih
+  addMesh(pigG, new THREE.ConeGeometry(0.045, 0.09, 20), pigSnoutMat, [-0.08, 0.39, 0.25], [0.35, 0, 0.35], [1, 1, 0.35]);
+  addMesh(pigG, new THREE.ConeGeometry(0.045, 0.09, 20), pigSnoutMat, [0.08, 0.39, 0.25], [0.35, 0, -0.35], [1, 1, 0.35]);
+  // 4 kaki pendek
+  [
+    [-0.09, 0.07, 0.15],
+    [0.09, 0.07, 0.15],
+    [-0.09, 0.07, -0.15],
+    [0.09, 0.07, -0.15]
+  ].forEach(([lx, ly, lz]) => {
+    addMesh(pigG, new THREE.CylinderGeometry(0.032, 0.028, 0.14, 20), pigSnoutMat, [lx, ly, lz]);
+  });
+  const pigSh = contactShadow(0.55, 0.28);
+  pigSh.position.y = 0.004;
+  pigG.add(pigSh);
+  refs.salaryPig = pigG;
+
+  // Kelapa khusus di tepi konter untuk fisika menggelinding Bagian 3
+  const rollCoconut = addMesh(gC, new THREE.SphereGeometry(0.09, 24, 20), coconutMat, [-0.62, 1.11, 3.24]);
+  refs.rollCoconut = rollCoconut;
+
+  // =========================================================================
+  // SET D: TERASERING INCA SENJA (x = 360, preset warm)
+  // =========================================================================
+  const terracesD = new THREE.Group();
+  gD.add(terracesD);
+  refs.terracesD = terracesD;
+
+  const terraceColors = ['#8E806E', '#817362', '#746757', '#675B4C'];
+  const cropSageMat = makeMat('matte', '#6F8C68');
+  const cropLeafMat = makeMat('matte', '#89A67E');
+  const waterChannelMat = makeMat('glass', '#7FB3D5');
+  const darkStoneMat = makeMat('matte', '#4E463C');
+  const thatchMat = makeMat('matte', '#B58958');
+  const blackDoorMat = makeMat('matte', '#232A33', { roughness: 0.92 });
+  const mtnTeal1 = makeMat('matte', '#2E4A44');
+  const mtnTeal2 = makeMat('matte', '#243B36');
+  const sunDiscMat = makeMat('matte', '#FFD27D', {
+    emissive: '#FFAE42',
+    emissiveIntensity: 1.5
+  });
+  const coinGoldMat = makeMat('toy', '#D9A441', {
+    roughness: 0.4,
+    metalness: 0.05,
+    emissive: '#8A5A14',
+    emissiveIntensity: 0.25
+  });
+
+  // Lantai dasar depan terasering
+  const baseD = addMesh(terracesD, roundedBox(18, 0.08, 6, 0.02, 3), makeMat('matte', '#998974'), [0, -0.04, 2.2]);
+  baseD.castShadow = false;
+
+  // 4 tingkat teras batu membujur x, naik ke arah -z
+  for (let i = 0; i < 4; i++) {
+    const tz = -0.4 - i * 1.55;
+    const ty = 0.275 + i * 0.55;
+    const surfY = 0.55 * (i + 1);
+    const tMat = makeMat('matte', terraceColors[i]);
+    addMesh(terracesD, roundedBox(16, 0.55, 2.2, 0.04, 3), tMat, [0, ty, tz]);
+
+    // Barisan tanaman hijau (~14 per tingkat)
+    for (let p = 0; p < 14; p++) {
+      const px = -6.8 + p * 1.04 + (rng() - 0.5) * 0.28;
+      const pz = tz + 0.35 + (rng() - 0.5) * 0.45;
+      // Hindari area gudang di tingkat 1 & tangga di kanan
+      if (i === 1 && px < -3.0 && px > -6.2) continue;
+      if (px > 2.3 && px < 3.9) continue;
+
+      const rad = 0.13 + rng() * 0.05;
+      addMesh(terracesD, new THREE.SphereGeometry(rad, 20, 20), cropSageMat, [px, surfY + rad * 0.75, pz]);
+      addMesh(
+        terracesD,
+        new THREE.CapsuleGeometry(0.035, 0.14, 16, 20),
+        cropLeafMat,
+        [px + 0.06, surfY + rad * 1.35, pz],
+        [0.35, rng() * Math.PI, -0.3]
+      );
+    }
+
+    // Saluran air tipis di tepi tingkat 1
+    if (i === 1) {
+      addMesh(terracesD, roundedBox(15.6, 0.04, 0.18, 0.01, 2), waterChannelMat, [0, surfY + 0.01, tz + 0.92]);
+    }
+  }
+
+  // Gudang batu qollqa di kiri (relatif x = -4.6, permukaan tingkat 1 y = 1.10, z = -2.2)
+  const storehouseD = new THREE.Group();
+  storehouseD.position.set(-3.6, 1.1, -2.2);
+  gD.add(storehouseD);
+  refs.storehouseD = storehouseD;
+
+  addMesh(storehouseD, roundedBox(2.6, 2.2, 2.2, 0.05, 3), darkStoneMat, [0, 1.1, 0]);
+  // Atap segitiga jerami
+  addMesh(storehouseD, new THREE.ConeGeometry(2.05, 1.15, 4), thatchMat, [0, 2.75, 0], [0, Math.PI * 0.25, 0], [1.1, 1, 1.05]);
+  // PINTU GELAP BESAR (1.1 x 1.6) menghadap +z
+  const darkDoor = addMesh(storehouseD, roundedBox(1.1, 1.6, 0.05, 0.01, 2), blackDoorMat, [0, 0.8, 1.09]);
+  darkDoor.castShadow = false;
+  // Tumpukan 3 karung hasil bumi samar di depan/dalam ambang pintu
+  addMesh(storehouseD, roundedBox(0.42, 0.34, 0.34, 0.08, 3), ropeMat, [-0.24, 0.18, 0.92], [0, 0.2, 0]);
+  addMesh(storehouseD, roundedBox(0.4, 0.32, 0.32, 0.08, 3), plankAMat, [0.22, 0.17, 0.94], [0, -0.15, 0]);
+  addMesh(storehouseD, roundedBox(0.38, 0.3, 0.3, 0.08, 3), creamMat, [0.0, 0.46, 0.9], [0, 0.1, 0.08]);
+
+  // Tangga batu di kanan (relatif x = +3.1): 8 anak tangga menaiki teras dari z=1.8 ke z=-2.6
+  for (let s = 0; s < 8; s++) {
+    const frac = s / 7;
+    const sz = lerp(1.8, -2.6, frac);
+    const sy = 0.14 + s * 0.275;
+    addMesh(terracesD, roundedBox(1.25, 0.28, 0.68, 0.025, 3), darkStoneMat, [3.1, sy, sz]);
+  }
+
+  // Gunung latar: 2 siluet gunung besar di z = -14, x relatif -6 dan +7
+  const mtn1 = addMesh(gD, new THREE.ConeGeometry(7.2, 11.5, 4), mtnTeal1, [-6.0, 5.75, -14.0], [0, 0.35, 0], [1.3, 1, 0.7]);
+  mtn1.castShadow = false;
+  const mtn2 = addMesh(gD, new THREE.ConeGeometry(6.2, 9.6, 4), mtnTeal2, [7.0, 4.8, -14.0], [0, -0.25, 0], [1.25, 1, 0.7]);
+  mtn2.castShadow = false;
+
+  // Cakram matahari senja di (5.5, 3.4, -13.5) relatif set D
+  const sunDiscD = addMesh(gD, new THREE.CylinderGeometry(1.45, 1.45, 0.08, 32), sunDiscMat, [5.5, 3.4, -13.5], [Math.PI * 0.5, 0, 0]);
+  sunDiscD.castShadow = false;
+  refs.sunDiscD = sunDiscD;
+
+  // Cakram KOIN EMAS raksasa refs.coinD di (4.4, 1.7, -4.2) relatif set D
+  const coinD = new THREE.Group();
+  coinD.position.set(4.4, 1.7, -4.2);
+  gD.add(coinD);
+  addMesh(coinD, new THREE.CylinderGeometry(0.85, 0.85, 0.12, 32), coinGoldMat, [0, 0, 0], [Math.PI * 0.5, 0, 0]);
+  addMesh(coinD, new THREE.TorusGeometry(0.85, 0.045, 20, 32), coinGoldMat, [0, 0, 0]);
+  addMesh(coinD, new THREE.TorusGeometry(0.62, 0.025, 16, 32), coinGoldMat, [0, 0, 0.065]);
+  addMesh(coinD, new THREE.TorusGeometry(0.62, 0.025, 16, 32), coinGoldMat, [0, 0, -0.065]);
+  refs.coinD = coinD;
+
+  // NPC pekerja x2 memanggul keranjang di punggung
+  function makeBackBasket() {
+    const bg = new THREE.Group();
+    addMesh(bg, new THREE.CylinderGeometry(0.18, 0.13, 0.28, 22), plankAMat, [0, 0, 0]);
+    addMesh(bg, new THREE.SphereGeometry(0.11, 20, 20), cropSageMat, [-0.05, 0.16, 0.03]);
+    addMesh(bg, new THREE.SphereGeometry(0.1, 20, 20), ochreMat, [0.06, 0.15, -0.02]);
+    return bg;
+  }
+
+  const workerA = makeHero({ shirt: PALETTE.sage, blinkSeed: 31337 });
+  workerA.group.position.set(3.1, 0.55, 0.4);
+  const wShA = contactShadow(0.72, 0.32);
+  wShA.position.y = 0.004;
+  workerA.group.add(wShA);
+  const basketA = makeBackBasket();
+  basketA.position.set(0, 1.12, -0.22);
+  workerA.parts.upper.add(basketA);
+  gD.add(workerA.group);
+  refs.workerA = workerA;
+  refs.basketA = basketA;
+
+  const workerB = makeHero({ shirt: PALETTE.floorWood, blinkSeed: 2718 });
+  workerB.group.position.set(3.1, 1.38, -1.2);
+  const wShB = contactShadow(0.72, 0.32);
+  wShB.position.y = 0.004;
+  workerB.group.add(wShB);
+  const basketB = makeBackBasket();
+  basketB.position.set(0, 1.12, -0.22);
+  workerB.parts.upper.add(basketB);
+  gD.add(workerB.group);
+  refs.workerB = workerB;
+  refs.basketB = basketB;
+
+  // Cincin barang barter refs.ringD di sekitar (0, 1.15, 0.6) relatif set D -> (360, 1.15, 0.6)
+  const ringD = new THREE.Group();
+  ringD.position.set(0, 1.15, 0.6);
+  ringD.visible = false;
+  gD.add(ringD);
+  refs.ringD = ringD;
+  refs.ringItems = [];
+
+  for (let k = 0; k < 5; k++) {
+    const itemG = new THREE.Group();
+    const ang = (k / 5) * Math.PI * 2;
+    itemG.position.set(Math.cos(ang) * 0.85, 0, Math.sin(ang) * 0.85);
+    if (k === 0) {
+      // Telur
+      addMesh(itemG, new THREE.SphereGeometry(0.11, 22, 20), creamMat, [0, 0, 0], [0, 0, 0], [0.88, 1.18, 0.88]);
+    } else if (k === 1) {
+      // Ikan mini
+      const mf = makeFishMesh(silverFishMat, finFishMat);
+      mf.scale.set(0.85, 0.85, 0.85);
+      itemG.add(mf);
+    } else if (k === 2) {
+      // Ikat kayu mini
+      const ml = makeLogBundle(woodLightMat, woodDarkMat, ropeMat);
+      ml.scale.set(0.78, 0.78, 0.78);
+      itemG.add(ml);
+    } else if (k === 3) {
+      // Kelapa
+      addMesh(itemG, new THREE.SphereGeometry(0.11, 22, 20), coconutMat, [0, 0, 0]);
+    } else {
+      // Mangkuk nasi mini
+      addMesh(itemG, new THREE.CylinderGeometry(0.12, 0.08, 0.08, 22), terracottaMat, [0, -0.02, 0]);
+      addMesh(itemG, new THREE.SphereGeometry(0.105, 22, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), creamMat, [0, 0.01, 0]);
+    }
+    ringD.add(itemG);
+    refs.ringItems.push(itemG);
+  }
+
+  // 3 pohon sage gelap di tepi teras
+  [
+    [-6.6, 0.55, 0.4, 0.95],
+    [6.4, 0.55, 0.3, 1.05],
+    [6.8, 1.65, -2.5, 0.9]
+  ].forEach(([tx, ty, tz, sc]) => {
+    const tr = makeSimpleTree(rng, 1.65, sc, '#587354');
+    tr.position.set(tx, ty, tz);
+    gD.add(tr);
+  });
+
+  // 4 awan pipih melayang lambat di langit z = -10
+  refs.cloudsD = [];
+  const cloudMat = makeMat('matte', '#F5E4CC');
+  [
+    [-5.5, 5.2, -10.2, 1.1],
+    [-1.2, 6.0, -10.8, 0.95],
+    [3.4, 5.5, -10.0, 1.15],
+    [7.2, 4.9, -10.5, 0.85]
+  ].forEach(([cx, cy, cz, sc], ci) => {
+    const clG = new THREE.Group();
+    clG.position.set(cx, cy, cz);
+    addMesh(clG, new THREE.SphereGeometry(0.75 * sc, 22, 20), cloudMat, [0, 0, 0], [0, 0, 0], [1.7, 0.42, 0.7]);
+    addMesh(clG, new THREE.SphereGeometry(0.55 * sc, 20, 20), cloudMat, [0.65 * sc, -0.04, 0.05], [0, 0, 0], [1.4, 0.38, 0.65]);
+    addMesh(clG, new THREE.SphereGeometry(0.52 * sc, 20, 20), cloudMat, [-0.62 * sc, -0.05, -0.04], [0, 0, 0], [1.35, 0.36, 0.65]);
+    clG.userData = { baseX: cx, baseY: cy, baseZ: cz, speed: 0.18 + ci * 0.04 };
+    gD.add(clG);
+    refs.cloudsD.push(clG);
+  });
+
+// === BAGIAN 3 ===
+
+// =========================================================================
+  // FISIKA & LAPORAN PRESISI
+  // =========================================================================
+  const PHYSICS = {
+    pendulumPeriod: 1.418,
+    pendulumLength: 0.5,
+    coconutFallTime: 0.428,
+    coconutDropHeight: 0.9,
+    ringOmega: 0.5,
+    workerSpeed: 0.55
+  };
+  Object.assign(refs.physicsReport, PHYSICS);
+  if (typeof window !== 'undefined') {
+    window.__physicsReport = Object.assign({}, PHYSICS);
+  }
+
+  // Helper rotasi Y terpendek
+  function lerpAngle(a, b, t) {
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
+  }
+
+  // =========================================================================
+  // KOREOGRAFI HERO & PROPERTI TUKAR
+  // =========================================================================
+  const _handOffset = new THREE.Vector3();
+  const _heroPos = new THREE.Vector3();
+  const _heroTargetPos = new THREE.Vector3();
+
+  function applyWalkPose(fig, distTraveled, walkBlend) {
+    const phase = distTraveled * 4.4;
+    const bob = Math.abs(Math.sin(phase)) * 0.035 * walkBlend;
+    const swing = 0.5 * Math.sin(phase) * walkBlend;
+    fig.parts.hipL.rotation.x = swing;
+    fig.parts.hipR.rotation.x = -swing;
+    fig.parts.kneeL.rotation.x = Math.max(0, -swing) * 0.65;
+    fig.parts.kneeR.rotation.x = Math.max(0, swing) * 0.65;
+    fig.parts.shoulderL.rotation.x = -swing * 0.55;
+    return bob;
+  }
+
+  function resetHeroPose(fig) {
+    fig.parts.upper.rotation.set(0, 0, 0);
+    fig.parts.head.rotation.set(0, 0, 0);
+    fig.parts.shoulderL.rotation.set(0, 0, 0);
+    fig.parts.shoulderR.rotation.set(0, 0, 0);
+    fig.parts.elbowL.rotation.set(0, 0, 0);
+    fig.parts.elbowR.rotation.set(0, 0, 0);
+    fig.parts.hipL.rotation.set(0, 0, 0);
+    fig.parts.hipR.rotation.set(0, 0, 0);
+    fig.parts.kneeL.rotation.set(0, 0, 0);
+    fig.parts.kneeR.rotation.set(0, 0, 0);
+  }
+
+  function updateHeroAndProps(t) {
+    resetHeroPose(hero);
+
+    let hx = 0;
+    let hy = 0;
+    let hz = 1.3;
+    let hYaw = 0;
+    let walkDist = 0;
+    let walkBlend = 0;
+
+    // Default properti Set A kembali ke asal
+    const { eggBasket: basket, fishProp, logProp, riceBowl } = refs.goodsA;
+    basket.visible = true;
+    basket.scale.set(1, 1, 1);
+    basket.position.set(0.45, 0, 1.0);
+    basket.rotation.set(0, 0, 0);
+
+    fishProp.visible = false;
+    fishProp.scale.set(1, 1, 1);
+    fishProp.position.set(-2.1, 0.93, 1.5);
+    fishProp.rotation.set(0, 0, 0);
+
+    logProp.visible = false;
+    logProp.scale.set(1, 1, 1);
+    logProp.position.set(2.2, 0.25, 0.9);
+    logProp.rotation.set(0, 0, 0);
+
+    riceBowl.visible = false;
+    riceBowl.scale.set(1, 1, 1);
+    riceBowl.position.set(1.3, 1.12, -1.4);
+    riceBowl.rotation.set(0, 0, 0);
+
+    let activeGood = null;
+    let popTime = -1;
+
+    if (t < 15.0) {
+      // === SET A (0 - 14.72) ===
+      if (t < 3.9) {
+        hx = 0;
+        hz = 1.3;
+        hYaw = 0; // +z
+        hero.parts.shoulderR.rotation.x = -1.15;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = basket;
+      } else if (t < 5.2) {
+        const k = ss(3.9, 5.2, t);
+        hx = lerp(0, 1.0, k);
+        hz = lerp(1.3, -0.45, k);
+        hYaw = lerpAngle(0, Math.PI, k);
+        walkDist = k * 2.02;
+        walkBlend = Math.sin(k * Math.PI);
+        hero.parts.shoulderR.rotation.x = -1.15;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = basket;
+      } else if (t < 6.4) {
+        hx = 1.0;
+        hz = -0.45;
+        hYaw = Math.PI; // -z
+        const offer = ss(5.2, 5.65, t) * (1 - ss(6.05, 6.4, t));
+        hero.parts.shoulderR.rotation.x = lerp(-1.15, -1.35, offer);
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = basket;
+      } else if (t < 8.8) {
+        const k = ss(6.4, 8.8, t);
+        hx = lerp(1.0, -0.7, k);
+        hz = lerp(-0.45, 0.9, k);
+        hYaw = lerpAngle(Math.PI, 0, k);
+        walkDist = k * 2.17;
+        walkBlend = Math.sin(k * Math.PI);
+        hero.parts.shoulderR.rotation.x = -1.05;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = basket;
+      } else if (t < 9.2) {
+        hx = -0.7;
+        hz = 0.9;
+        hYaw = 0;
+        hero.parts.shoulderR.rotation.x = -1.05;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = basket;
+      } else if (t < 10.6) {
+        const k = ss(9.2, 10.6, t);
+        hx = lerp(-0.7, -1.65, k);
+        hz = lerp(0.9, 1.75, k);
+        hYaw = lerpAngle(0, -Math.PI * 0.5, k);
+        walkDist = k * 2.3;
+        walkBlend = Math.sin(k * Math.PI);
+        hero.parts.shoulderR.rotation.x = -1.1;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = basket;
+      } else if (t < 12.2) {
+        const k = ss(10.6, 12.2, t);
+        hx = lerp(-1.65, 1.85, k);
+        hz = lerp(1.75, 0.25, k);
+        hYaw = lerpAngle(-Math.PI * 0.5, Math.PI * 0.5, k);
+        walkDist = k * 5.2;
+        walkBlend = Math.sin(k * Math.PI);
+        hero.parts.shoulderR.rotation.x = -1.1;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = fishProp;
+        popTime = 10.6;
+      } else if (t < 13.2) {
+        const k = ss(12.2, 13.2, t);
+        hx = lerp(1.85, 1.0, k);
+        hz = lerp(0.25, -0.45, k);
+        hYaw = lerpAngle(Math.PI * 0.5, Math.PI, k);
+        walkDist = k * 1.65;
+        walkBlend = Math.sin(k * Math.PI);
+        hero.parts.shoulderR.rotation.x = -1.15;
+        hero.parts.elbowR.rotation.x = -0.25;
+        activeGood = logProp;
+        popTime = 12.2;
+      } else {
+        hx = 1.0;
+        hz = -0.45;
+        hYaw = Math.PI;
+        const eatK = ss(13.2, 13.7, t);
+        hero.parts.shoulderR.rotation.x = lerp(-1.15, -1.9, eatK);
+        hero.parts.elbowR.rotation.x = lerp(-0.25, -0.55, eatK);
+        hero.parts.head.rotation.x = lerp(0, -0.12, eatK) + Math.sin(t * 7.5) * 0.04 * eatK;
+        activeGood = riceBowl;
+        popTime = 13.2;
+      }
+    } else if (t < 22.01) {
+      // === SET B (15.0 - 22.01) ===
+      hx = SET_X.B;
+      hy = 0;
+      hz = 1.6;
+      hYaw = Math.PI; // -z hadap papan
+      hero.parts.head.rotation.x = -0.34;
+      const pointK = ss(17.0, 17.3, t) * (1 - ss(19.2, 19.5, t));
+      hero.parts.shoulderR.rotation.x = lerp(0, -2.6, pointK);
+      hero.parts.elbowR.rotation.x = lerp(0, -0.1, pointK);
+    } else if (t < 36.42) {
+      // === SET C (22.01 - 36.42) ===
+      if (t < 29.7) {
+        const k = ss(22.45, 29.7, t);
+        hx = SET_X.C;
+        hz = lerp(-3.6, 1.4, k);
+        hYaw = 0; // +z menyusuri lorong
+        walkDist = k * 5.0;
+        walkBlend = t >= 22.45 ? Math.sin(clamp(invLerp(22.45, 29.7, t), 0, 1) * Math.PI) : 0;
+        hero.parts.shoulderL.rotation.x = -0.85;
+        hero.parts.shoulderR.rotation.x = -0.85;
+        hero.parts.elbowL.rotation.x = -0.2;
+        hero.parts.elbowR.rotation.x = -0.2;
+        hero.parts.head.rotation.y = 0.4 * Math.sin(t * 0.9);
+
+        // Troli selalu 0.55 m di depan hero
+        refs.cartC.position.set(0, 0, hz + 0.55);
+        refs.cartC.rotation.y = 0;
+        if (refs.cartC.userData.wheels) {
+          refs.cartC.userData.wheels.forEach((w) => {
+            w.rotation.x = walkDist * 14.0;
+          });
+        }
+      } else if (t < 30.6) {
+        const k = ss(29.7, 30.6, t);
+        hx = SET_X.C + lerp(0, -0.7, k);
+        hz = lerp(1.4, 2.55, k);
+        hYaw = lerpAngle(0, -0.25, k);
+        walkDist = k * 1.35;
+        walkBlend = Math.sin(k * Math.PI);
+        // Troli diparkir di (240.8, 0, 1.9) rotasi y 0.4
+        refs.cartC.position.set(0.8, 0, 1.9);
+        refs.cartC.rotation.y = 0.4;
+      } else {
+        hx = SET_X.C - 0.7; // 239.3
+        hz = 2.55;
+        hYaw = -0.25; // hadap konter (+z)
+        refs.cartC.position.set(0.8, 0, 1.9);
+        refs.cartC.rotation.y = 0.4;
+        const p1 = ss(31.5, 31.7, t) * (1 - ss(32.0, 32.2, t));
+        const p2 = ss(34.0, 34.2, t) * (1 - ss(34.4, 34.6, t));
+        const pAny = Math.max(p1, p2);
+        hero.parts.shoulderR.rotation.x = lerp(0, -1.2, pAny);
+        hero.parts.elbowR.rotation.x = lerp(0, -0.25, pAny);
+      }
+    } else {
+      // === SET D (36.42 - 56.96) ===
+      hx = SET_X.D;
+      hy = 0.55;
+      hz = 0.6;
+      if (t < 42.2) {
+        hYaw = lerpAngle(0, 0.35, ss(37.3, 38.0, t));
+        const w1z = 1.8 - ((t * PHYSICS.workerSpeed) % 4.6);
+        hero.parts.head.rotation.y = clamp((1.8 - w1z) * 0.14 - 0.25, -0.3, 0.3);
+      } else {
+        hYaw = lerpAngle(0.35, 0, ss(42.2, 42.7, t));
+        const askK = ss(47.6, 48.0, t) * (1 - ss(51.9, 52.3, t));
+        hero.parts.upper.rotation.x = lerp(0, 0.08, askK);
+        hero.parts.shoulderR.rotation.x = lerp(0, -0.9, askK);
+        hero.parts.elbowR.rotation.x = lerp(0, -0.3, askK);
       }
     }
-    const pathGeo = new THREE.BufferGeometry();
-    pathGeo.setAttribute('position', new THREE.Float32BufferAttribute(pathVerts, 3));
-    pathGeo.setIndex(pathIndices);
-    pathGeo.computeVertexNormals();
-    const pathMeshC = new THREE.Mesh(
-      pathGeo,
-      new THREE.MeshStandardMaterial({ color: 0xe6d3b3, roughness: 0.85 })
-    );
-    pathMeshC.receiveShadow = true;
-    gC.add(pathMeshC);
 
-    // 5 Park Trees (trunk + layered sphere crowns)
-    const trunkMatC = new THREE.MeshStandardMaterial({ color: 0x6b482e, roughness: 0.85 });
-    const leafShadesC = [0x5b8c3e, 0x76a346, 0x8fb34d];
-    const treeSpecsC = [
-      [-3.8, -1.5, 1.15],
-      [3.9, -1.2, 1.25],
-      [-4.6, 2.4, 1.05],
-      [4.5, 2.6, 1.1],
-      [-2.4, -5.4, 1.3]
-    ];
-    for (let t = 0; t < treeSpecsC.length; t++) {
-      const [tx, tz, sc] = treeSpecsC[t];
-      const tree = new THREE.Group();
-      tree.position.set(tx, 0, tz);
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14 * sc, 0.22 * sc, 1.9 * sc, 10),
-        trunkMatC
+    const bob = applyWalkPose(hero, walkDist, walkBlend);
+    hero.group.position.set(hx, hy + bob, hz);
+    hero.group.rotation.y = hYaw;
+
+    if (activeGood) {
+      activeGood.visible = true;
+      _handOffset.set(0.3, 0.92, 0.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), hYaw);
+      activeGood.position.set(hx + _handOffset.x, hy + bob + _handOffset.y, hz + _handOffset.z);
+      activeGood.rotation.y = hYaw;
+      if (popTime >= 0) {
+        const pk = ss(popTime, popTime + 0.15, t);
+        const sc = lerp(0.7, 1.0, pk);
+        activeGood.scale.set(sc, sc, sc);
+      }
+    }
+
+    _heroPos.set(hx, hy, hz);
+    _heroTargetPos.set(hx, hy + 1.02, hz);
+  }
+
+  // =========================================================================
+  // EKSPRESI HERO DETERMINISTIK
+  // =========================================================================
+  const EXPR_TABLE = [
+    [0.0, 'happy'],
+    [3.91, 'worried'],
+    [9.23, 'worried'],
+    [12.2, 'happy'],
+    [14.72, 'surprised'],
+    [22.01, 'worried'],
+    [29.68, 'happy'],
+    [33.0, 'worried'],
+    [36.42, 'happy'],
+    [42.2, 'happy']
+  ];
+  let lastExpr = '';
+
+  function updateHeroExpression(t) {
+    let targetExpr = 'happy';
+    for (let i = 0; i < EXPR_TABLE.length; i++) {
+      if (t >= EXPR_TABLE[i][0]) {
+        targetExpr = EXPR_TABLE[i][1];
+      } else {
+        break;
+      }
+    }
+    if (targetExpr !== lastExpr) {
+      hero.setExpression(targetExpr, { duration: 0.45 });
+      lastExpr = targetExpr;
+    }
+  }
+
+  // =========================================================================
+  // ANIMASI NPC & PROPERTI (FUNGSI MURNI DARI t)
+  // =========================================================================
+  const _tileDummy = new THREE.Object3D();
+  const _tileBasePos = new THREE.Vector3();
+  const _tileQuat = new THREE.Quaternion();
+  const _tileScale = new THREE.Vector3();
+  const _origMatrices = [];
+  if (refs.boardTiles) {
+    for (let k = 0; k < refs.flipIdx.length; k++) {
+      const m = new THREE.Matrix4();
+      refs.boardTiles.getMatrixAt(refs.flipIdx[k], m);
+      _origMatrices.push(m);
+    }
+  }
+
+  function updatePropsAndNPCs(t) {
+    // 1. Penjual A: geleng kepala 5.4-6.4 + angkat bahu halus
+    if (refs.sellerA) {
+      if (t >= 5.4 && t <= 6.4) {
+        const dt = t - 5.4;
+        refs.sellerA.parts.head.rotation.y = 0.32 * Math.sin(dt * 13.8) * (1 - dt / 1.0);
+      } else {
+        refs.sellerA.parts.head.rotation.y = 0;
+      }
+      refs.sellerA.parts.upper.rotation.x = 0.05 * Math.sin(t * 1.3);
+      refs.sellerA.update(t);
+    }
+
+    // 2. Ayam A: mematuk
+    refs.chickens.forEach((ch, idx) => {
+      const peck = Math.pow(Math.max(0, Math.sin(t * 1.7 + idx * 2.1)), 6);
+      ch.pivot.rotation.x = 0.55 * peck;
+      ch.pivot.position.y = 0.16 - 0.025 * peck;
+    });
+
+    // 3. Bandul timbangan A (periode 1.418 dtk)
+    if (refs.scaleArmA) {
+      refs.scaleArmA.rotation.z = 0.38 * Math.sin((2 * Math.PI * t) / PHYSICS.pendulumPeriod);
+    }
+
+    // 4. Uap nasi A (8 sprite)
+    refs.steamA.forEach((sp, i) => {
+      const s = ((t * 0.12 + i / 8) % 1 + 1) % 1;
+      sp.position.y = 1.15 + s * 0.85;
+      sp.position.x = 1.25 + 0.05 * Math.sin(t * 2 + i);
+      sp.position.z = -1.55 + 0.05 * Math.cos(t * 2 + i);
+      sp.material.opacity = 0.34 * (1 - s) * s * 4;
+      const sc = 0.22 * (0.6 + s);
+      sp.scale.set(sc, sc, 1);
+    });
+
+    // 5. Petak papan B berbalik (12 indeks flipIdx)
+    if (refs.boardTiles && _origMatrices.length === refs.flipIdx.length) {
+      for (let k = 0; k < refs.flipIdx.length; k++) {
+        const idx = refs.flipIdx[k];
+        const p = ((t * 0.24 + k / 12) % 1 + 1) % 1;
+        const ang = p < 0.25 ? Math.sin(p * Math.PI * 2) * 0.9 : 0;
+        _origMatrices[k].decompose(_tileBasePos, _tileQuat, _tileScale);
+        _tileDummy.position.copy(_tileBasePos);
+        _tileDummy.rotation.set(ang, 0, 0);
+        _tileDummy.scale.copy(_tileScale);
+        _tileDummy.updateMatrix();
+        refs.boardTiles.setMatrixAt(idx, _tileDummy.matrix);
+      }
+      refs.boardTiles.instanceMatrix.needsUpdate = true;
+    }
+
+    // 6. Debu B + lampu gantung B
+    refs.dustB.forEach((dsp) => {
+      const { baseX, baseY, baseZ, phase, speed } = dsp.userData;
+      dsp.position.set(
+        baseX + Math.sin(t * speed + phase) * 0.3,
+        baseY + Math.sin(t * speed * 0.7 + phase * 1.7) * 0.2,
+        baseZ
       );
-      trunk.position.y = 0.95 * sc;
-      trunk.castShadow = true;
-      tree.add(trunk);
+    });
+    refs.lampsB.forEach((lp, i) => {
+      lp.rotation.z = 0.025 * Math.sin(t * 0.85 + i * 1.4);
+    });
 
-      const crownOffsets = [
-        [0, 2.35 * sc, 0, 0.92 * sc],
-        [-0.52 * sc, 2.05 * sc, 0.28 * sc, 0.68 * sc],
-        [0.54 * sc, 2.1 * sc, -0.24 * sc, 0.66 * sc],
-        [0.05 * sc, 2.85 * sc, 0.1 * sc, 0.62 * sc]
+    // 7. Kasir C + 8 kelapa jatuh + rollCoconut fisika
+    if (refs.cashierC) {
+      let dropArm = 0;
+      const cocoTargets = [
+        [0.0, 1.13, -0.05],
+        [0.18, 1.13, -0.05],
+        [-0.18, 1.13, -0.05],
+        [0.09, 1.13, 0.12],
+        [-0.09, 1.13, 0.12],
+        [0.09, 1.27, 0.02],
+        [-0.09, 1.27, 0.02],
+        [0.0, 1.4, 0.03]
       ];
-      crownOffsets.forEach(([cx, cy, cz, cr], idx) => {
-        const sph = new THREE.Mesh(
-          new THREE.SphereGeometry(cr, 14, 12),
-          new THREE.MeshStandardMaterial({
-            color: leafShadesC[(t + idx) % leafShadesC.length],
-            roughness: 0.8
-          })
-        );
-        sph.position.set(cx, cy, cz);
-        sph.castShadow = true;
-        tree.add(sph);
-      });
-      gC.add(tree);
-    }
-
-    // 3 Park Lamps (post + emissive globe pulsing with TURBO P1)
-    const poleMatC = new THREE.MeshStandardMaterial({ color: 0x353b3c, metalness: 0.5, roughness: 0.4 });
-    const lampCoordsC = [
-      [-1.45, 2.1],
-      [1.55, 0.3],
-      [-1.35, -1.9]
-    ];
-    for (let l = 0; l < lampCoordsC.length; l++) {
-      const [lx, lz] = lampCoordsC[l];
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.075, 2.55, 12), poleMatC);
-      pole.position.set(lx, 1.275, lz);
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 0.09, 12), poleMatC);
-      collar.position.set(lx, 2.54, lz);
-      const bulbMat = new THREE.MeshStandardMaterial({
-        color: 0xfff3cc,
-        emissive: 0xffaa3b,
-        emissiveIntensity: 1.0,
-        roughness: 0.2
-      });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), bulbMat);
-      bulb.position.set(lx, 2.72, lz);
-      gC.add(pole, collar, bulb);
-      refs.parkLampsC.push(bulb);
-    }
-
-    // 2 Park Benches
-    const benchWoodC = new THREE.MeshStandardMaterial({ color: 0x9c6236, roughness: 0.72 });
-    const benchSpecsC = [
-      [-1.75, 1.05, 0.42],
-      [1.85, 1.65, -0.48]
-    ];
-    for (const [bx, bz, bry] of benchSpecsC) {
-      const bGrp = new THREE.Group();
-      bGrp.position.set(bx, 0, bz);
-      bGrp.rotation.y = bry;
-      const bSeat = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, 0.44), benchWoodC);
-      bSeat.position.y = 0.44;
-      const bBack = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.42, 0.06), benchWoodC);
-      bBack.position.set(0, 0.68, -0.19);
-      bBack.rotation.x = -0.15;
-      const bLegL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.42), poleMatC);
-      bLegL.position.set(-0.55, 0.22, 0);
-      const bLegR = bLegL.clone();
-      bLegR.position.x = 0.55;
-      bGrp.add(bSeat, bBack, bLegL, bLegR);
-      gC.add(bGrp);
-    }
-
-    // Colorful flower bushes
-    const flowerPaletteC = [0xf26444, 0xf7b538, 0xf4e285, 0xe85d75];
-    const bushCoordsC = [
-      [-2.3, 2.8], [2.4, 2.7], [-2.5, -0.6], [2.6, -0.8], [-1.9, -3.5], [2.2, -3.4]
-    ];
-    bushCoordsC.forEach(([fx, fz], idx) => {
-      const shrub = new THREE.Mesh(
-        new THREE.SphereGeometry(0.46, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0x4f7d3a, roughness: 0.85 })
-      );
-      shrub.scale.set(1.25, 0.72, 1.1);
-      shrub.position.set(fx, 0.24, fz);
-      gC.add(shrub);
-      for (let b = 0; b < 6; b++) {
-        const fl = new THREE.Mesh(
-          new THREE.SphereGeometry(0.055, 8, 8),
-          new THREE.MeshStandardMaterial({
-            color: flowerPaletteC[(idx + b) % flowerPaletteC.length],
-            roughness: 0.6
-          })
-        );
-        const ang = (b / 6) * Math.PI * 2;
-        fl.position.set(fx + Math.cos(ang) * 0.34, 0.44 + (b % 2) * 0.07, fz + Math.sin(ang) * 0.30);
-        gC.add(fl);
-      }
-    });
-
-    // 3 Background City Buildings (distinct warm afternoon facades)
-    const bldgSpecsC = [
-      { x: -6.5, z: -10.5, w: 4.8, h: 9.2, d: 3.6, base: '#e8cfa6', win: '#ffcb77' },
-      { x: -0.5, z: -11.8, w: 5.6, h: 11.5, d: 4.0, base: '#d9b38c', win: '#ffd98e' },
-      { x: 6.2, z: -10.2, w: 5.0, h: 8.6, d: 3.8, base: '#f0dec2', win: '#ffc46b' }
-    ];
-    for (const bd of bldgSpecsC) {
-      const bTex = canvasTex(256, 512, (ctx, w, h) => {
-        ctx.fillStyle = bd.base;
-        ctx.fillRect(0, 0, w, h);
-        const cols = 4;
-        const rows = 8;
-        const cw = w / (cols + 1);
-        const rh = h / (rows + 1);
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            ctx.fillStyle = (r + c) % 3 === 0 ? bd.win : '#7a6855';
-            ctx.fillRect((c + 0.65) * cw, (r + 0.55) * rh, cw * 0.62, rh * 0.56);
+      refs.coconuts.forEach((coco, i) => {
+        const ti = 30.3 + i * 0.72;
+        if (t < ti) {
+          coco.visible = false;
+        } else {
+          coco.visible = true;
+          const k = clamp((t - ti) / 0.22, 0, 1);
+          const easeIn = k * k;
+          const tgt = cocoTargets[i];
+          coco.position.set(
+            lerp(0.35, tgt[0], easeIn),
+            lerp(1.55, tgt[1], easeIn),
+            lerp(0.15, tgt[2], easeIn)
+          );
+          if (t >= ti - 0.12 && t <= ti + 0.22) {
+            dropArm = Math.max(dropArm, Math.sin(clamp((t - (ti - 0.12)) / 0.34, 0, 1) * Math.PI));
           }
         }
       });
-      const bMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(bd.w, bd.h, bd.d),
-        new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.78 })
-      );
-      bMesh.position.set(bd.x, bd.h * 0.5, bd.z);
-      gC.add(bMesh);
+      refs.cashierC.parts.shoulderR.rotation.x = lerp(-0.35, -1.25, dropArm);
+      refs.cashierC.parts.elbowR.rotation.x = lerp(-0.2, -0.45, dropArm);
+      refs.cashierC.update(t);
+    }
+    if (refs.shopperC) {
+      refs.shopperC.update(t);
     }
 
-    // Small park cafe with striped awning on left (-5.2, 0, -2.8)
-    const cafeBody = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 2.5, 2.2),
-      new THREE.MeshStandardMaterial({ color: 0xf7ebd4, roughness: 0.75 })
-    );
-    cafeBody.position.set(-5.2, 1.25, -2.8);
-    const awningTex = canvasTex(256, 128, (ctx, w, h) => {
-      const stripes = 8;
-      const sw = w / stripes;
-      for (let s = 0; s < stripes; s++) {
-        ctx.fillStyle = s % 2 === 0 ? '#d95d39' : '#fff8eb';
-        ctx.fillRect(s * sw, 0, sw, h);
-      }
-    });
-    const awning = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 0.08, 2.35),
-      new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.7 })
-    );
-    awning.position.set(-3.65, 1.95, -2.8);
-    awning.rotation.z = -0.32;
-    gC.add(cafeBody, awning);
-
-    // Parked bicycle at (-3.1, 0, 1.5)
-    const bikeGrp = new THREE.Group();
-    bikeGrp.position.set(-3.1, 0, 1.5);
-    bikeGrp.rotation.y = 0.35;
-    const wheelGeo = new THREE.TorusGeometry(0.32, 0.025, 8, 20);
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.8 });
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0xc23b2b, metalness: 0.4, roughness: 0.4 });
-    const wFront = new THREE.Mesh(wheelGeo, tireMat);
-    wFront.position.set(0.52, 0.34, 0);
-    const wRear = new THREE.Mesh(wheelGeo, tireMat);
-    wRear.position.set(-0.52, 0.34, 0);
-    const topTube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.78, 8), frameMat);
-    topTube.rotation.z = Math.PI / 2;
-    topTube.position.set(0, 0.66, 0);
-    const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 8), frameMat);
-    seatTube.position.set(-0.22, 0.52, 0);
-    seatTube.rotation.z = 0.25;
-    bikeGrp.add(wFront, wRear, topTube, seatTube);
-    gC.add(bikeGrp);
-
-    // Moving afternoon clouds
-    const cloudMatC = new THREE.MeshStandardMaterial({ color: 0xfff0d6, roughness: 0.9 });
-    for (let c = 0; c < 4; c++) {
-      const cGrp = new THREE.Group();
-      const bx = -7 + c * 4.8;
-      const by = 6.2 + (c % 2) * 0.8;
-      const bz = -9.5 - (c % 2) * 1.4;
-      cGrp.position.set(bx, by, bz);
-      for (let p = 0; p < 3; p++) {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.85 - Math.abs(p - 1) * 0.22, 12, 10), cloudMatC);
-        puff.scale.set(1.4, 0.75, 0.9);
-        puff.position.set((p - 1) * 0.75, (p === 1 ? 0.18 : 0), 0);
-        cGrp.add(puff);
-      }
-      cGrp.userData = { bx, by, bz, speed: 0.22 + c * 0.04 };
-      gC.add(cGrp);
-      refs.cloudsC.push(cGrp);
-    }
-
-    // 1. PARK HEART STATUE at (0, 0, -2.6): 2.2 m tall makeHeart on pedestal, TURBO pulse
-    const pedBaseC = new THREE.Mesh(
-      new THREE.BoxGeometry(1.55, 0.28, 1.55),
-      new THREE.MeshStandardMaterial({ color: 0xd9cfc1, roughness: 0.75 })
-    );
-    pedBaseC.position.set(0, 0.14, -2.6);
-    const pedColC = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.56, 0.64, 0.52, 20),
-      new THREE.MeshStandardMaterial({ color: 0xebe3d5, roughness: 0.68 })
-    );
-    pedColC.position.set(0, 0.54, -2.6);
-    gC.add(pedBaseC, pedColC);
-
-    const statueHeartC = refs.makeHeart(2.2);
-    statueHeartC.position.set(0, 1.92, -2.6);
-    gC.add(statueHeartC);
-    refs.statueHeartC = statueHeartC;
-
-    // 2. HERO FLOATING COMPANION HEART (scales from 0.45 m to 0.85 m during L6)
-    const heroHeartC = refs.makeHeart(0.45);
-    heroHeartC.position.set(-0.62, 1.35, 3.4);
-    gC.add(heroHeartC);
-    refs.heroHeartC = heroHeartC;
-
-    // 3. 2 Background strolling figures
-    const bg1 = refs.makeFigure(0xd99b72, 0x4b778d, 0x2f3640, 1.7);
-    bg1.position.set(-2.6, 0, -0.8);
-    bg1.userData.walkCfg = { startX: -4.2, endX: 4.2, z: -0.9, speed: 0.45, phase: 0 };
-    const bg2 = refs.makeFigure(0xe5b592, 0xd48c46, 0x3b4252, 1.7);
-    bg2.position.set(3.2, 0, -1.5);
-    bg2.userData.walkCfg = { startX: 4.5, endX: -4.5, z: -1.6, speed: 0.38, phase: 1.8 };
-    gC.add(bg1, bg2);
-    refs.bgWalkersC.push(bg1, bg2);
-
-    // Deterministic falling leaves
-    const leafGeoC = new THREE.PlaneGeometry(0.09, 0.055);
-    const leafColorsC = [0xd97b29, 0xe8a838, 0xb85228];
-    for (let lf = 0; lf < 28; lf++) {
-      const leaf = new THREE.Mesh(
-        leafGeoC,
-        new THREE.MeshStandardMaterial({
-          color: leafColorsC[lf % leafColorsC.length],
-          side: THREE.DoubleSide,
-          roughness: 0.75
-        })
-      );
-      const lx = -3.8 + rand() * 7.6;
-      const ly = 0.4 + rand() * 2.8;
-      const lz = -2.5 + rand() * 5.5;
-      leaf.position.set(lx, ly, lz);
-      leaf.userData = {
-        bx: lx,
-        by: ly,
-        bz: lz,
-        phase: rand() * Math.PI * 2,
-        fallSpeed: 0.28 + rand() * 0.22,
-        swayAmp: 0.22 + rand() * 0.25
-      };
-      gC.add(leaf);
-      refs.fallingLeavesC.push(leaf);
-    }
-
-    // Dressing: 4 flower pots, trash bin, plain textless park signpost, low fence, reflective pond
-    const potMatC = new THREE.MeshStandardMaterial({ color: 0xc26a4a, roughness: 0.75 });
-    for (const [px, pz] of [[-0.95, -2.05], [0.95, -2.05], [-3.2, -2.1], [-3.2, -3.5]]) {
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.26, 12), potMatC);
-      pot.position.set(px, 0.13, pz);
-      const bloom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.20, 10, 8),
-        new THREE.MeshStandardMaterial({ color: 0xe66c5c, roughness: 0.7 })
-      );
-      bloom.position.set(px, 0.34, pz);
-      gC.add(pot, bloom);
-    }
-
-    // Park trash bin at (1.55, 0, 2.35)
-    const binC = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.16, 0.56, 14),
-      new THREE.MeshStandardMaterial({ color: 0x456355, roughness: 0.65 })
-    );
-    binC.position.set(1.55, 0.28, 2.35);
-    gC.add(binC);
-
-    // Plain colored park signpost (NO text) at (1.28, 0, -1.2)
-    const signPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.65, 10), poleMatC);
-    signPost.position.set(1.28, 0.825, -1.2);
-    const signBoard1 = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.14, 0.03),
-      new THREE.MeshStandardMaterial({ color: 0xd97b38, roughness: 0.6 })
-    );
-    signBoard1.position.set(1.48, 1.46, -1.2);
-    const signBoard2 = new THREE.Mesh(
-      new THREE.BoxGeometry(0.52, 0.14, 0.03),
-      new THREE.MeshStandardMaterial({ color: 0x5c8d58, roughness: 0.6 })
-    );
-    signBoard2.position.set(1.12, 1.26, -1.2);
-    signBoard2.rotation.y = 0.35;
-    gC.add(signPost, signBoard1, signBoard2);
-
-    // Low wooden fence segments along park perimeter
-    for (let f = 0; f < 6; f++) {
-      const fPost = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.52, 0.09), benchWoodC);
-      fPost.position.set(-2.9 + f * 1.15, 0.26, -4.3);
-      gC.add(fPost);
-      if (f < 5) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.04), benchWoodC);
-        rail.position.set(-2.325 + f * 1.15, 0.42, -4.3);
-        gC.add(rail);
+    // rollCoconut (lokal gC: x = worldX - 240)
+    if (refs.rollCoconut) {
+      const rc = refs.rollCoconut;
+      if (t < 34.6) {
+        rc.position.set(-0.85, 1.13, 3.5);
+        rc.rotation.set(0, 0, 0);
+      } else if (t < 35.03) {
+        const k = invLerp(34.6, 35.03, t);
+        rc.position.set(lerp(-0.85, -1.05, k), 1.13, 3.5);
+        rc.rotation.z = k * 2.2;
+      } else if (t < 35.46) {
+        const dt = t - 35.03;
+        const y = Math.max(0.09, 1.13 - 4.905 * dt * dt);
+        rc.position.set(-1.05 - dt * 0.22, y, 3.5 - dt * 0.12);
+        rc.rotation.z = 2.2 + dt * 6.0;
+      } else if (t < 35.7) {
+        const k = invLerp(35.46, 35.7, t);
+        const bounce = Math.sin(k * Math.PI) * 0.06;
+        rc.position.set(lerp(-1.14, -1.22, k), 0.09 + bounce, lerp(3.45, 3.41, k));
+        rc.rotation.z = 4.77 + k * 1.1;
+      } else {
+        const k = ss(35.7, 36.3, t);
+        rc.position.set(lerp(-1.22, -1.4, k), 0.09, lerp(3.41, 3.35, k));
+        rc.rotation.z = 5.87 + k * 2.0;
       }
     }
 
-    // Small reflective pond at (3.2, 0.012, 0.5)
-    const pondRim = new THREE.Mesh(
-      new THREE.RingGeometry(0.95, 1.12, 28),
-      new THREE.MeshStandardMaterial({ color: 0x99958c, roughness: 0.85, side: THREE.DoubleSide })
-    );
-    pondRim.rotation.x = -Math.PI / 2;
-    pondRim.position.set(3.2, 0.012, 0.5);
-    const pondWater = new THREE.Mesh(
-      new THREE.CircleGeometry(0.96, 28),
-      new THREE.MeshStandardMaterial({
-        color: 0x6ba6b8,
-        metalness: 0.72,
-        roughness: 0.12
-      })
-    );
-    pondWater.rotation.x = -Math.PI / 2;
-    pondWater.position.set(3.2, 0.016, 0.5);
-    gC.add(pondRim, pondWater);
-
-    // Golden afternoon lighting
-    const sunC = new THREE.DirectionalLight(0xffcb80, 1.95);
-    sunC.position.set(-7.5, 4.4, 3.5);
-    sunC.target.position.set(0, 0.8, -0.5);
-    sunC.castShadow = true;
-    gC.add(sunC, sunC.target);
-
-    const hemiC = new THREE.HemisphereLight(0xffe6bd, 0x6e854d, 0.9);
-    gC.add(hemiC);
-  })();
-
-  // =========================================================================
-  // SET D — LAPANGAN SENJA (x = 360, window 49.16 - 59.75s)
-  // =========================================================================
-  (function buildSetD() {
-    // Deep golden sunset meadow + dirt path toward camera
-    const meadowTexD = canvasTex(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = '#9c7c38';
-      ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 3500; i++) {
-        const x = rand() * w;
-        const y = rand() * h;
-        ctx.fillStyle = rand() > 0.5 ? 'rgba(214, 168, 72, 0.34)' : 'rgba(112, 88, 36, 0.34)';
-        ctx.fillRect(x, y, 3, 5);
-      }
-    });
-    meadowTexD.wrapS = meadowTexD.wrapT = THREE.RepeatWrapping;
-    meadowTexD.repeat.set(9, 9);
-
-    const groundD = new THREE.Mesh(
-      new THREE.PlaneGeometry(28, 26),
-      new THREE.MeshStandardMaterial({ map: meadowTexD, roughness: 0.9 })
-    );
-    groundD.rotation.x = -Math.PI / 2;
-    groundD.receiveShadow = true;
-    gD.add(groundD);
-
-    // Dirt footpath toward camera along x=0
-    const dirtPathD = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.65, 13.5),
-      new THREE.MeshStandardMaterial({ color: 0xb88c52, roughness: 0.92 })
-    );
-    dirtPathD.rotation.x = -Math.PI / 2;
-    dirtPathD.position.set(0, 0.015, 0.8);
-    dirtPathD.receiveShadow = true;
-    gD.add(dirtPathD);
-
-    // 3 Layered Sunset Hills + Horizon Tree Silhouettes backdrop
-    const hillTexD = canvasTex(1024, 512, (ctx, w, h) => {
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0.0, '#3d2c56');
-      sky.addColorStop(0.32, '#9e4756');
-      sky.addColorStop(0.62, '#e8873d');
-      sky.addColorStop(0.84, '#f7c552');
-      sky.addColorStop(1.0, '#7d5b28');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-
-      // Glowing sunset disc
-      ctx.fillStyle = 'rgba(255, 236, 168, 0.85)';
-      ctx.beginPath();
-      ctx.arc(w * 0.52, h * 0.64, 58, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Layer 1 (far hill)
-      ctx.fillStyle = '#6b4238';
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      ctx.lineTo(0, h * 0.66);
-      ctx.quadraticCurveTo(w * 0.28, h * 0.52, w * 0.55, h * 0.65);
-      ctx.quadraticCurveTo(w * 0.82, h * 0.54, w, h * 0.64);
-      ctx.lineTo(w, h);
-      ctx.fill();
-
-      // Layer 2 (mid hill)
-      ctx.fillStyle = '#4a2e28';
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      ctx.lineTo(0, h * 0.74);
-      ctx.quadraticCurveTo(w * 0.35, h * 0.62, w * 0.68, h * 0.75);
-      ctx.quadraticCurveTo(w * 0.88, h * 0.68, w, h * 0.76);
-      ctx.lineTo(w, h);
-      ctx.fill();
-
-      // Layer 3 (near silhouette ridge + horizon trees)
-      ctx.fillStyle = '#2b1b18';
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      ctx.lineTo(0, h * 0.82);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.76, w, h * 0.83);
-      ctx.lineTo(w, h);
-      ctx.fill();
-
-      for (let t = 0; t < 18; t++) {
-        const tx = 28 + t * 56;
-        const ty = h * 0.78 + Math.sin(t * 0.7) * 8;
-        ctx.beginPath();
-        ctx.arc(tx, ty, 14 + (t % 3) * 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-    const horizonBackdropD = new THREE.Mesh(
-      new THREE.PlaneGeometry(34, 16),
-      new THREE.MeshBasicMaterial({ map: hillTexD })
-    );
-    horizonBackdropD.position.set(0, 7.6, -13.5);
-    gD.add(horizonBackdropD);
-
-    // Wooden fence across background
-    const fenceMatD = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.85 });
-    for (let i = -7; i <= 7; i++) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.82, 0.11), fenceMatD);
-      post.position.set(i * 1.15, 0.41, -4.8);
-      gD.add(post);
-      if (i < 7) {
-        const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.07, 0.05), fenceMatD);
-        railTop.position.set(i * 1.15 + 0.575, 0.66, -4.8);
-        const railBot = railTop.clone();
-        railBot.position.y = 0.36;
-        gD.add(railTop, railBot);
-      }
+    // 8. Ayam gaji C & Babi C & Panel lampu C
+    if (refs.salaryChicken) {
+      const peck = Math.pow(Math.max(0, Math.sin(t * 1.7 + 0.9)), 6);
+      refs.salaryChicken.pivot.rotation.x = 0.55 * peck;
+    }
+    if (refs.salaryPig) {
+      const frac = (t * 0.23) % 1;
+      refs.salaryPig.rotation.z = frac < 0.06 ? 0.04 * Math.sin(t * 14) : 0;
+    }
+    if (refs.lampPanelsC && refs.lampPanelsC.length > 0) {
+      const em = 0.85 + 0.05 * Math.sin(t * 2.3);
+      refs.lampPanelsC[0].material.emissiveIntensity = em;
     }
 
-    // 2 Warm glowing park lamps
-    const lampPoleMatD = new THREE.MeshStandardMaterial({ color: 0x2e2624, metalness: 0.45, roughness: 0.45 });
-    for (const [lx, lz] of [[-1.65, -2.2], [1.75, -2.5]]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 2.65, 12), lampPoleMatD);
-      post.position.set(lx, 1.325, lz);
-      const globe = new THREE.Mesh(
-        new THREE.SphereGeometry(0.19, 16, 14),
-        new THREE.MeshStandardMaterial({
-          color: 0xffe8b3,
-          emissive: 0xff9d2e,
-          emissiveIntensity: 1.35,
-          roughness: 0.2
-        })
-      );
-      globe.position.set(lx, 2.8, lz);
-      const ptLight = new THREE.PointLight(0xffa838, 1.2, 6.5);
-      ptLight.position.set(lx, 2.8, lz);
-      gD.add(post, globe, ptLight);
-      refs.parkLampsD.push(globe);
-    }
-
-    // Bushes & 40 small wildflowers
-    const bushCoordsD = [
-      [-3.5, 1.6], [3.6, 1.4], [-3.8, -1.8], [3.9, -2.2], [-1.9, -3.8], [2.1, -3.9]
+    // 9. Pekerja D (tangga x = 3.1 lokal gD, z dari 1.8 ke -2.6)
+    const workers = [
+      { fig: refs.workerA, off: 0.0 },
+      { fig: refs.workerB, off: 4.6 }
     ];
-    for (const [bx, bz] of bushCoordsD) {
-      const bush = new THREE.Mesh(
-        new THREE.SphereGeometry(0.52, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0x4b5928, roughness: 0.88 })
-      );
-      bush.scale.set(1.3, 0.75, 1.1);
-      bush.position.set(bx, 0.26, bz);
-      gD.add(bush);
-    }
-
-    const stemMatD = new THREE.MeshStandardMaterial({ color: 0x566b2d, roughness: 0.8 });
-    const petalColorsD = [0xffcf56, 0xf78c45, 0xfff1a8, 0xe86850];
-    for (let fl = 0; fl < 40; fl++) {
-      let fx = (rand() - 0.5) * 9.2;
-      if (Math.abs(fx) < 1.05) fx += fx >= 0 ? 1.15 : -1.15;
-      const fz = -3.8 + rand() * 7.2;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.22, 6), stemMatD);
-      stem.position.set(fx, 0.11, fz);
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.042, 8, 8),
-        new THREE.MeshStandardMaterial({
-          color: petalColorsD[fl % petalColorsD.length],
-          emissive: 0x593408,
-          emissiveIntensity: 0.25,
-          roughness: 0.5
-        })
-      );
-      head.position.set(fx, 0.23, fz);
-      gD.add(stem, head);
-    }
-
-    // 3 Slow-moving sunset clouds
-    const cloudMatD = new THREE.MeshStandardMaterial({
-      color: 0xffb36b,
-      emissive: 0x8f3d1e,
-      emissiveIntensity: 0.3,
-      roughness: 0.9
+    workers.forEach(({ fig, off }) => {
+      if (!fig) return;
+      const u = ((t * PHYSICS.workerSpeed + off) % 9.2 + 9.2) % 9.2;
+      const goingUp = u < 4.6;
+      const prog = goingUp ? u / 4.6 : (9.2 - u) / 4.6;
+      const wz = lerp(1.8, -2.6, prog);
+      const rawStep = clamp((-wz + 0.4) / 1.55 + 1, 0, 4);
+      const wy = 0.55 * rawStep;
+      const dist = prog * 4.6;
+      const bob = applyWalkPose(fig, dist, 1.0);
+      fig.group.position.set(3.1, wy + bob, wz);
+      fig.group.rotation.y = goingUp ? Math.PI : 0;
+      fig.update(t);
     });
-    for (let c = 0; c < 3; c++) {
-      const cGrp = new THREE.Group();
-      const cx = -6.5 + c * 6.2;
-      const cy = 5.8 + (c % 2) * 0.9;
-      const cz = -10.5 - c * 0.7;
-      cGrp.position.set(cx, cy, cz);
-      for (let p = 0; p < 3; p++) {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.95 - Math.abs(p - 1) * 0.24, 12, 10), cloudMatD);
-        puff.scale.set(1.55, 0.68, 0.85);
-        puff.position.set((p - 1) * 0.85, p === 1 ? 0.2 : 0, 0);
-        cGrp.add(puff);
+
+    // 10. Awan D, coinD, ringD, sunDiscD
+    refs.cloudsD.forEach((cl) => {
+      const { baseX, baseY, baseZ, speed } = cl.userData;
+      cl.position.set(baseX + Math.sin(t * 0.05 + speed * 10) * 0.8, baseY, baseZ);
+    });
+
+    if (refs.coinD) {
+      if (t < 52.29) {
+        refs.coinD.position.set(4.4, 1.7, -4.2);
+        refs.coinD.scale.set(0.55, 0.55, 0.55);
+        refs.coinD.rotation.y = t * 0.35;
+      } else {
+        const k = ss(52.29, 53.6, t);
+        refs.coinD.position.set(
+          lerp(4.4, -1.2, k),
+          lerp(1.7, 2.35, k) + Math.sin((t - 52.29) * 2.2) * 0.08 * k,
+          lerp(-4.2, -5.5, k)
+        );
+        const sc = lerp(0.55, 1.5, k);
+        refs.coinD.scale.set(sc, sc, sc);
+        refs.coinD.rotation.y = (1 - k) * t * 0.7 + k * Math.sin(t * 0.5) * 0.15;
+        const cMesh = refs.coinD.children[0];
+        if (cMesh && cMesh.material) {
+          cMesh.material.emissiveIntensity = lerp(0.25, 0.9, k);
+        }
       }
-      cGrp.userData = { bx: cx, by: cy, bz: cz, speed: 0.14 + c * 0.03 };
-      gD.add(cGrp);
-      refs.cloudsD.push(cGrp);
     }
 
-    // Large golden rim-lit tree on right (4.4, 0, -2.4)
-    const bigTreeD = new THREE.Group();
-    bigTreeD.position.set(4.4, 0, -2.4);
-    const trunkD = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.38, 2.8, 12),
-      new THREE.MeshStandardMaterial({ color: 0x3b2418, roughness: 0.88 })
+    if (refs.ringD) {
+      refs.ringD.visible = t >= 42.2;
+      if (refs.ringD.visible) {
+        const rIn = ss(42.2, 42.9, t);
+        const rSc = lerp(0.6, 1.0, rIn);
+        refs.ringD.scale.set(rSc, rSc, rSc);
+        refs.ringD.position.set(_heroPos.x - SET_X.D, _heroPos.y + 1.05, _heroPos.z);
+        refs.ringItems.forEach((it, i) => {
+          const ang = PHYSICS.ringOmega * t + i * ((Math.PI * 2) / 5);
+          it.position.set(Math.cos(ang) * 0.85, 0.06 * Math.sin(t * 1.3 + i), Math.sin(ang) * 0.85);
+          it.rotation.y = -ang;
+        });
+      }
+    }
+
+    if (refs.sunDiscD && refs.sunDiscD.material) {
+      refs.sunDiscD.material.emissiveIntensity = 0.9 + 0.08 * Math.sin(t * 0.8);
+    }
+  }
+
+  // =========================================================================
+  // SISTEM KAMERA
+  // =========================================================================
+  const _camPos = new THREE.Vector3();
+  const _camTgt = new THREE.Vector3();
+  const _vTmp1 = new THREE.Vector3();
+  const _vTmp2 = new THREE.Vector3();
+
+  function resolveTarget(spec, out) {
+    if (spec === 'HERO') {
+      out.copy(_heroTargetPos);
+    } else {
+      out.set(spec[0], spec[1], spec[2]);
+    }
+    return out;
+  }
+
+  function evalKeyList(keys, t, outPos, outTgt) {
+    if (t <= keys[0][0]) {
+      outPos.set(keys[0][1][0], keys[0][1][1], keys[0][1][2]);
+      return resolveTarget(keys[0][2], outTgt);
+    }
+    const last = keys[keys.length - 1];
+    if (t >= last[0]) {
+      outPos.set(last[1][0], last[1][1], last[1][2]);
+      return resolveTarget(last[2], outTgt);
+    }
+    for (let i = 0; i < keys.length - 1; i++) {
+      const k0 = keys[i];
+      const k1 = keys[i + 1];
+      if (t >= k0[0] && t <= k1[0]) {
+        const s = ss(k0[0], k1[0], t);
+        outPos.set(
+          lerp(k0[1][0], k1[1][0], s),
+          lerp(k0[1][1], k1[1][1], s),
+          lerp(k0[1][2], k1[1][2], s)
+        );
+        resolveTarget(k0[2], _vTmp1);
+        resolveTarget(k1[2], _vTmp2);
+        outTgt.lerpVectors(_vTmp1, _vTmp2, s);
+        return outTgt;
+      }
+    }
+    return outTgt;
+  }
+
+  const KEYS_A = [
+    [0.0, [0, 1.7, 6.6], 'HERO'],
+    [1.9, [0, 1.55, 4.7], 'HERO'],
+    [3.9, [2.7, 1.5, 4.3], 'HERO'],
+    [6.4, [-2.6, 1.5, 3.4], 'HERO'],
+    [9.2, [-1.4, 1.5, 3.2], 'HERO'],
+    [11.7, [-2.9, 1.7, 4.9], 'HERO'],
+    [14.3, [2.2, 1.6, 4.6], 'HERO']
+  ];
+
+  const KEYS_B = [
+    [15.3, [118.1, 0.6, 6.3], [120.6, 2.3, -3]],
+    [18.0, [118.4, 0.65, 6.0], [120.7, 2.5, -3]],
+    [21.6, [119.0, 1.5, 4.6], [120.4, 3.3, -3]]
+  ];
+
+  const KEYS_C = [
+    [22.45, [237.4, 2.5, -3.2], 'HERO'],
+    [24.2, [238.2, 3.1, -4.6], 'HERO'],
+    [26.5, [238.7, 3.9, -6.2], [241.3, 0.6, 1.8]],
+    [29.7, [237.2, 1.6, -0.6], 'HERO'],
+    [33.0, [237.9, 1.5, 5.9], [240, 1.0, 3.6]],
+    [36.0, [238.7, 1.35, 5.2], [240, 1.05, 3.6]]
+  ];
+
+  function evalOrbitD(t, outPos, outTgt) {
+    const k = invLerp(42.2, 47.1, t);
+    const azDeg = lerp(-38, 32, ss(42.2, 47.1, t));
+    const az = (azDeg * Math.PI) / 180;
+    const radius = 4.3;
+    outTgt.set(_heroPos.x, _heroPos.y + 1.05, _heroPos.z);
+    outPos.set(
+      outTgt.x + Math.sin(az) * radius,
+      _heroPos.y + 2.35 + 0.25 * Math.sin(k * Math.PI),
+      outTgt.z + Math.cos(az) * radius
     );
-    trunkD.position.y = 1.4;
-    bigTreeD.add(trunkD);
+  }
 
-    const foliageDarkD = new THREE.MeshStandardMaterial({ color: 0x454f22, roughness: 0.85 });
-    const foliageGoldRimD = new THREE.MeshStandardMaterial({
-      color: 0xd99b38,
-      emissive: 0x8c4d12,
-      emissiveIntensity: 0.45,
-      roughness: 0.7
-    });
-    const spheresD = [
-      [0, 3.4, 0, 1.45, foliageDarkD],
-      [-0.85, 3.05, 0.35, 1.05, foliageGoldRimD],
-      [0.75, 3.15, -0.25, 1.0, foliageDarkD],
-      [-0.35, 4.15, 0.25, 0.95, foliageGoldRimD]
-    ];
-    for (const [sx, sy, sz, sr, sMat] of spheresD) {
-      const sp = new THREE.Mesh(new THREE.SphereGeometry(sr, 16, 14), sMat);
-      sp.position.set(sx, sy, sz);
-      bigTreeD.add(sp);
-    }
-    gD.add(bigTreeD);
+  function updateCamera(t) {
+    const app = typeof window !== 'undefined' ? window.__app : null;
+    if (!app || !app.camera) return;
+    const cam = app.camera;
+    const controls = app.controls;
 
-    // 2. GIANT HEART STATUE on right of frame (2.6, 0, -0.8): 2.6 m tall makeHeart on low pedestal, TURBO pulse
-    const lowPedD = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.82, 0.92, 0.42, 24),
-      new THREE.MeshStandardMaterial({ color: 0x8c7762, roughness: 0.78 })
-    );
-    lowPedD.position.set(2.6, 0.21, -0.8);
-    gD.add(lowPedD);
+    let fov = 42;
+    let rollZ = 0;
 
-    const statueHeartD = refs.makeHeart(1.9);
-    statueHeartD.position.set(1.55, 1.6, -0.7);
-    gD.add(statueHeartD);
-    refs.statueHeartD = statueHeartD;
-
-    // 3. GIANT GOLD COINS STACK on left of frame (-2.4, 0, -0.4):
-    // 5 stacked tilted gold coins (r=0.55, thickness 0.12) + 2 standing coins
-    const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 32);
-    const stackedSpecs = [
-      { x: -1.05, y: 0.06, z: 0.30, rx: 0, rz: 0, ry: 0.1 },
-      { x: -1.01, y: 0.26, z: 0.32, rx: 0.02, rz: -0.03, ry: 0.5 },
-      { x: -1.09, y: 0.46, z: 0.28, rx: -0.02, rz: 0.04, ry: 1.1 },
-      { x: -1.03, y: 0.66, z: 0.31, rx: 0.03, rz: -0.02, ry: 1.7 },
-      { x: -1.07, y: 0.86, z: 0.29, rx: -0.03, rz: 0.03, ry: 2.3 }
-    ];
-    for (let c = 0; c < stackedSpecs.length; c++) {
-      const sp = stackedSpecs[c];
-      const cMat = new THREE.MeshStandardMaterial({
-        color: 0xf5c542,
-        emissive: 0x7a5208,
-        emissiveIntensity: 0.28,
-        metalness: 0.78,
-        roughness: 0.24,
-        transparent: true,
-        opacity: 1.0
-      });
-      const coin = new THREE.Mesh(coinGeo, cMat);
-      coin.position.set(sp.x, sp.y, sp.z);
-      coin.rotation.set(sp.rx, sp.ry, sp.rz);
-      coin.castShadow = true;
-      coin.userData = {
-        bx: sp.x,
-        by: sp.y,
-        bz: sp.z,
-        brx: sp.rx,
-        bry: sp.ry,
-        brz: sp.rz,
-        liftRate: 0.42 + c * 0.07,
-        phase: c * 0.9
-      };
-      gD.add(coin);
-      refs.coinsD.push(coin);
-    }
-
-    // 2 Standing gold coins leaning beside the stack
-    const standingSpecs = [
-      { x: -1.72, y: 0.55, z: -0.28, rx: Math.PI / 2, ry: 0.38, rz: 0.14 },
-      { x: -2.98, y: 0.55, z: -0.22, rx: Math.PI / 2, ry: -0.42, rz: -0.12 }
-    ];
-    for (let s = 0; s < standingSpecs.length; s++) {
-      const sp = standingSpecs[s];
-      const cMat = new THREE.MeshStandardMaterial({
-        color: 0xf7cf52,
-        emissive: 0x7a5208,
-        emissiveIntensity: 0.28,
-        metalness: 0.78,
-        roughness: 0.24,
-        transparent: true,
-        opacity: 1.0
-      });
-      const coin = new THREE.Mesh(coinGeo, cMat);
-      coin.position.set(sp.x, sp.y, sp.z);
-      coin.rotation.set(sp.rx, sp.ry, sp.rz);
-      coin.castShadow = true;
-      coin.userData = {
-        bx: sp.x,
-        by: sp.y,
-        bz: sp.z,
-        brx: sp.rx,
-        bry: sp.ry,
-        brz: sp.rz,
-        liftRate: 0.55 + s * 0.09,
-        phase: 3.8 + s * 1.1
-      };
-      gD.add(coin);
-      refs.coinsD.push(coin);
+    if (t <= 14.3) {
+      evalKeyList(KEYS_A, t, _camPos, _camTgt);
+    } else if (t < 15.3) {
+      // TRANSISI A -> B (14.3 - 15.3)
+      const k = invLerp(14.3, 15.3, t);
+      const s = ss(14.3, 15.3, t);
+      if (k < 0.35) {
+        const sub = ss(0, 0.35, k);
+        _camPos.set(lerp(2.2, 8.0, sub), lerp(1.6, 6.0, sub), lerp(4.6, -1.0, sub));
+      } else {
+        const sub = ss(0.35, 1.0, k);
+        _camPos.set(lerp(8.0, 118.1, sub), lerp(6.0, 0.6, sub), lerp(-1.0, 6.3, sub));
+      }
+      _camTgt.set(
+        lerp(_heroTargetPos.x, 120.6, s),
+        lerp(_heroTargetPos.y, 2.3, s),
+        lerp(_heroTargetPos.z, -3, s)
+      );
+      fov = 42 + 18 * Math.sin(Math.PI * k);
+    } else if (t <= 21.6) {
+      evalKeyList(KEYS_B, t, _camPos, _camTgt);
+    } else if (t < 22.45) {
+      // WHIP B -> C (21.6 - 22.45)
+      const k = invLerp(21.6, 22.45, t);
+      const s = ss(21.6, 22.45, t);
+      _camPos.set(lerp(119.0, 237.4, s), lerp(1.5, 2.5, s), lerp(4.6, -3.2, s));
+      _camTgt.set(
+        lerp(120.4, _heroTargetPos.x, s),
+        lerp(3.3, _heroTargetPos.y, s),
+        lerp(-3, _heroTargetPos.z, s)
+      );
+      rollZ = 0.12 * Math.sin(Math.PI * k);
+      fov = 42 + 16 * Math.sin(Math.PI * k);
+    } else if (t <= 36.0) {
+      evalKeyList(KEYS_C, t, _camPos, _camTgt);
+    } else if (t < 37.3) {
+      // TRANSISI C -> D (36.0 - 37.3)
+      const s = ss(36.0, 37.3, t);
+      if (t < 36.6) {
+        const sub = ss(36.0, 36.6, t);
+        _camPos.set(lerp(238.7, 240.0, sub), lerp(1.35, 5.6, sub), lerp(5.2, -0.5, sub));
+      } else {
+        const sub = ss(36.6, 37.3, t);
+        _camPos.set(lerp(240.0, 353.5, sub), lerp(5.6, 3.0, sub), lerp(-0.5, 7.0, sub));
+      }
+      _camTgt.set(lerp(240, 360, s), lerp(1.05, 1.3, s), lerp(3.6, -0.5, s));
+    } else if (t <= 41.8) {
+      const s = ss(37.3, 41.8, t);
+      _camPos.set(lerp(353.5, 356.5, s), lerp(3.0, 2.4, s), lerp(7.0, 6.2, s));
+      _camTgt.set(
+        lerp(360, _heroTargetPos.x, s),
+        lerp(1.3, _heroTargetPos.y, s),
+        lerp(-0.5, _heroTargetPos.z, s)
+      );
+    } else if (t < 42.2) {
+      // Jembatan mulus ke awal orbit D
+      const s = ss(41.8, 42.2, t);
+      evalOrbitD(42.2, _vTmp1, _vTmp2);
+      _camPos.set(lerp(356.5, _vTmp1.x, s), lerp(2.4, _vTmp1.y, s), lerp(6.2, _vTmp1.z, s));
+      _camTgt.lerpVectors(_heroTargetPos, _vTmp2, s);
+    } else if (t <= 47.1) {
+      evalOrbitD(t, _camPos, _camTgt);
+    } else {
+      // KEY D lanjut (47.1 - 56.96)
+      evalOrbitD(47.1, _vTmp1, _vTmp2);
+      const heroY = 0.55;
+      const keysDAfter = [
+        [47.1, [_vTmp1.x, _vTmp1.y, _vTmp1.z], 'HERO'],
+        [49.5, [358.9, heroY + 1.45, 4.1], 'HERO'],
+        [52.3, [359.2, heroY + 1.4, 3.7], 'HERO'],
+        [56.96, [361.9, 2.7, 5.3], [359.6, 1.35, -0.3]]
+      ];
+      evalKeyList(keysDAfter, t, _camPos, _camTgt);
     }
 
-    // Deep golden sunset lighting
-    const sunD = new THREE.DirectionalLight(0xffa94d, 2.15);
-    sunD.position.set(-4.5, 3.2, -7.5);
-    sunD.target.position.set(0, 0.9, 0.4);
-    sunD.castShadow = true;
-    gD.add(sunD, sunD.target);
+    cam.position.copy(_camPos);
+    if (controls && controls.target) {
+      controls.target.copy(_camTgt);
+    }
+    cam.lookAt(_camTgt);
+    if (rollZ !== 0) {
+      cam.rotation.z += rollZ;
+    }
+    if (Math.abs(cam.fov - fov) > 1e-3) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
 
-    const frontWarmD = new THREE.DirectionalLight(0xffd28a, 0.95);
-    frontWarmD.position.set(2.5, 3.5, 6.0);
-    frontWarmD.target.position.set(0, 1.0, 0);
-    gD.add(frontWarmD, frontWarmD.target);
-
-    const hemiD = new THREE.HemisphereLight(0xffb870, 0x4f3822, 0.85);
-    gD.add(hemiD);
-  })();
-  // =========================================================================
-  // INTERPOLATION HELPERS & CAMERA / CHOREOGRAPHY / DOM / APPLYFRAME
-  // =========================================================================
-  function clamp01(v) {
-    return v < 0 ? 0 : (v > 1 ? 1 : v);
-  }
-
-  function lerp(a, b, k) {
-    return a + (b - a) * k;
-  }
-
-  // Smootherstep (Ken Perlin 6t^5 - 15t^4 + 10t^3)
-  function ss(t) {
-    const x = clamp01(t);
-    return x * x * x * (x * (x * 6 - 15) + 10);
-  }
-
-  function stepWindow(t, start, end, ramp = 0.4) {
-    const up = ss((t - start) / ramp);
-    const down = 1 - ss((t - (end - ramp)) / ramp);
-    return clamp01(Math.min(up, down));
-  }
-
-  function sampleArray(arr, t) {
-    const f = Math.max(0, Math.min(N_FRAMES - 1, t * FPS));
-    const i0 = Math.floor(f);
-    const i1 = Math.min(N_FRAMES - 1, i0 + 1);
-    const frac = f - i0;
-    return arr[i0] + (arr[i1] - arr[i0]) * frac;
+    if (typeof window !== 'undefined') {
+      window.__focusX = _camTgt.x;
+      window.__focusZ = _camTgt.z;
+    }
   }
 
   // =========================================================================
-  // DOM CARDS CONTROLLER
+  // KARTU DOM
   // =========================================================================
-  const CARD_WINDOWS = [
-    { id: 'card-hook', start: 0.0, end: 7.4 },
-    { id: 'card-hitung', start: 7.9, end: 15.3 },
-    { id: 'card-hewan', start: 15.8, end: 24.9 },
-    { id: 'card-tidur', start: 25.4, end: 30.8 },
-    { id: 'card-tangga', start: 31.2, end: 36.5 },
-    { id: 'card-adaptasi', start: 37.0, end: 43.1 },
-    { id: 'card-berkesan', start: 43.6, end: 48.7 },
-    { id: 'card-tanya', start: 49.2, end: 54.4 },
-    { id: 'card-tease', start: 54.9, end: 59.75 }
+  const CARD_SPECS = [
+    { id: 'card-hook', start: 0.0, end: 3.91 },
+    { id: 'card-tolak', start: 3.91, end: 9.23 },
+    { id: 'card-rantai', start: 9.23, end: 14.72 },
+    { id: 'card-kurs', start: 14.72, end: 22.01 },
+    { id: 'card-super', start: 22.01, end: 29.68 },
+    { id: 'card-gaji', start: 29.68, end: 36.42 },
+    { id: 'card-inca', start: 36.42, end: 42.2 },
+    { id: 'card-berkesan', start: 42.2, end: 47.56 },
+    { id: 'card-tanya', start: 47.56, end: 52.29 },
+    { id: 'card-tease', start: 52.29, end: 56.96 }
   ];
 
   function updateCards(t) {
+    if (typeof document === 'undefined') return;
+
     const seriesEl = document.getElementById('card-series');
     if (seriesEl) {
-      seriesEl.style.opacity = '1';
-      seriesEl.style.transform = 'scale(1)';
+      if (t >= 0 && t < 52.29) {
+        const fadeOutSeries = 1 - invLerp(52.09, 52.29, t);
+        seriesEl.style.opacity = String(clamp(fadeOutSeries, 0, 1));
+        seriesEl.style.transform = 'translateY(0px) scale(1)';
+      } else {
+        seriesEl.style.opacity = '0';
+      }
     }
 
-    for (let i = 0; i < CARD_WINDOWS.length; i++) {
-      const cw = CARD_WINDOWS[i];
-      const el = document.getElementById(cw.id);
+    for (let i = 0; i < CARD_SPECS.length; i++) {
+      const c = CARD_SPECS[i];
+      const el = document.getElementById(c.id);
       if (!el) continue;
-
-      if (t < cw.start || t > cw.end) {
+      if (t < c.start || t >= c.end) {
         el.style.opacity = '0';
-        el.style.transform = 'scale(0.6)';
+        el.style.transform = 'translateY(10px) scale(0.92)';
         continue;
       }
-
-      const age = t - cw.start;
-      const rem = cw.end - t;
-
-      // Pop-in over first 0.25s: 0.6 -> 1.08 -> 1.0
-      let sc = 1.0;
-      let op = 1.0;
-      if (age < 0.25) {
-        if (age < 0.16) {
-          const k = ss(age / 0.16);
-          sc = lerp(0.6, 1.08, k);
-        } else {
-          const k = ss((age - 0.16) / 0.09);
-          sc = lerp(1.08, 1.0, k);
-        }
-        op = clamp01(age / 0.12);
-      } else if (rem < 0.20 && cw.end < TOTAL - 0.05) {
-        op = clamp01(rem / 0.20);
-        sc = lerp(0.96, 1.0, op);
-      }
-
-      el.style.opacity = op.toFixed(3);
-      el.style.transform = `scale(${sc.toFixed(4)})`;
+      const kIn = clamp((t - c.start) / 0.18, 0, 1);
+      const kOut = clamp((c.end - t) / 0.15, 0, 1);
+      const alpha = kIn * kOut;
+      const ty = (1 - kIn) * 10;
+      const sc = 0.92 + 0.08 * kIn;
+      el.style.opacity = alpha.toFixed(4);
+      el.style.transform = `translateY(${ty.toFixed(2)}px) scale(${sc.toFixed(4)})`;
     }
   }
 
   // =========================================================================
-  // EKG MONITOR CANVAS RENDERER (Set B)
+  // PIPELINE APPLYFRAME / RECORDFRAME / UPDATE
   // =========================================================================
-  function drawEKG(turboPhase, isActive) {
-    const { ekgCanvas, ekgCtx, ekgTex } = refs;
-    if (!ekgCtx) return;
-    const w = ekgCanvas.width;
-    const h = ekgCanvas.height;
-
-    ekgCtx.fillStyle = '#0a1922';
-    ekgCtx.fillRect(0, 0, w, h);
-
-    // Subtle oscilloscope grid
-    ekgCtx.strokeStyle = 'rgba(46, 196, 182, 0.16)';
-    ekgCtx.lineWidth = 1;
-    for (let gx = 0; gx < w; gx += 20) {
-      ekgCtx.beginPath(); ekgCtx.moveTo(gx, 0); ekgCtx.lineTo(gx, h); ekgCtx.stroke();
-    }
-    for (let gy = 0; gy < h; gy += 20) {
-      ekgCtx.beginPath(); ekgCtx.moveTo(0, gy); ekgCtx.lineTo(w, gy); ekgCtx.stroke();
-    }
-
-    // Moving P-QRS-T waveform synced to turboPhase (140 bpm)
-    ekgCtx.strokeStyle = isActive ? '#39ff88' : '#2ec4b6';
-    ekgCtx.lineWidth = 3;
-    ekgCtx.beginPath();
-    const midY = h * 0.54;
-    const cyclesVisible = 3.2;
-    for (let px = 0; px <= w; px += 2) {
-      const u = px / w;
-      const ph = (turboPhase - (1 - u) * cyclesVisible);
-      const c = ph - Math.floor(ph);
-      let sig = 0;
-      if (c > 0.05 && c < 0.14) {
-        sig = 0.16 * Math.sin(((c - 0.05) / 0.09) * Math.PI); // P wave
-      } else if (c >= 0.18 && c < 0.21) {
-        sig = -0.22 * Math.sin(((c - 0.18) / 0.03) * Math.PI); // Q dip
-      } else if (c >= 0.21 && c < 0.26) {
-        sig = 0.95 * Math.sin(((c - 0.21) / 0.05) * Math.PI); // R peak
-      } else if (c >= 0.26 && c < 0.30) {
-        sig = -0.34 * Math.sin(((c - 0.26) / 0.04) * Math.PI); // S dip
-      } else if (c >= 0.38 && c < 0.52) {
-        sig = 0.28 * Math.sin(((c - 0.38) / 0.14) * Math.PI); // T wave
-      }
-      const py = midY - sig * (h * 0.38);
-      if (px === 0) ekgCtx.moveTo(px, py);
-      else ekgCtx.lineTo(px, py);
-    }
-    ekgCtx.stroke();
-    ekgTex.needsUpdate = true;
-  }
-
-  // =========================================================================
-  // HERO CHOREOGRAPHY & EXPRESSIONS
-  // =========================================================================
-  function updateHeroExpression(t) {
-    const RAMP = 0.35;
-    let targetName = 'normal';
-    let k = 0;
-
-    const windows = [
-      { name: 'kaget', s: 0.0, e: 4.2 },
-      { name: 'kagum', s: 17.0, e: 24.0 },
-      { name: 'berusaha', s: 25.4, e: 30.8 },
-      { name: 'berusaha', s: 31.6, e: 35.8 },
-      { name: 'kagum', s: 38.0, e: 43.0 },
-      { name: 'lega', s: 43.6, e: 59.75 }
-    ];
-
-    for (let i = 0; i < windows.length; i++) {
-      const w = windows[i];
-      if (t >= w.s - RAMP && t <= w.e + RAMP) {
-        const up = ss((t - (w.s - RAMP)) / RAMP);
-        const down = w.e >= 59.7 ? 1.0 : (1 - ss((t - w.e) / RAMP));
-        const val = clamp01(Math.min(up, down));
-        if (val > k) {
-          k = val;
-          targetName = w.name;
-        }
-      }
-    }
-    refs.setExpression(refs.hero, targetName, k);
-  }
-
-  function updateHeroChoreography(t, turboWave) {
-    const h = refs.hero;
-    const { head, armL, armR, legL, legR } = h.userData;
-
-    // Reset default joint angles before blending pose
-    h.rotation.set(0, 0, 0);
-    head.rotation.set(0, 0, 0);
-    armL.rotation.set(0, 0, 0);
-    armR.rotation.set(0, 0, 0);
-    legL.rotation.set(0, 0, 0);
-    legR.rotation.set(0, 0, 0);
-
-    // -----------------------------------------------------------------------
-    // SET A (0 - 15.79s)
-    // -----------------------------------------------------------------------
-    if (t < 15.79) {
-      const standBlend = 1.0; // hero stands on the floor beside the bed for all of Set A
-      const px = -0.30;
-      const py = Math.abs(Math.sin(t * 2.2)) * 0.012;
-      const pz = 1.95;
-      h.position.set(SET_X.A + px, py, pz);
-      legL.rotation.x = 0;
-      legR.rotation.x = 0;
-
-      // Turn alternately toward camera (0) and odometer (+x, ry ~ 0.95) after standing
-      const lookOdo = standBlend * stepWindow(t, 7.3, 12.2, 0.45);
-      h.rotation.y = lerp(0.12, 0.98, lookOdo);
-      head.rotation.y = lerp(0.0, 0.25, lookOdo);
-
-      // Seated: both hands pressed to chest, torso leaning slightly with heartbeat
-      h.rotation.x = 0.05 + turboWave * 0.03;
-      armL.rotation.set(-1.02, 0.06, 0.18);
-      armR.rotation.set(-1.02, -0.06, -0.18);
-      return;
-    }
-
-    // -----------------------------------------------------------------------
-    // SET B (15.79 - 36.99s)
-    // -----------------------------------------------------------------------
-    if (t < 36.99) {
-      // Sub-phase B1/B2: observing diorama (15.79 - 24.95)
-      if (t < 24.95) {
-        const drift = ss((t - 16.5) / 8.0);
-        const px = lerp(-0.55, 0.35, drift);
-        const pz = -2.78;
-        h.position.set(SET_X.B + px, 0, pz);
-        h.rotation.y = 0.15 - drift * 0.1; // presenter behind the diorama table, facing camera (+z)
-
-        // Pointing down at the animal row on 20.5 - 22.5
-        const pointK = stepWindow(t, 20.5, 22.5, 0.4);
-        armR.rotation.set(lerp(-0.15, -0.72, pointK), lerp(0, 0.3, pointK), -0.12);
-        armL.rotation.set(-0.12, 0, 0.10);
-        head.rotation.x = -0.06;
-        return;
-      }
-
-      // Sub-phase B3/B4: lying on lab bed (-2.4, 0, -0.6) 24.95 - 29.6, then sitting up 29.6 - 31.3
-      if (t < 31.3) {
-        const sitUp = ss((t - 29.5) / 0.45);
-        // Lying supine on bed pad (top y ~ 0.66), head near pillow (-z), feet toward +z
-        const px = lerp(-4.3, -3.75, sitUp);
-        const py = lerp(0.76, 0.34, sitUp);
-        const pz = lerp(1.71, 0.75, sitUp);
-        h.position.set(SET_X.B + px, py, pz);
-
-        // Lying: rotated -PI/2 around X (head at -z, feet at +z); sitting: upright facing +x toward coffee
-        h.rotation.x = lerp(-Math.PI / 2, 0.0, sitUp);
-        h.rotation.y = lerp(0.0, Math.PI / 2, sitUp);
-
-        // Rapid chest rise/fall synced to TURBO array while lying
-        h.position.y += (1 - sitUp) * turboWave * 0.024;
-        armL.rotation.set(lerp(0.05, -0.35, sitUp), 0, lerp(0.14, 0.12, sitUp));
-        armR.rotation.set(lerp(0.05, -0.35, sitUp), 0, lerp(-0.14, -0.12, sitUp));
-        legL.rotation.x = lerp(0.0, -1.35, sitUp);
-        legR.rotation.x = lerp(0.0, -1.35, sitUp);
-        return;
-      }
-
-      // Sub-phase B5: climbing 4-step staircase at (3.0, 0, -0.6) during 31.3 - 35.4
-      if (t < 35.4) {
-        const climbProg = clamp01((t - 31.5) / 3.2);
-        const stepIdx = Math.min(4, climbProg * 4.2);
-        const curY = Math.min(0.88, stepIdx * 0.22);
-        const curZ = -0.45 - Math.min(1.08, stepIdx * 0.27);
-        const isClimbing = t >= 31.5 && t < 34.7 ? 1 : 0;
-        const gait = Math.sin(t * 7.5) * isClimbing;
-
-        h.position.set(SET_X.B + 3.0, curY + Math.abs(gait) * 0.02, curZ);
-        h.rotation.y = Math.PI; // facing up stairs (-z)
-        h.rotation.x = 0.14 * isClimbing;
-
-        legL.rotation.x = gait * 0.55;
-        legR.rotation.x = -gait * 0.55;
-        // Hand holding stair rail / reaching forward
-        armR.rotation.set(-0.65 - gait * 0.25, 0, -0.22);
-        armL.rotation.set(-0.35 + gait * 0.35, 0, 0.16);
-        return;
-      }
-
-      // Sub-phase B6: descending and standing near dining table (-0.6, 0, -2.6) during 35.4 - 36.99
-      const toTable = ss((t - 35.4) / 0.45);
-      h.position.set(
-        SET_X.B + lerp(2.2, -1.55, toTable),
-        lerp(0.44, 0.0, toTable),
-        lerp(-0.9, -2.05, toTable)
-      );
-      h.rotation.y = -2.27; // facing dining table
-      armL.rotation.set(-0.25, 0, 0.14);
-      armR.rotation.set(-0.45, 0, -0.14);
-      return;
-    }
-
-    // -----------------------------------------------------------------------
-    // SET C (36.99 - 49.16s)
-    // -----------------------------------------------------------------------
-    if (t < 49.16) {
-      // L6 jogging 37.44 - 40.6, stopping to admire growing heart 40.6 - 43.13, relaxed standing 43.13+
-      const jogBlend = 1 - ss((t - 40.45) / 0.4);
-      const jogProgress = clamp01((t - 37.44) / (40.6 - 37.44));
-      const pz = lerp(3.4, 0.45, ss(jogProgress));
-      const jogFreq = 9.2;
-      const swing = Math.sin(t * jogFreq) * jogBlend;
-      const bounce = Math.abs(Math.sin(t * jogFreq)) * 0.045 * jogBlend;
-
-      h.position.set(SET_X.C + 0.0, bounce, pz);
-
-      // Facing -z slightly angled while jogging, turning toward floating heart (-x) in C2, then +z/park in C3/C4
-      const lookHeart = stepWindow(t, 40.5, 43.3, 0.4);
-      const relaxedTurn = ss((t - 43.15) / 0.45);
-      h.rotation.y = lerp(Math.PI - 0.25, -Math.PI * 0.45, lookHeart);
-      if (relaxedTurn > 0) {
-        h.rotation.y = lerp(h.rotation.y, 0.25 + Math.sin(t * 0.6) * 0.25, relaxedTurn);
-        head.rotation.y = Math.sin(t * 0.85) * 0.28 * relaxedTurn; // glancing at pulsing park lamps
-      }
-
-      legL.rotation.x = swing * 0.68;
-      legR.rotation.x = -swing * 0.68;
-      armL.rotation.set(-0.55 * jogBlend - swing * 0.62, 0, 0.16);
-      armR.rotation.set(-0.55 * jogBlend + swing * 0.62, 0, -0.16);
-      h.rotation.x = 0.08 * jogBlend;
-      return;
-    }
-
-    // -----------------------------------------------------------------------
-    // SET D (49.16 - 59.75s)
-    // -----------------------------------------------------------------------
-    h.position.set(SET_X.D + 0.0, 0.0, 0.95);
-    h.rotation.y = 0.0; // facing camera (+z)
-
-    const proudPose = ss((t - 54.75) / 0.45);
-    // L8 questioning gesture (alternating open palms) -> L9 proud closing pose pointing gently toward statue/coins
-    const askWave = Math.sin(t * 2.8) * (1 - proudPose);
-    armL.rotation.set(
-      lerp(-0.48 + askWave * 0.18, -0.18, proudPose),
-      0,
-      lerp(0.28 + Math.max(0, askWave) * 0.14, 0.16, proudPose)
-    );
-    armR.rotation.set(
-      lerp(-0.48 - askWave * 0.18, -0.78, proudPose),
-      lerp(0, -0.45, proudPose),
-      lerp(-0.28 - Math.max(0, -askWave) * 0.14, -0.35, proudPose)
-    );
-    head.rotation.y = lerp(Math.sin(t * 1.1) * 0.08, 0.06, proudPose);
-  }
-
-  // =========================================================================
-  // CAMERA TABLE & CONTINUOUS TRANSITIONS (T1, T2, T3)
-  // =========================================================================
-  const camPos = new THREE.Vector3();
-  const camLook = new THREE.Vector3();
-
-  function evaluateCamera(t) {
-    let fov = 42;
-
-    // --- SET A & T1 ---
-    if (t < 3.6) {
-      // A1 0.0 - 3.6 low push-in (Frame 0 = Poster)
-      const k = ss(t / 3.6);
-      camPos.set(
-        SET_X.A + lerp(0.10, 0.05, k),
-        lerp(1.35, 1.42, k),
-        lerp(5.6, 4.8, k)
-      );
-      camLook.set(SET_X.A + 0.05, 1.30, 1.60);
-    } else if (t < 7.5) {
-      // A2 3.6 - 7.5 gentle orbit
-      const k = ss((t - 3.6) / (7.5 - 3.6));
-      camPos.set(
-        SET_X.A + lerp(0.05, 1.6, k),
-        lerp(1.42, 1.55, k),
-        lerp(4.8, 3.6, k)
-      );
-      camLook.set(SET_X.A + lerp(0.05, -0.30, k), lerp(1.30, 1.3, k), lerp(1.60, 1.90, k));
-    } else if (t < 11.5) {
-      // A3 7.5 - 11.5 crane sweep across hero to mechanical odometer
-      const k = ss((t - 7.5) / (11.5 - 7.5));
-      camPos.set(
-        SET_X.A + lerp(1.6, -2.3, k),
-        lerp(1.55, 2.0, k),
-        lerp(3.6, 3.4, k)
-      );
-      camLook.set(
-        SET_X.A + lerp(-0.30, 3.4, k),
-        lerp(1.3, 1.9, k),
-        lerp(1.9, -1.2, k)
-      );
-    } else if (t < 15.35) {
-      // A4 11.5 - 15.35 push toward doorway (0, 1.7, -3.2)
-      const k = ss((t - 11.5) / (15.35 - 11.5));
-      camPos.set(
-        SET_X.A + lerp(-2.3, 0.3, k),
-        lerp(2.0, 1.6, k),
-        lerp(3.4, 2.6, k)
-      );
-      camLook.set(
-        SET_X.A + lerp(3.4, 0.0, k),
-        lerp(1.9, 1.7, k),
-        lerp(-1.2, -3.2, k)
-      );
-    } else if (t < 16.24) {
-      // T1 15.35 - 16.24 DOLLY-ZOOM FLY-THROUGH DOORWAY A -> B+(0.3, 1.6, 5.2)
-      const u = clamp01((t - 15.35) / (16.24 - 15.35));
-      const k = ss(u);
-      // FOV 42 -> 58 -> 42
-      fov = 42 + 16 * Math.sin(u * Math.PI);
-
-      if (u < 0.45) {
-        // Dash straight through Set A doorway (x=0, y=1.6, z: 2.6 -> -4.2)
-        const u1 = ss(u / 0.45);
-        camPos.set(
-          SET_X.A + lerp(0.3, 0.0, u1),
-          1.6,
-          lerp(2.6, -4.2, u1)
-        );
-        camLook.set(SET_X.A + 0.0, 1.62, camPos.z - 4.5);
-      } else {
-        // Sweep across world X from A to B+(0.3, 1.6, 5.2) looking forward into lab
-        const u2 = ss((u - 0.45) / 0.55);
-        camPos.set(
-          lerp(SET_X.A, SET_X.B + 0.3, u2),
-          1.6,
-          lerp(-4.2, 5.2, u2)
-        );
-        camLook.set(
-          lerp(SET_X.A + 4.0, SET_X.B + 1.0, u2),
-          lerp(1.6, 1.25, u2),
-          lerp(-4.2, -1.6, u2)
-        );
-      }
-    }
-
-    // --- SET B & T2 ---
-    else if (t < 19.6) {
-      // B1 16.24 - 19.6 push-in lab (continuous from T1 end B+(0.3, 1.6, 5.2))
-      const k = ss((t - 16.24) / (19.6 - 16.24));
-      camPos.set(
-        SET_X.B + lerp(0.3, -0.5, k),
-        lerp(1.6, 1.45, k),
-        lerp(5.2, 2.6, k)
-      );
-      camLook.set(SET_X.B + -0.7, 1.2, -1.8);
-    } else if (t < 24.9) {
-      // B2 19.6 - 24.9 pan along the diorama row (pow ease: row enters early)
-      const k = Math.pow(clamp01((t - 19.6) / (24.9 - 19.6)), 0.75);
-      camPos.set(
-        SET_X.B + lerp(-0.5, 2.7, k),
-        lerp(1.45, 1.4, k),
-        lerp(2.6, 2.2, k)
-      );
-      camLook.set(
-        SET_X.B + lerp(-0.7, 2.85, k),
-        lerp(1.2, 1.3, k),
-        lerp(-1.8, -1.5, k)
-      );
-    } else if (t < 28.4) {
-      // B3 24.9 - 28.4 two-phase: fast approach to bedside, slow side drift
-      const u3 = clamp01((t - 24.9) / (28.4 - 24.9));
-      if (u3 < 0.37) {
-        const k = ss(u3 / 0.37);
-        camPos.set(
-          SET_X.B + lerp(2.7, -5.6, k),
-          lerp(1.4, 2.05, k),
-          lerp(2.2, 2.6, k)
-        );
-        camLook.set(
-          SET_X.B + lerp(2.85, -4.25, k),
-          lerp(1.3, 0.7, k),
-          lerp(-1.5, 0.85, k)
-        );
-      } else {
-        const k = ss((u3 - 0.37) / 0.63);
-        camPos.set(
-          SET_X.B + lerp(-5.6, -5.9, k),
-          lerp(2.05, 1.95, k),
-          lerp(2.6, 2.0, k)
-        );
-        camLook.set(
-          SET_X.B + -4.25,
-          lerp(0.7, 0.68, k),
-          lerp(0.85, 0.8, k)
-        );
-      }
-    } else if (t < 31.2) {
-      // B4 28.4 - 31.2 two-phase: hold on sitting hero, push to coffee cup
-      const u4 = clamp01((t - 28.4) / (31.2 - 28.4));
-      if (u4 < 0.4) {
-        const k = ss(u4 / 0.4);
-        camPos.set(
-          SET_X.B + lerp(-5.9, -4.7, k),
-          lerp(1.95, 1.5, k),
-          lerp(2.0, 2.05, k)
-        );
-        camLook.set(
-          SET_X.B + lerp(-4.25, -3.8, k),
-          lerp(0.68, 1.3, k),
-          lerp(0.8, 0.8, k)
-        );
-      } else {
-        const k = ss((u4 - 0.4) / 0.6);
-        camPos.set(
-          SET_X.B + lerp(-4.7, -0.9, k),
-          lerp(1.5, 1.3, k),
-          lerp(2.05, 1.4, k)
-        );
-        camLook.set(
-          SET_X.B + lerp(-3.8, -1.2, k),
-          lerp(1.3, 0.98, k),
-          lerp(0.8, -0.1, k)
-        );
-      }
-    } else if (t < 34.6) {
-      // B5 31.2 - 34.6 tracking staircase + vertical liquid gauge
-      const k = ss((t - 31.2) / (34.6 - 31.2));
-      camPos.set(
-        SET_X.B + lerp(1.6, 2.2, k),
-        lerp(1.25, 1.75, k),
-        lerp(2.8, 0.8, k)
-      );
-      camLook.set(SET_X.B + 3.25, lerp(0.9, 1.1, k), -0.75);
-    } else if (t < 36.55) {
-      // B6 34.6 - 36.55 orbit up to dining table
-      const k = ss((t - 34.6) / (36.55 - 34.6));
-      camPos.set(
-        SET_X.B + lerp(2.2, 0.6, k),
-        lerp(1.75, 2.0, k),
-        lerp(0.8, 3.6, k)
-      );
-      camLook.set(
-        SET_X.B + lerp(3.25, -2.2, k),
-        lerp(1.1, 0.9, k),
-        lerp(-0.75, -2.6, k)
-      );
-    } else if (t < 37.44) {
-      // T2 36.55 - 37.44 WHIP-PAN (100 deg fast yaw in 0.7s, FOV 42 -> 60 -> 42)
-      const u = clamp01((t - 36.55) / (37.44 - 36.55));
-      const k = ss(u);
-      fov = 42 + 18 * Math.sin(u * Math.PI);
-
-      camPos.set(
-        lerp(SET_X.B + 0.6, SET_X.C + 1.4, k),
-        lerp(2.0, 1.7, k),
-        lerp(3.6, 5.4, k)
-      );
-
-      // Whip yaw sweep (100 deg = 1.745 rad)
-      const whipYaw = ss(clamp01(u / 0.78)) * 1.745;
-      const baseLookX = lerp(SET_X.B - 0.6, SET_X.C + 0.0, k);
-      const baseLookY = lerp(0.9, 1.25, k);
-      const baseLookZ = lerp(-2.6, 2.8, k);
-      const dx = baseLookX - camPos.x;
-      const dz = baseLookZ - camPos.z;
-      const sweepOffset = Math.sin(whipYaw) * 3.8 * (1 - k);
-      camLook.set(
-        camPos.x + dx + sweepOffset,
-        baseLookY,
-        camPos.z + dz
-      );
-    }
-
-    // --- SET C & T3 ---
-    else if (t < 40.6) {
-      // C1 37.44 - 40.6 tracking jogging + growing floating heart
-      const k = ss((t - 37.44) / (40.6 - 37.44));
-      camPos.set(
-        SET_X.C + lerp(1.4, 2.7, k),
-        lerp(1.7, 1.55, k),
-        lerp(5.4, 1.6, k)
-      );
-      const heroZ = lerp(3.4, 0.45, k);
-      camLook.set(SET_X.C - 0.25, 1.25, heroZ);
-    } else if (t < 43.13) {
-      // C2 40.6 - 43.13 push-in to growing heart
-      const k = ss((t - 40.6) / (43.13 - 40.6));
-      camPos.set(
-        SET_X.C + lerp(2.7, 1.3, k),
-        lerp(1.55, 1.5, k),
-        lerp(1.6, 2.8, k)
-      );
-      camLook.set(
-        SET_X.C + lerp(-0.25, -0.75, k),
-        lerp(1.25, 1.4, k),
-        0.45
-      );
-    } else if (t < 46.2) {
-      // C3 43.13 - 46.2 orbit pulsing park
-      const k = ss((t - 43.13) / (46.2 - 43.13));
-      camPos.set(
-        SET_X.C + lerp(1.3, -3.4, k),
-        lerp(1.5, 2.3, k),
-        lerp(2.8, 5.2, k)
-      );
-      camLook.set(
-        SET_X.C + lerp(-0.3, 0.0, k),
-        lerp(1.35, 1.3, k),
-        0.35
-      );
-    } else if (t < 48.72) {
-      // C4 46.2 - 48.72 crane rise toward park heart statue C+(0, 2.0, -2.6)
-      const k = ss((t - 46.2) / (48.72 - 46.2));
-      camPos.set(
-        SET_X.C + lerp(-3.4, 0.8, k),
-        lerp(2.3, 2.6, k),
-        lerp(5.2, 4.8, k)
-      );
-      camLook.set(
-        SET_X.C + 0.0,
-        lerp(1.3, 2.0, k),
-        lerp(0.4, -2.6, k)
-      );
-    } else if (t < 49.61) {
-      // T3 48.72 - 49.61 FLY-THROUGH OVER HEART STATUE C -> D+(3.0, 1.8, 4.4)
-      const u = clamp01((t - 48.72) / (49.61 - 48.72));
-      const k = ss(u);
-      fov = 42 + 12 * Math.sin(u * Math.PI);
-      const arcLift = Math.sin(u * Math.PI) * 2.4;
-
-      camPos.set(
-        lerp(SET_X.C + 0.8, SET_X.D + 3.0, k),
-        lerp(2.6, 1.8, k) + arcLift,
-        lerp(4.8, 4.4, k) - Math.sin(u * Math.PI) * 6.5
-      );
-      camLook.set(
-        lerp(SET_X.C + 2.5, SET_X.D + 0.0, k),
-        lerp(2.1, 1.4, k) + arcLift * 0.35,
-        lerp(-2.6, 0.4, k)
-      );
-    }
-
-    // --- SET D ---
-    else if (t < 52.2) {
-      // D1 49.61 - 52.2 slow orbit
-      const k = ss((t - 49.61) / (52.2 - 49.61));
-      camPos.set(
-        SET_X.D + lerp(3.0, 2.0, k),
-        lerp(1.8, 1.65, k),
-        lerp(4.4, 3.4, k)
-      );
-      camLook.set(SET_X.D + 0.1, 1.42, 0.9);
-    } else if (t < 54.9) {
-      // D2 52.2 - 54.9 push-in
-      const k = ss((t - 52.2) / (54.9 - 52.2));
-      camPos.set(
-        SET_X.D + lerp(2.0, 1.0, k),
-        lerp(1.65, 1.55, k),
-        3.4
-      );
-      camLook.set(SET_X.D + 0.15, lerp(1.42, 1.46, k), 0.95);
-    } else {
-      // D3 54.9 - 59.75 CLOSING POSTER (slow linear drift)
-      const k = clamp01((t - 54.9) / (59.75 - 54.9));
-      camPos.set(
-        SET_X.D + lerp(1.0, 0.35, k),
-        lerp(1.55, 1.5, k),
-        lerp(3.4, 4.55, k)
-      );
-      camLook.set(SET_X.D + 0.30, lerp(1.46, 1.47, k), 0.9);
-    }
-
-    const app = window.__app;
-    if (app && app.camera) {
-      app.camera.position.copy(camPos);
-      if (Math.abs(app.camera.fov - fov) > 0.01) {
-        app.camera.fov = fov;
-        app.camera.updateProjectionMatrix();
-      }
-      app.camera.lookAt(camLook);
-    }
-  }
-
-  // =========================================================================
-  // MAIN FRAME EVALUATION (DETERMINISTIC IN t)
-  // =========================================================================
-  function applyFrame(rawT) {
-    const t = Math.max(0, Math.min(TOTAL, Number.isFinite(rawT) ? rawT : 0));
-
-    // Sample precomputed physics arrays
-    const turboWave = sampleArray(beatTurboWave, t);
-    const turboPhase = sampleArray(beatTurboPhase, t);
-    const normalWave = sampleArray(beatNormalWave, t);
-    const normalPhase = sampleArray(beatNormalPhase, t);
-    const wheelAngle = sampleArray(wheelAngleArr, t);
-    const ripplePhase = sampleArray(ripplePhaseArr, t);
-
-    const turboScale = 1 + 0.09 * turboWave;
-    const normalScale = 1 + 0.09 * normalWave;
-
-    // 1. Set A animations (giant heart, odometer drums, curtains, dust motes)
-    if (refs.giantHeartA) {
-      refs.giantHeartA.scale.setScalar(refs.giantHeartA.userData.baseScale * turboScale);
-      refs.giantHeartA.rotation.y = Math.sin(t * 0.75) * 0.22;
-      refs.giantHeartA.position.y = 1.45 + Math.sin(t * 1.8) * 0.03;
-    }
-    if (refs.heartRingA) {
-      refs.heartRingA.scale.setScalar(1 + 0.14 * turboWave);
-      refs.heartRingA.material.opacity = 0.45 + 0.35 * turboWave;
-    }
-    if (refs.odometerDrums.length === 3) {
-      // Spins progressively faster during L2 (7.92 - 15.35)
-      const l2Boost = t > 7.5 ? Math.pow(Math.max(0, t - 7.5), 1.85) * 0.95 : 0;
-      const baseRot = t * 1.1 + l2Boost;
-      refs.odometerDrums[0].rotation.x = baseRot * 0.1;
-      refs.odometerDrums[1].rotation.x = baseRot * 1.0;
-      refs.odometerDrums[2].rotation.x = baseRot * 10.0;
-    }
-    for (let c = 0; c < refs.curtainsA.length; c++) {
-      refs.curtainsA[c].rotation.z = Math.sin(t * 1.3 + c * 1.4) * 0.035;
-    }
-    for (let m = 0; m < refs.dustMotesA.length; m++) {
-      const mt = refs.dustMotesA[m];
-      const ud = mt.userData;
-      mt.position.x = ud.bx + Math.sin(t * ud.speed + ud.phase) * 0.12;
-      mt.position.y = ud.by + Math.cos(t * ud.speed * 0.8 + ud.phase) * 0.09;
-    }
-
-    // 2. Set B animations (whale orb, mouse wheel, hummingbird, normal heart, EKG, coffee ripples, gauge)
-    if (refs.whaleOrb) {
-      const whaleWave = pulseWave(normalPhase / 7);
-      refs.whaleOrb.scale.setScalar(1 + 0.12 * whaleWave);
-    }
-    if (refs.mouseWheel) {
-      refs.mouseWheel.rotation.z = -wheelAngle;
-      if (refs.mouseBody && t >= 17.0) {
-        refs.mouseBody.position.y = 1.045 + Math.abs(Math.sin(wheelAngle * 4)) * 0.008;
-      }
-    }
-    if (refs.hummingWings.length > 0) {
-      const wingOsc = Math.sin(t * 40 * Math.PI * 2) * 0.65;
-      refs.hummingWings[0].rotation.x = wingOsc;
-      refs.hummingWings[1].rotation.x = -wingOsc;
-    }
-    if (refs.hummingOrb) {
-      const humWave = pulseWave(turboPhase * 9);
-      refs.hummingOrb.scale.setScalar(1 + 0.06 * humWave);
-    }
-    if (refs.compHeartB) {
-      refs.compHeartB.scale.setScalar(refs.compHeartB.userData.baseScale * normalScale);
-    }
-    if (t >= 15.3 && t <= 37.5) {
-      drawEKG(turboPhase, t >= 25.0 && t <= 31.3);
-    }
-    for (let r = 0; r < refs.coffeeRings.length; r++) {
-      const ring = refs.coffeeRings[r];
-      const rp = (ripplePhase + r * 0.33) % 1;
-      const rScale = 0.6 + rp * 2.5;
-      ring.scale.setScalar(rScale);
-      ring.position.y = 0.694 + Math.sin(ripplePhase * Math.PI * 2 + r) * 0.004;
-      ring.material.opacity = (t >= 25.4 ? 0.75 : 0.15) * (1 - rp);
-    }
-    if (refs.gaugeLiquid) {
-      // Rises following hero effort during L5 (31.24 - 36.55)
-      const effortK = ss((t - 31.4) / 3.4) * (1 - 0.18 * ss((t - 35.4) / 1.1));
-      refs.gaugeLiquid.scale.y = lerp(0.18, 0.94, effortK);
-    }
-
-    // 3. Set C animations (statue heart, hero growing heart, pulsing lamps, clouds, walkers, leaves)
-    if (refs.statueHeartC) {
-      refs.statueHeartC.scale.setScalar(refs.statueHeartC.userData.baseScale * turboScale);
-    }
-    if (refs.heroHeartC) {
-      const growK = ss((t - 37.44) / (43.0 - 37.44));
-      const baseH = lerp(0.45, 0.85, growK);
-      const jogZ = lerp(3.4, 0.45, ss(clamp01((t - 37.44) / (40.6 - 37.44))));
-      refs.heroHeartC.position.set(-0.68, 1.38 + Math.sin(t * 2.6) * 0.03, jogZ);
-      refs.heroHeartC.scale.setScalar(baseH * turboScale);
-      refs.heroHeartC.rotation.y = t * 0.65;
-    }
-    for (let l = 0; l < refs.parkLampsC.length; l++) {
-      refs.parkLampsC[l].material.emissiveIntensity = 0.45 + 1.35 * turboWave;
-    }
-    for (let c = 0; c < refs.cloudsC.length; c++) {
-      const cl = refs.cloudsC[c];
-      cl.position.x = cl.userData.bx + ((t * cl.userData.speed) % 14) - 2.0;
-    }
-    for (let w = 0; w < refs.bgWalkersC.length; w++) {
-      const wk = refs.bgWalkersC[w];
-      const cfg = wk.userData.walkCfg;
-      const span = cfg.endX - cfg.startX;
-      const cycle = ((t * cfg.speed + cfg.phase) % 2);
-      const u = cycle <= 1 ? cycle : 2 - cycle;
-      wk.position.set(cfg.startX + span * u, 0, cfg.z);
-      wk.rotation.y = (cycle <= 1 ? 1 : -1) * (span >= 0 ? Math.PI / 2 : -Math.PI / 2);
-      const stepOsc = Math.sin(t * 5.2 + cfg.phase);
-      wk.userData.legL.rotation.x = stepOsc * 0.42;
-      wk.userData.legR.rotation.x = -stepOsc * 0.42;
-      wk.userData.armL.rotation.x = -stepOsc * 0.32;
-      wk.userData.armR.rotation.x = stepOsc * 0.32;
-    }
-    for (let lf = 0; lf < refs.fallingLeavesC.length; lf++) {
-      const leaf = refs.fallingLeavesC[lf];
-      const ud = leaf.userData;
-      const drop = (t * ud.fallSpeed + ud.phase) % 3.0;
-      leaf.position.y = 3.1 - drop;
-      leaf.position.x = ud.bx + Math.sin(t * 1.6 + ud.phase) * ud.swayAmp;
-      leaf.rotation.set(t * 1.4 + ud.phase, t * 1.1, Math.sin(t * 2 + ud.phase) * 0.6);
-    }
-
-    // 4. Set D animations (giant heart statue, sunset clouds, floating fading coins in L9)
-    if (refs.statueHeartD) {
-      refs.statueHeartD.scale.setScalar(refs.statueHeartD.userData.baseScale * turboScale);
-    }
-    for (let c = 0; c < refs.cloudsD.length; c++) {
-      const cl = refs.cloudsD[c];
-      cl.position.x = cl.userData.bx + t * cl.userData.speed * 0.35;
-    }
-    const coinFloatK = ss((t - 54.9) / 4.2);
-    for (let cn = 0; cn < refs.coinsD.length; cn++) {
-      const coin = refs.coinsD[cn];
-      const ud = coin.userData;
-      coin.position.y = ud.by + coinFloatK * (0.65 + ud.liftRate * 1.45) + Math.sin(t * 1.4 + ud.phase) * 0.03 * coinFloatK;
-      coin.position.x = ud.bx + coinFloatK * 0.55;
-      coin.rotation.y = ud.bry + coinFloatK * 0.85;
-      coin.rotation.z = ud.brz + Math.sin(t * 1.2 + ud.phase) * 0.14 * coinFloatK;
-      coin.material.opacity = lerp(1.0, 0.25, coinFloatK);
-    }
-
-    // 5. Hero pose, expressions, camera, and DOM cards
-    updateHeroChoreography(t, turboWave);
+  function applyFrame(tRaw) {
+    const t = clamp(tRaw, 0, TOTAL);
+    updateHeroAndProps(t);
+    updatePropsAndNPCs(t);
     updateHeroExpression(t);
-    evaluateCamera(t);
+    updateCamera(t);
     updateCards(t);
+    hero.update(t);
   }
 
   function recordFrame(tt) {
     applyFrame(tt + TOFF);
   }
 
-  function update(dt, elapsed) {
-    if (Number.isFinite(elapsed)) {
-      applyFrame((elapsed % TOTAL) + TOFF);
+  let previewStartNow = null;
+  function update(now) {
+    if (previewStartNow === null) {
+      previewStartNow = now;
     }
+    const elapsed = (now - previewStartNow) % TOTAL;
+    applyFrame(elapsed);
   }
 
-  // Initialize deterministic frame 0
   applyFrame(0);
 
-  return { group: root, recordFrame, update };
+  return { group, recordFrame, update };
 }

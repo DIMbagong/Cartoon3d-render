@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Jantung Manusia Berdetak Dua Kali Lebih Cepat Sejak Lahir? · Seri Tubuh #5 · three.js</title>
+  <title>Bagaimana Jika Manusia Tidak Butuh Uang Sama Sekali? · Uang &amp; Hidup #1 · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -12,9 +12,9 @@
     } }
   </script>
   <style>
-    :root { color-scheme: light; --ink: #20303a; }
+    :root { color-scheme: light; --ink: #22312a; --series: #17663c; --accent: #b3762a; }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: #0d0f12; overflow: hidden; }
+    html, body { margin: 0; height: 100%; background: #10151c; overflow: hidden; }
     canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
     .title { position: fixed; left: 20px; top: 18px; color: #fff; font: 600 20px/1.15 ui-sans-serif, system-ui, sans-serif;
       text-shadow: 0 1px 10px rgba(0,0,0,.4); pointer-events: none; }
@@ -24,53 +24,55 @@
     .bar button { appearance: none; border: 0; border-radius: 999px; padding: 9px 14px; min-height: 40px;
       font: 500 13px/1 ui-sans-serif, system-ui, sans-serif; color: #f4efe6; background: transparent; cursor: pointer; }
     .bar button[aria-pressed="true"] { background: rgba(255,255,255,.16); }
-    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0f12; color: #9aa;
+    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #10151c; color: #9aa;
       font: 14px ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease; }
     #loader.done { opacity: 0; pointer-events: none; }
     .ocard { position: fixed; z-index: 5; opacity: 0; pointer-events: none; background: rgba(255,255,255,.96);
       color: var(--ink); border-radius: 16px; box-shadow: 0 10px 34px rgba(20,35,50,.28);
       font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; will-change: transform, opacity; }
-    #card-series { left: 36px; top: 20px; padding: 9px 18px; border-radius: 999px; background: #b03a2e; color: #ffffff;
-      font-size: 21px; font-weight: 800; letter-spacing: .06em; opacity: 1; }
+    #card-series { left: 36px; top: 20px; padding: 9px 18px; border-radius: 999px; background: var(--series); color: #ffffff;
+      font-size: 21px; font-weight: 800; letter-spacing: .06em; opacity: 1; border: 2px solid #e9b44c; }
     #card-hook { left: 36px; right: 36px; top: 64px; padding: 26px 28px; }
     #card-hook .big { font-size: 41px; font-weight: 800; line-height: 1.14; letter-spacing: .005em; }
-    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b03a2e; }
+    #card-hook .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: var(--series); }
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b72; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-hitung { left: 36px; top: 64px; }
-    #card-hewan { left: 36px; top: 64px; max-width: 520px; }
-    #card-tidur { left: 36px; top: 64px; max-width: 540px; }
-    #card-tangga { left: 36px; top: 64px; max-width: 540px; }
-    #card-adaptasi { left: 36px; top: 64px; max-width: 520px; }
+    #card-tolak { left: 36px; top: 64px; max-width: 540px; }
+    #card-rantai { left: 36px; top: 64px; max-width: 540px; }
+    #card-kurs { left: 36px; top: 64px; }
+    #card-super { left: 36px; top: 64px; }
+    #card-gaji { left: 36px; top: 64px; max-width: 560px; }
+    #card-inca { left: 36px; top: 64px; max-width: 540px; }
     #card-berkesan { left: 36px; top: 64px; max-width: 520px; }
     #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
     #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
-    #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: #b03a2e; }
+    #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: var(--series); }
     #card-tease { left: 36px; right: 36px; top: 64px; padding: 26px 28px; text-align: center; }
     #card-tease .big { font-size: 36px; font-weight: 800; line-height: 1.22; }
-    #card-tease .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: #b03a2e; }
-    #card-tease .ep { font-size: 19px; font-weight: 800; letter-spacing: .14em; color: #b03a2e; }
+    #card-tease .sub { margin-top: 10px; font-size: 21px; font-weight: 600; color: var(--series); }
+    #card-tease .ep { font-size: 19px; font-weight: 800; letter-spacing: .14em; color: var(--accent); }
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Jantung turbo prosedural three.js"></canvas>
-  <div class="title">Jantung Turbo — Seri Tubuh #5<small>open-3d-skills · three.js prosedural</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Pasar barter prosedural three.js"></canvas>
+  <div class="title">Tak Butuh Uang — Uang &amp; Hidup #1<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama</small></div>
   <nav class="bar" aria-label="Light">
-    <button data-light="morning">Morning</button>
-    <button data-light="golden">Golden hour</button>
+    <button data-light="day">Day</button>
+    <button data-light="warm">Warm</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">SERI TUBUH #5</div>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA JANTUNG MANUSIA BERDETAK 2X LEBIH CEPAT?</div><div class="sub">140 kali per menit — bahkan saat tidur</div></div>
-  <div class="ocard mini" id="card-hitung"><span class="bignum">100 RIBU DETAK SEHARI</span><small>3 miliar seumur hidup — turbo mencapainya di usia 40</small></div>
-  <div class="ocard mini" id="card-hewan"><span class="bignum">PAUS 8-10 · TIKUS 600 · KOLIBRI 1.260</span><small>makin kecil tubuhnya, makin ngebut detaknya</small></div>
-  <div class="ocard mini" id="card-tidur"><span class="bignum">TIDUR PUN BERDEBAR</span><small>seperti drum di dada — kopi bikin turbonya makin liar</small></div>
-  <div class="ocard mini" id="card-tangga"><span class="bignum">NAIK TANGGA = SPRINT</span><small>detak mendekati maksimal, tubuh cepat lapar</small></div>
-  <div class="ocard mini" id="card-adaptasi"><span class="bignum">JANTUNG MEMBESAR, MAKIN KUAT</span><small>adaptasi seperti jantung atlet: lebih efisien</small></div>
-  <div class="ocard mini" id="card-berkesan"><span class="bignum">TIDAK PERNAH SETENGAH-SETENGAH</span><small>hidup serba cepat sejak detak pertama</small></div>
-  <div class="ocard" id="card-tanya"><div class="big">KALAU JANTUNGMU 2X LEBIH CEPAT...</div><div class="sub">hal apa yang paling berubah dari harimu?</div></div>
-  <div class="ocard" id="card-tease"><div class="ep">SERI BARU</div><div class="big">ANDAIKAN MANUSIA TAK BUTUH UANG?</div><div class="sub">seri berikutnya: Uang &amp; Hidup</div></div>
+  <div class="ocard" id="card-series">UANG &amp; HIDUP #1</div>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA MANUSIA NGGAK BUTUH UANG?</div><div class="sub">pagi ini kamu cuma mau sarapan</div></div>
+  <div class="ocard mini" id="card-tolak"><span class="bignum">TELURMU DITOLAK</span><small>penjual nasi cuma mau kayu bakar</small></div>
+  <div class="ocard mini" id="card-rantai"><span class="bignum">4X TUKAR = 1 SARAPAN</span><small>telur jadi ikan, ikan jadi kayu, kayu jadi nasi</small></div>
+  <div class="ocard mini" id="card-kurs"><span class="bignum">4.950 KURS TUKAR</span><small>untuk 100 barang saja — hitungan Jevons, 1875</small></div>
+  <div class="ocard mini" id="card-super"><span class="bignum">450 JUTA KURS</span><small>30 ribu produk supermarket, tanpa satu pun uang</small></div>
+  <div class="ocard mini" id="card-gaji"><span class="bignum">GAJI: 3 BABI + 5.000 KELAPA</span><small>penyanyi Zélie benar-benar pernah dibayar begitu</small></div>
+  <div class="ocard mini" id="card-inca"><span class="bignum">10 JUTA ORANG TANPA UANG</span><small>Kekaisaran Inca: pajak dibayar dengan tenaga</small></div>
+  <div class="ocard mini" id="card-berkesan"><span class="bignum">JEMBATAN PERCAYA</span><small>uang bikin orang asing saling percaya dalam lima detik</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">KALAU GAJIMU DIBAYAR PAKAI BARANG...</div><div class="sub">kamu mau dibayar pakai apa?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">EPISODE #2</div><div class="big">GIMANA KALAU SEMUA ORANG PUNYA UANG TAK TERBATAS?</div><div class="sub">besok di Uang &amp; Hidup #2</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
