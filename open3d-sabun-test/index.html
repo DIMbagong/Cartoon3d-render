@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Manusia Bisa Berfotosintesis? · Seri Tubuh #2 · three.js</title>
+  <title>Bagaimana Jika Penglihatan Manusia Setajam Elang? · Seri Tubuh #3 · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -38,13 +38,13 @@
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b72; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-pisang { left: 36px; top: 64px; max-width: 560px; }
-    #card-butuh { left: 36px; top: 64px; max-width: 560px; }
-    #card-kulit { left: 36px; top: 64px; max-width: 560px; }
-    #card-efisien { left: 36px; top: 64px; max-width: 560px; }
-    #card-kanopi { left: 36px; top: 64px; max-width: 560px; }
-    #card-jamberjemur { left: 36px; top: 64px; max-width: 580px; }
-    #card-berkesan { left: 36px; top: 64px; max-width: 560px; }
+    #card-c205 { left: 36px; top: 64px; max-width: 560px; }
+    #card-kelinci { left: 36px; top: 64px; max-width: 560px; }
+    #card-retina { left: 36px; top: 64px; max-width: 560px; }
+    #card-fovea { left: 36px; top: 64px; max-width: 560px; }
+    #card-privasi { left: 36px; top: 64px; max-width: 560px; }
+    #card-kejutan { left: 36px; top: 64px; max-width: 580px; }
+    #card-x { left: 36px; top: 64px; max-width: 560px; }
     #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
     #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
     #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: var(--series); }
@@ -55,24 +55,23 @@
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Padang berjemur prosedural three.js"></canvas>
-  <div class="title">Fotosintesis — Seri Tubuh #2<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama + fisika hero</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Lapangan uji pandang prosedural three.js"></canvas>
+  <div class="title">Mata Elang — Seri Tubuh #3<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama + fisika hero</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="day">Day</button>
     <button data-light="warm">Warm</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">SERI TUBUH #2</div>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA MANUSIA BISA BERFOTOSINTESIS?</div><div class="sub">berjemur seharian, kenyang tanpa makan</div></div>
-  <div class="ocard mini" id="card-pisang"><span class="bignum">100 KKAL = 1 PISANG</span><small>hasil berjemur seharian penuh</small></div>
-  <div class="ocard mini" id="card-butuh"><span class="bignum">BUTUH 2.000 KKAL/HARI</span><small>energi yang harus masuk tiap hari</small></div>
-  <div class="ocard mini" id="card-kulit"><span class="bignum">KULITMU CUMA 1,8 M²</span><small>seluruh permukaan tubuh orang dewasa</small></div>
-  <div class="ocard mini" id="card-efisien"><span class="bignum">EFISIENSI DAUN 1%</span><small>cahaya yang benar-benar jadi energi</small></div>
-  <div class="ocard mini" id="card-kanopi"><span class="bignum"><span id="kanopi-num">0</span> M² DAUN</span><small>yang dibutuhkan biar kenyang dari matahari</small></div>
-  <div class="ocard mini" id="card-jamberjemur"><span class="bignum">JAM MAKAN = JAM BERJEMUR</span><small>kantor pindah ke taman, mendung = lapar</small></div>
-  <div class="ocard mini" id="card-berkesan"><span class="bignum">TUBUHMU HARUS JADI POHON</span><small>berjemur saja tidak akan pernah cukup</small></div>
-  <div class="ocard" id="card-tanya"><div class="big">KALAU TUBUHMU BERDAUN SELUAS ITU...</div><div class="sub">aktivitas harian apa yang paling berubah?</div></div>
-  <div class="ocard" id="card-tease"><div class="ep">EPISODE #3</div><div class="big">ANDAIKAN PENGLIHATAN MANUSIA SETAJAM ELANG!</div><div class="sub">besok di Seri Tubuh #3</div></div>
+  <div class="ocard" id="card-series">SERI TUBUH #3</div>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA PENGLIHATAN MANUSIA SETAJAM ELANG?</div><div class="sub">kelinci mungil di kejauhan terlihat jelas</div></div>
+  <div class="ocard mini" id="card-c205"><span class="bignum">20/5 vs 20/20</span><small>elang membaca dari 20 meter, manusia dari 5 meter</small></div>
+  <div class="ocard mini" id="card-kelinci"><span class="bignum">KELINCI DARI 3,2 KM</span><small>mangsa mungil terlihat dari kejauhan</small></div>
+  <div class="ocard mini" id="card-retina"><span class="bignum">1 JUTA SEL CAHAYA/MM²</span><small>manusia hanya 200 ribu per mm²</small></div>
+  <div class="ocard mini" id="card-fovea"><span class="bignum">DUA TITIK FOKUS</span><small>depan dan samping sama tajamnya</small></div>
+  <div class="ocard mini" id="card-privasi"><span class="bignum">TAK ADA YANG TERSEMBUNYI</span><small>layar ponsel terbaca dari seberang ruangan</small></div>
+  <div class="ocard mini" id="card-kejutan"><span class="bignum">KEJUTAN HILANG</span><small>semuanya terlihat duluan</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">KALAU MATAMU SETAJAM ELANG...</div><div class="sub">hal pertama apa yang ingin kamu lihat dari jauh?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">EPISODE #4</div><div class="big">GIMANA KALAU TINGGI MANUSIA JADI DUA METER?</div><div class="sub">besok di Seri Tubuh #4</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>

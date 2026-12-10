@@ -1,11 +1,1 @@
-{"chunks": [
- {"name": "c01", "toff": 0, "len": 10.0, "light": "day", "shadow": 2048, "aa": 1},
- {"name": "c02", "toff": 10.0, "len": 5.1, "light": "day", "shadow": 1024, "aa": 0},
- {"name": "c03", "toff": 15.1, "len": 9.9, "light": "day", "shadow": 1024, "aa": 0},
- {"name": "c04", "toff": 25.0, "len": 3.4, "light": "day", "shadow": 1024, "aa": 0},
- {"name": "c05", "toff": 28.4, "len": 9.9, "light": "warm", "shadow": 1024, "aa": 0},
- {"name": "c06", "toff": 38.3, "len": 7.7, "light": "warm", "shadow": 1024, "aa": 0},
- {"name": "c07", "toff": 46.0, "len": 2.9, "light": "warm", "shadow": 1024, "aa": 0},
- {"name": "c08", "toff": 48.9, "len": 5.1, "light": "warm", "shadow": 1024, "aa": 0},
- {"name": "c09", "toff": 54.0, "len": 5.5, "light": "warm", "shadow": 2048, "aa": 1}
-]}
+{"chunks":[{"aa":1,"len":10.0,"light":"day","name":"c01","shadow":2048,"toff":0},{"aa":0,"len":5.16,"light":"day","name":"c02","shadow":1024,"toff":10.0},{"aa":0,"len":9.84,"light":"day","name":"c03","shadow":1024,"toff":15.16},{"aa":0,"len":9.7,"light":"day","name":"c04","shadow":1024,"toff":25.0},{"aa":0,"len":9.87,"light":"warm","name":"c05","shadow":1024,"toff":34.7},{"aa":0,"len":6.43,"light":"warm","name":"c06","shadow":1024,"toff":44.57},{"aa":1,"len":5.9,"light":"warm","name":"c07","shadow":2048,"toff":51.0}]}
