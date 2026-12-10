@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Bagaimana Jika Penglihatan Manusia Setajam Elang? · Seri Tubuh #3 · three.js</title>
+  <title>Bagaimana Jika Tinggi Rata-Rata Manusia 2 Meter? · Seri Tubuh #4 · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -38,12 +38,12 @@
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b72; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-c205 { left: 36px; top: 64px; max-width: 560px; }
-    #card-kelinci { left: 36px; top: 64px; max-width: 560px; }
-    #card-retina { left: 36px; top: 64px; max-width: 560px; }
-    #card-fovea { left: 36px; top: 64px; max-width: 560px; }
-    #card-privasi { left: 36px; top: 64px; max-width: 560px; }
-    #card-kejutan { left: 36px; top: 64px; max-width: 580px; }
+    #card-pintu { left: 36px; top: 64px; max-width: 560px; }
+    #card-belanda { left: 36px; top: 64px; max-width: 560px; }
+    #card-kubus { left: 36px; top: 64px; max-width: 560px; }
+    #card-jantung { left: 36px; top: 64px; max-width: 560px; }
+    #card-ranjang { left: 36px; top: 64px; max-width: 560px; }
+    #card-berkesan { left: 36px; top: 64px; max-width: 580px; }
     #card-x { left: 36px; top: 64px; max-width: 560px; }
     #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
     #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
@@ -55,23 +55,23 @@
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Lapangan uji pandang prosedural three.js"></canvas>
-  <div class="title">Mata Elang — Seri Tubuh #3<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama + fisika hero</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Rumah menyusut prosedural three.js"></canvas>
+  <div class="title">Dua Meter — Seri Tubuh #4<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama + fisika hero</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="day">Day</button>
     <button data-light="warm">Warm</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">SERI TUBUH #3</div>
-  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA PENGLIHATAN MANUSIA SETAJAM ELANG?</div><div class="sub">kelinci mungil di kejauhan terlihat jelas</div></div>
-  <div class="ocard mini" id="card-c205"><span class="bignum">20/5 vs 20/20</span><small>elang membaca dari 20 meter, manusia dari 5 meter</small></div>
-  <div class="ocard mini" id="card-kelinci"><span class="bignum">KELINCI DARI 3,2 KM</span><small>mangsa mungil terlihat dari kejauhan</small></div>
-  <div class="ocard mini" id="card-retina"><span class="bignum">1 JUTA SEL CAHAYA/MM²</span><small>manusia hanya 200 ribu per mm²</small></div>
-  <div class="ocard mini" id="card-fovea"><span class="bignum">DUA TITIK FOKUS</span><small>depan dan samping sama tajamnya</small></div>
-  <div class="ocard mini" id="card-privasi"><span class="bignum">TAK ADA YANG TERSEMBUNYI</span><small>layar ponsel terbaca dari seberang ruangan</small></div>
-  <div class="ocard mini" id="card-kejutan"><span class="bignum">KEJUTAN HILANG</span><small>semuanya terlihat duluan</small></div>
-  <div class="ocard" id="card-tanya"><div class="big">KALAU MATAMU SETAJAM ELANG...</div><div class="sub">hal pertama apa yang ingin kamu lihat dari jauh?</div></div>
-  <div class="ocard" id="card-tease"><div class="ep">EPISODE #4</div><div class="big">GIMANA KALAU TINGGI MANUSIA JADI DUA METER?</div><div class="sub">besok di Seri Tubuh #4</div></div>
+  <div class="ocard" id="card-series">SERI TUBUH #4</div>
+  <div class="ocard" id="card-hook"><div class="big">BAGAIMANA JIKA TINGGI RATA-RATA MANUSIA 2 METER?</div><div class="sub">kepalamu cuma 3 cm dari kusen pintu</div></div>
+  <div class="ocard mini" id="card-pintu"><span class="bignum">PINTU 2,03 M · PLAFON 2,44 M</span><small>rumah harus dibangun ulang lebih tinggi</small></div>
+  <div class="ocard mini" id="card-belanda"><span class="bignum">BELANDA 183,8 CM</span><small>negara tertinggi dunia, masih di bawah 2 meter</small></div>
+  <div class="ocard mini" id="card-kubus"><span class="bignum">70 KG → 114 KG</span><small>berat naik 63 persen, tulang tertinggal</small></div>
+  <div class="ocard mini" id="card-jantung"><span class="bignum">JANTUNG JERAPAH 11 KG</span><small>tekanan darah dua kali manusia: 280/180</small></div>
+  <div class="ocard mini" id="card-ranjang"><span class="bignum">RANJANG 200 CM · KURSI 76 CM</span><small>kaki menggantung, makan 2.900 kkal</small></div>
+  <div class="ocard mini" id="card-berkesan"><span class="bignum">TINGGI TUH GAGAH</span><small>tapi lutut dan kusen pintu langsung protes</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">KALAU TINGGIMU 2 METER...</div><div class="sub">bagian rumah mana yang pertama kamu ubah?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">EPISODE #5</div><div class="big">JANTUNGMU BERDETAK DUA KALI LEBIH CEPAT SEJAK LAHIR!</div><div class="sub">besok di Seri Tubuh #5</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
