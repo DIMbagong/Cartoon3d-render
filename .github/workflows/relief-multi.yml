@@ -1,0 +1,33 @@
+name: relief-multi
+on:
+  workflow_dispatch:
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record chunk
+        working-directory: relief-multi
+        run: |
+          python3 serve.py . --port 8123 &
+          sleep 2
+          TOFF=$(python3 -c "print(${{ matrix.chunk }} * 3.0)")
+          python3 record.py "http://localhost:8123/?record&toff=$TOFF" chunk-${{ matrix.chunk }}.mp4 \
+            --seconds 3 --fps 30 --size 720x1280 --ready "window.__ready" --crf 16
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relief-multi-chunk-${{ matrix.chunk }}
+          path: relief-multi/chunk-${{ matrix.chunk }}.mp4
