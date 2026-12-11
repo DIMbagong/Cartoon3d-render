@@ -21,7 +21,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install "omegaconf==2.3.0" "einops==0.7.0" "transformers==4.35.0" "trimesh==4.0.5" Pillow numpy scikit-image huggingface-hub
+          pip install "omegaconf==2.3.0" "einops==0.7.0" "transformers==4.35.0" "trimesh==4.0.5" "numpy<2" "Pillow==10.1.0" scikit-image huggingface-hub
       - name: Clone TripoSR
         run: git clone --depth 1 https://github.com/VAST-AI-Research/TripoSR image3d-trial/TripoSR
       - name: Run inference (CPU)
