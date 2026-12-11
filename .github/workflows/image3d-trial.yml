@@ -1,0 +1,33 @@
+name: image3d-trial
+on:
+  workflow_dispatch:
+jobs:
+  triposr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Cache pip + HF weights
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: image3d-trial-v1
+      - name: Install CPU deps
+        run: |
+          pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "omegaconf==2.3.0" "einops==0.7.0" "transformers==4.35.0" "trimesh==4.0.5" Pillow numpy scikit-image huggingface-hub
+      - name: Clone TripoSR
+        run: git clone --depth 1 https://github.com/VAST-AI-Research/TripoSR image3d-trial/TripoSR
+      - name: Run inference (CPU)
+        run: python image3d-trial/infer.py
+      - name: Upload mesh artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: archer-triposr
+          path: output/
