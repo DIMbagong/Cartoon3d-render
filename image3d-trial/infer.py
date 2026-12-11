@@ -18,6 +18,10 @@ from skimage import measure
 def _marching_cubes(level, threshold):
     volume = level.detach().cpu().numpy().astype(np.float64)
     verts, faces, _, _ = measure.marching_cubes(volume, level=float(threshold))
+    # torchmcubes returns verts in (z, y, x) order for a (x, y, z) volume;
+    # skimage returns volume-axis order. Permute to match torchmcubes,
+    # because tsr's helper permutes [2,1,0] back to (x, y, z).
+    verts = verts[:, [2, 1, 0]]
     return (
         torch.from_numpy(np.ascontiguousarray(verts, dtype=np.float32)),
         torch.from_numpy(np.ascontiguousarray(faces, dtype=np.int64)),
@@ -38,18 +42,27 @@ def load_image(path):
     im = Image.open(path)
     if im.mode == "RGBA":
         arr = np.array(im).astype(np.float32) / 255.0
-        rgb = arr[:, :, :3] * arr[:, :, 3:4] + (1 - arr[:, :, 3:4]) * 0.5
-        im = Image.fromarray((rgb * 255.0).astype(np.uint8))
+        alpha = arr[:, :, 3]
+        rgb = arr[:, :, :3]
     else:
-        im = im.convert("RGB")
-    # Square-pad to be safe (TripoSR expects square input).
-    w, h = im.size
-    if w != h:
-        side = max(w, h)
-        canvas = Image.new("RGB", (side, side), (128, 128, 128))
-        canvas.paste(im, ((side - w) // 2, (side - h) // 2))
-        im = canvas
-    return im
+        arr = np.array(im.convert("RGB")).astype(np.float32) / 255.0
+        # Input was alpha-masked onto black; recover mask from near-black.
+        alpha = (arr.max(axis=2) > 0.04).astype(np.float32)
+        rgb = arr
+    # Crop to foreground bbox, resize so foreground = 85% of square canvas,
+    # composite on gray 0.5 (TripoSR's expected preprocessing).
+    ys, xs = np.where(alpha > 0.5)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    rgb, alpha = rgb[y0:y1, x0:x1], alpha[y0:y1, x0:x1]
+    h, w = alpha.shape
+    side = int(max(h, w) / 0.85)
+    canvas_rgb = np.full((side, side, 3), 0.5, dtype=np.float32)
+    canvas_a = np.zeros((side, side), dtype=np.float32)
+    oy, ox = (side - h) // 2, (side - w) // 2
+    canvas_rgb[oy:oy + h, ox:ox + w] = rgb
+    canvas_a[oy:oy + h, ox:ox + w] = alpha
+    out = canvas_rgb * canvas_a[:, :, None] + 0.5 * (1 - canvas_a[:, :, None])
+    return Image.fromarray((out * 255.0).astype(np.uint8))
 
 
 def main():
