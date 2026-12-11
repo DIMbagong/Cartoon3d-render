@@ -313,6 +313,7 @@ window.renderAt = renderAt;
 const TOFF = parseFloat(q.get('toff') || 0);
 window.__recordFrame = t => renderAt(t + TOFF);
 if (q.has('t')) renderAt(parseFloat(q.get('t')));
+else if (q.has('record')) renderAt(TOFF);
 else {
   const t0 = performance.now();
   (function loop(now) { renderAt((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
