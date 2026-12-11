@@ -27,6 +27,8 @@ def _marching_cubes(level, threshold):
 _stub = types.ModuleType("torchmcubes")
 _stub.marching_cubes = _marching_cubes
 sys.modules["torchmcubes"] = _stub
+for _name in ("rembg", "xatlas", "moderngl"):
+    sys.modules.setdefault(_name, types.ModuleType(_name))
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "TripoSR"))
 from tsr.system import TSR  # noqa: E402
