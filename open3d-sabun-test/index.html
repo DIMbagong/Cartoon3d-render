@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Sehari Tanpa Kulkas · Syukur · three.js</title>
+  <title>Uang Basi 30 Hari · Uang &amp; Hidup #3 · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -12,7 +12,7 @@
     } }
   </script>
   <style>
-    :root { color-scheme: light; --ink: #22312a; --series: #1f7a6d; --accent: #b3762a; }
+    :root { color-scheme: light; --ink: #22312a; --series: #17663c; --accent: #b3762a; }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #10151c; overflow: hidden; }
     canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -38,7 +38,13 @@
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b72; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    .mini { left: 36px; top: 64px; max-width: 600px; }
+    #card-panik { left: 36px; top: 64px; max-width: 540px; }
+    #card-ramai { left: 36px; top: 64px; max-width: 540px; }
+    #card-worgl { left: 36px; top: 64px; }
+    #card-shenzhen { left: 36px; top: 64px; }
+    #card-darurat { left: 36px; top: 64px; max-width: 560px; }
+    #card-inflasi { left: 36px; top: 64px; max-width: 540px; }
+    #card-berkesan { left: 36px; top: 64px; max-width: 520px; }
     #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
     #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
     #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: var(--series); }
@@ -49,24 +55,24 @@
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Dapur kulkas hangat prosedural three.js"></canvas>
-  <div class="title">Sehari Tanpa Kulkas — Syukur<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Pasar uang basi prosedural three.js"></canvas>
+  <div class="title">Uang Basi — Uang &amp; Hidup #3<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="day">Day</button>
     <button data-light="warm">Warm</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">SYUKUR</div>
-  <div class="ocard" id="card-hook"><div class="big">KULKASMU TIDAK DINGIN LAGI?</div><div class="sub">sehari penuh, es batu sudah jadi air</div></div>
-  <div class="ocard mini" id="card-susu"><span class="bignum">SUSU HANGAT, ES KRIM LEMBEK</span><small>es teh tinggal teh biasa</small></div>
-  <div class="ocard mini" id="card-ayam"><span class="bignum">AYAM BALAPAN WAKTU</span><small>sisa lauk harus segera dimasak</small></div>
-  <div class="ocard mini" id="card-bakteri"><span class="bignum">BAKTERI BERLIPAT 20 MENIT</span><small>zona bahaya 4 sampai 60 derajat</small></div>
-  <div class="ocard mini" id="card-batas"><span class="bignum">BATASNYA CUMA 2 JAM</span><small>1 jam kalau udara di atas 32 derajat</small></div>
-  <div class="ocard mini" id="card-warung"><span class="bignum">BELANJA TIAP HARI</span><small>tidak bisa menyetok, beli secukupnya</small></div>
-  <div class="ocard mini" id="card-kotakes"><span class="bignum">DULU: KOTAK ES BALOK</span><small>air lelehannya dibuang hampir tiap hari</small></div>
-  <div class="ocard mini" id="card-syukur"><span class="bignum">4 DERAJAT, SEMALAMAN</span><small>dengung kulkas menjaga makananmu</small></div>
-  <div class="ocard" id="card-tanya"><div class="big">MAKANAN APA DI KULKASMU...</div><div class="sub">yang paling kamu syukuri masih dingin pagi ini?</div></div>
-  <div class="ocard" id="card-tease"><div class="ep">SYUKUR MINGGU DEPAN</div><div class="big">GIMANA KALAU KASURMU HILANG?</div><div class="sub">seminggu tidur di lantai</div></div>
+  <div class="ocard" id="card-series">UANG &amp; HIDUP #3</div>
+  <div class="ocard" id="card-hook"><div class="big">UANGMU BASI DALAM 30 HARI?</div><div class="sub">ada tanggal kedaluwarsanya, kayak susu</div></div>
+  <div class="ocard mini" id="card-panik"><span class="bignum">HARI KE-29: PANIK!</span><small>borong apa saja sebelum hangus tengah malam</small></div>
+  <div class="ocard mini" id="card-ramai"><span class="bignum">TAK ADA YANG MENABUNG</span><small>uang diputar cepat, toko ramai terus</small></div>
+  <div class="ocard mini" id="card-worgl"><span class="bignum">WORGL 1932: -1%/BULAN</span><small>tanpa cap, uang menyusut sendiri</small></div>
+  <div class="ocard mini" id="card-shenzhen"><span class="bignum">200 YUAN HANGUS 7 HARI</span><small>Shenzhen 2020: 50 ribu orang</small></div>
+  <div class="ocard mini" id="card-darurat"><span class="bignum">CELENGAN TAK BERGUNA</span><small>menyimpan untuk darurat jadi mustahil</small></div>
+  <div class="ocard mini" id="card-inflasi"><span class="bignum">1 JUTA JADI 970 RIBU</span><small>inflasi 3,01 persen, basi diam-diam</small></div>
+  <div class="ocard mini" id="card-berkesan"><span class="bignum">UANG SEHAT = MENGALIR</span><small>tapi hidup butuh jeda bernapas</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">UANGMU HANGUS 30 HARI LAGI...</div><div class="sub">barang pertama apa yang kamu beli?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">EPISODE #4</div><div class="big">GIMANA KALAU SEMUA HARGA SAMA?</div><div class="sub">roti dan rumah satu harga, besok di Uang &amp; Hidup #4</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
