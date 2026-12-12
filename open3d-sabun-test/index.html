@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Uang Tak Terbatas Bikin Roti 550 Juta · Uang &amp; Hidup #2 · three.js</title>
+  <title>Sehari Tanpa Kulkas · Syukur · three.js</title>
   <script type="importmap">
     { "imports": {
         "three": "./node_modules/three/build/three.module.js",
@@ -12,7 +12,7 @@
     } }
   </script>
   <style>
-    :root { color-scheme: light; --ink: #22312a; --series: #17663c; --accent: #b3762a; }
+    :root { color-scheme: light; --ink: #22312a; --series: #1f7a6d; --accent: #b3762a; }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #10151c; overflow: hidden; }
     canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -38,13 +38,7 @@
     .mini { padding: 16px 20px; font-size: 24px; font-weight: 700; line-height: 1.25; }
     .mini small { display: block; margin-top: 4px; font-size: 18px; font-weight: 500; color: #5a6b72; }
     .bignum { font-size: 34px; font-weight: 800; letter-spacing: .01em; }
-    #card-gerobak { left: 36px; top: 64px; max-width: 540px; }
-    #card-harga { left: 36px; top: 64px; max-width: 540px; }
-    #card-zimbabwe { left: 36px; top: 64px; }
-    #card-triliun { left: 36px; top: 64px; }
-    #card-tutup { left: 36px; top: 64px; max-width: 560px; }
-    #card-barter { left: 36px; top: 64px; max-width: 540px; }
-    #card-kaya { left: 36px; top: 64px; max-width: 520px; }
+    .mini { left: 36px; top: 64px; max-width: 600px; }
     #card-tanya { left: 36px; right: 36px; top: 64px; padding: 22px 26px; }
     #card-tanya .big { font-size: 30px; font-weight: 800; line-height: 1.22; }
     #card-tanya .sub { margin-top: 8px; font-size: 21px; font-weight: 600; color: var(--series); }
@@ -55,24 +49,24 @@
   </style>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Pasar roti hiperinflasi prosedural three.js"></canvas>
-  <div class="title">Uang Tak Terbatas — Uang &amp; Hidup #2<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama</small></div>
+  <canvas id="gl" tabindex="0" aria-label="Dapur kulkas hangat prosedural three.js"></canvas>
+  <div class="title">Sehari Tanpa Kulkas — Syukur<small>open-3d-skills · three.js prosedural · kit v5 Clay Diorama</small></div>
   <nav class="bar" aria-label="Light">
     <button data-light="day">Day</button>
     <button data-light="warm">Warm</button>
     <button data-light="night">Night</button>
   </nav>
-  <div class="ocard" id="card-series">UANG &amp; HIDUP #2</div>
-  <div class="ocard" id="card-hook"><div class="big">SEMUA ORANG PUNYA UANG TAK TERBATAS?</div><div class="sub">kamu cuma mau beli satu roti</div></div><div class="sub">pagi ini kamu cuma mau sarapan</div></div>
-  <div class="ocard mini" id="card-gerobak"><span class="bignum">SEGEROBAK UANG</span><small>penjualnya santai, dia juga kaya</small></div>
-  <div class="ocard mini" id="card-harga"><span class="bignum">HARGA ROTI MELEDAK</span><small>semua menawar tanpa batas, stoknya tetap</small></div>
-  <div class="ocard mini" id="card-zimbabwe"><span class="bignum">ROTI 550 JUTA</span><small>Zimbabwe 2008: naik 98 persen sehari</small></div>
-  <div class="ocard mini" id="card-triliun"><span class="bignum">100 TRILIUN = HAMPIR NOL</span><small>uang kehilangan maknanya</small></div>
-  <div class="ocard mini" id="card-tutup"><span class="bignum">TOKO TUTUP</span><small>tak ada yang mau bekerja, roti tak dipanggang</small></div>
-  <div class="ocard mini" id="card-barter"><span class="bignum">BALIK KE BARTER</span><small>tukar barang dan tenaga, seperti dulu</small></div>
-  <div class="ocard mini" id="card-kaya"><span class="bignum">KAYA = BARANG NYATA</span><small>bukan angka di dompet</small></div>
-  <div class="ocard" id="card-tanya"><div class="big">UANGMU TAK TERBATAS, SEMUA JUGA BEGITU...</div><div class="sub">barang nyata apa yang kamu incar?</div></div><div class="sub">kamu mau dibayar pakai apa?</div></div>
-  <div class="ocard" id="card-tease"><div class="ep">EPISODE #3</div><div class="big">GIMANA KALAU UANG BISA BASI?</div><div class="sub">kedaluwarsa dalam 30 hari, besok di Uang &amp; Hidup #3</div></div><div class="big">GIMANA KALAU SEMUA ORANG PUNYA UANG TAK TERBATAS?</div><div class="sub">besok di Uang &amp; Hidup #2</div></div>
+  <div class="ocard" id="card-series">SYUKUR</div>
+  <div class="ocard" id="card-hook"><div class="big">KULKASMU TIDAK DINGIN LAGI?</div><div class="sub">sehari penuh, es batu sudah jadi air</div></div>
+  <div class="ocard mini" id="card-susu"><span class="bignum">SUSU HANGAT, ES KRIM LEMBEK</span><small>es teh tinggal teh biasa</small></div>
+  <div class="ocard mini" id="card-ayam"><span class="bignum">AYAM BALAPAN WAKTU</span><small>sisa lauk harus segera dimasak</small></div>
+  <div class="ocard mini" id="card-bakteri"><span class="bignum">BAKTERI BERLIPAT 20 MENIT</span><small>zona bahaya 4 sampai 60 derajat</small></div>
+  <div class="ocard mini" id="card-batas"><span class="bignum">BATASNYA CUMA 2 JAM</span><small>1 jam kalau udara di atas 32 derajat</small></div>
+  <div class="ocard mini" id="card-warung"><span class="bignum">BELANJA TIAP HARI</span><small>tidak bisa menyetok, beli secukupnya</small></div>
+  <div class="ocard mini" id="card-kotakes"><span class="bignum">DULU: KOTAK ES BALOK</span><small>air lelehannya dibuang hampir tiap hari</small></div>
+  <div class="ocard mini" id="card-syukur"><span class="bignum">4 DERAJAT, SEMALAMAN</span><small>dengung kulkas menjaga makananmu</small></div>
+  <div class="ocard" id="card-tanya"><div class="big">MAKANAN APA DI KULKASMU...</div><div class="sub">yang paling kamu syukuri masih dingin pagi ini?</div></div>
+  <div class="ocard" id="card-tease"><div class="ep">SYUKUR MINGGU DEPAN</div><div class="big">GIMANA KALAU KASURMU HILANG?</div><div class="sub">seminggu tidur di lantai</div></div>
   <div id="loader">Building the scene</div>
   <script type="module" src="./main.js"></script>
 </body>
