@@ -660,6 +660,7 @@ export function makeHero(opts = {}) {
     if (!obj) return;
     const parent = root.parent; // grup hero harus anak scene (lihat README)
     if (parent) parent.attach(obj);
+    obj.rotation.x = 0; obj.rotation.z = 0; // mendarat rata, yaw dipertahankan
     const box = new THREE.Box3().setFromObject(obj);
     phys.props.push({
       obj, y: obj.position.y, vy: 0,
