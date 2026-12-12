@@ -1,1814 +1,1516 @@
 import * as THREE from 'three';
-import {
-  PALETTE,
-  makeMat,
-  roundedBox,
-  contactShadow,
-  makeLabelPlate,
-  makeHero
-} from './kit.js';
-
-const TOTAL = 56.96;
-const _urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-const TOFF = _urlParams && _urlParams.has('toff') ? parseFloat(_urlParams.get('toff')) || 0 : 0;
-const SET_X = { A: 0, B: 120, C: 240, D: 360 };
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
+import { PALETTE, makeMat, roundedBox, contactShadow, makeLabelPlate, makeHero } from './kit.js';
+export function buildScene() {
+const TOTAL = 57.07;
+const TOFF = parseFloat(new URLSearchParams(location.search).get('toff') || '0');
+const group = new THREE.Group();
+const gA = new THREE.Group(); gA.position.x = 0; group.add(gA);
+const gB = new THREE.Group(); gB.position.x = 120; group.add(gB);
+const gC = new THREE.Group(); gC.position.x = 240; group.add(gC);
+const gD = new THREE.Group(); gD.position.x = 360; group.add(gD);
+const refs = {};
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const invLerp = (a, b, v) => clamp((v - a) / (b - a || 1e-6), 0, 1);
-const ss = (e0, e1, x) => {
-  const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
-  return t * t * (3 - 2 * t);
+const ss = (a, b, t) => {
+const x = clamp((t - a) / (b - a), 0, 1);
+return x * x * (3 - 2 * x);
 };
-
-function addMesh(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.rotation.set(rot[0], rot[1], rot[2]);
-  m.scale.set(scale[0], scale[1], scale[2]);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
+const easeIO = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+function mulberry32(seed) {
+let a = seed >>> 0;
+return function () {
+a |= 0;
+a = (a + 0x6D2B79F5) | 0;
+let t = Math.imul(a ^ (a >>> 15), 1 | a);
+t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 }
-
-function makeSimpleTree(rng, trunkH = 1.9, foliageScale = 1.0, leafColor = '#8FA88B') {
-  const g = new THREE.Group();
-  const trunkMat = makeMat('matte', '#5E4230');
-  const leafMat = makeMat('matte', leafColor);
-  addMesh(g, new THREE.CylinderGeometry(0.11, 0.17, trunkH, 20), trunkMat, [0, trunkH * 0.5, 0]);
-  const c1 = addMesh(g, new THREE.SphereGeometry(0.78 * foliageScale, 24, 20), leafMat, [0, trunkH + 0.35 * foliageScale, 0]);
-  const c2 = addMesh(g, new THREE.SphereGeometry(0.62 * foliageScale, 24, 20), leafMat, [0.42 * foliageScale, trunkH + 0.12 * foliageScale, 0.25 * foliageScale]);
-  const c3 = addMesh(g, new THREE.SphereGeometry(0.58 * foliageScale, 24, 20), leafMat, [-0.38 * foliageScale, trunkH + 0.16 * foliageScale, -0.22 * foliageScale]);
-  c1.rotation.y = rng() * Math.PI;
-  c2.rotation.y = rng() * Math.PI;
-  c3.rotation.y = rng() * Math.PI;
-  const sh = contactShadow(1.9 * foliageScale, 0.28);
-  sh.position.y = 0.005;
-  g.add(sh);
-  return g;
+const rng = mulberry32(20261212);
+const mat = (kind, color, opts) => makeMat(kind, color, opts);
+function addBox(parent, w, h, d, x, y, z, color, kind = 'wood', r = 0.04) {
+const geo = roundedBox(w, h, d, Math.min(r, w * 0.45, h * 0.45, d * 0.45), 3);
+const mesh = new THREE.Mesh(geo, mat(kind, color));
+mesh.position.set(x, y, z);
+mesh.castShadow = true;
+mesh.receiveShadow = true;
+parent.add(mesh);
+return mesh;
 }
-
-function makeFishMesh(silverMat, finMat) {
-  const fg = new THREE.Group();
-  const body = addMesh(fg, new THREE.CapsuleGeometry(0.055, 0.22, 16, 24), silverMat, [0, 0, 0], [0, 0, Math.PI * 0.5], [1, 1, 0.58]);
-  body.castShadow = true;
-  const tailGeo = new THREE.ConeGeometry(0.075, 0.13, 20);
-  addMesh(fg, tailGeo, finMat, [-0.18, 0, 0], [0, 0, -Math.PI * 0.5], [1, 1, 0.35]);
-  const dorsal = addMesh(fg, new THREE.ConeGeometry(0.035, 0.08, 20), finMat, [0.02, 0.055, 0], [0, 0, 0.25], [1, 1, 0.3]);
-  dorsal.castShadow = false;
-  return fg;
+function addBall(parent, rad, x, y, z, color, kind = 'toy', seg = 24) {
+const mesh = new THREE.Mesh(new THREE.SphereGeometry(rad, seg, seg), mat(kind, color));
+mesh.position.set(x, y, z);
+mesh.castShadow = true;
+mesh.receiveShadow = true;
+parent.add(mesh);
+return mesh;
 }
-
-function makeLogBundle(woodMat, barkMat, ropeMat) {
-  const bg = new THREE.Group();
-  const offs = [
-    [0, 0.04, 0],
-    [0.055, 0.04, 0.04],
-    [0.028, 0.088, 0.02]
-  ];
-  offs.forEach(([ox, oy, oz]) => {
-    addMesh(bg, new THREE.CylinderGeometry(0.036, 0.038, 0.38, 20), barkMat, [ox, oy, oz], [0, 0, Math.PI * 0.5]);
-    addMesh(bg, new THREE.CylinderGeometry(0.031, 0.031, 0.384, 20), woodMat, [ox, oy, oz], [0, 0, Math.PI * 0.5]);
-  });
-  addMesh(bg, new THREE.TorusGeometry(0.068, 0.011, 16, 24), ropeMat, [0.03, 0.055, 0.02], [0, Math.PI * 0.5, 0]);
-  return bg;
+function addCyl(parent, rt, rb, h, x, y, z, color, kind = 'wood', seg = 24) {
+const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(kind, color));
+mesh.position.set(x, y, z);
+mesh.castShadow = true;
+mesh.receiveShadow = true;
+parent.add(mesh);
+return mesh;
 }
-
-export function buildScene() {
-  const rng = mulberry32(20261210);
-  const group = new THREE.Group();
-
-  const refs = {
-    hero: null,
-    sellerA: null,
-    chickens: [],
-    steamA: [],
-    scaleArmA: null,
-    eggBasket: null,
-    goodsA: {
-      eggBasket: null,
-      fishProp: null,
-      logProp: null,
-      riceBowl: null
-    },
-    boardTiles: null,
-    flipIdx: [],
-    dustB: [],
-    lampsB: [],
-    physicsReport: {}
-  };
-
-  if (typeof window !== 'undefined') {
-    window.__physicsReport = refs.physicsReport;
-  }
-
-  // Strip tanah penghubung antar-set + pohon penanda jalan tiap 15 m
-  const stripMat = makeMat('matte', '#B5A68E');
-  const roadEdgeMat = makeMat('matte', '#9B8B72');
-  const stripMesh = addMesh(group, roundedBox(500, 0.04, 26, 0.01, 2), stripMat, [180, -0.02, 0]);
-  stripMesh.castShadow = false;
-  addMesh(group, roundedBox(500, 0.02, 2.6, 0.005, 2), roadEdgeMat, [180, -0.008, 4.2]);
-
-  for (let x = -15; x <= 390; x += 15) {
-    const nearSet =
-      Math.abs(x - SET_X.A) < 8.5 ||
-      Math.abs(x - SET_X.B) < 8.5 ||
-      Math.abs(x - SET_X.C) < 8.5 ||
-      Math.abs(x - SET_X.D) < 8.5;
-    if (nearSet) continue;
-    const tLeft = makeSimpleTree(rng, 1.8 + rng() * 0.5, 0.85 + rng() * 0.3, rng() > 0.4 ? '#8FA88B' : '#7E987A');
-    tLeft.position.set(x, 0, -5.8 - rng() * 2.2);
-    group.add(tLeft);
-
-    const tRight = makeSimpleTree(rng, 1.7 + rng() * 0.5, 0.8 + rng() * 0.25, '#8FA88B');
-    tRight.position.set(x + 7.5, 0, 5.8 + rng() * 1.8);
-    group.add(tRight);
-  }
-
-  // Grup set utama
-  const gA = new THREE.Group();
-  gA.position.set(SET_X.A, 0, 0);
-  group.add(gA);
-
-  const gB = new THREE.Group();
-  gB.position.set(SET_X.B, 0, 0);
-  group.add(gB);
-
-  const gC = new THREE.Group();
-  gC.position.set(SET_X.C, 0, 0);
-  group.add(gC);
-
-  const gD = new THREE.Group();
-  gD.position.set(SET_X.D, 0, 0);
-  group.add(gD);
-
-  // =========================================================================
-  // SET A: PASAR BARTER PAGI (x = 0)
-  // =========================================================================
-  const floorAMat = makeMat('matte', '#A68868');
-  const plankAMat = makeMat('matte', '#8F6A4A');
-  const woodLightMat = makeMat('matte', '#B58963');
-  const woodDarkMat = makeMat('matte', '#6E4C34');
-  const creamMat = makeMat('matte', PALETTE.cream);
-  const sageMat = makeMat('matte', PALETTE.sage);
-  const terracottaMat = makeMat('matte', PALETTE.heroShirt);
-  const ochreMat = makeMat('matte', '#D68945');
-  const plumMat = makeMat('matte', '#7D5A78');
-  const iceMat = makeMat('glass', '#DCEAF2');
-  const silverFishMat = makeMat('metal', '#8EA5B8');
-  const finFishMat = makeMat('matte', '#60788D');
-  const brassMat = makeMat('metal', '#C49A45');
-  const ropeMat = makeMat('matte', '#C7B089');
-  const roofMat = makeMat('matte', '#7A4F38');
-
-  // Lantai tanah-papan pasar 14 x 10 m
-  const floorA = addMesh(gA, roundedBox(14, 0.06, 10, 0.02, 3), floorAMat, [0, -0.03, 0]);
-  floorA.castShadow = false;
-  for (let i = -5; i <= 5; i++) {
-    const p = addMesh(gA, roundedBox(13.2, 0.015, 0.34, 0.006, 2), plankAMat, [0, 0.004, i * 0.85]);
-    p.castShadow = false;
-  }
-
-  // 1. Warung Nasi di (1.6, 0, -1.6)
-  const warungG = new THREE.Group();
-  warungG.position.set(1.6, 0, -1.6);
-  gA.add(warungG);
-  addMesh(warungG, roundedBox(2.2, 1.05, 0.8, 0.04, 4), plankAMat, [0, 0.525, 0]);
-  addMesh(warungG, roundedBox(2.32, 0.07, 0.92, 0.025, 3), woodLightMat, [0, 1.06, 0]);
-  // Tiang & atap tenda kain sage miring
-  const poleCoords = [
-    [-1.02, 1.15, -0.34],
-    [1.02, 1.15, -0.34],
-    [-1.02, 1.02, 0.34],
-    [1.02, 1.02, 0.34]
-  ];
-  poleCoords.forEach(([px, ph, pz]) => {
-    addMesh(warungG, new THREE.CylinderGeometry(0.035, 0.04, ph, 20), woodDarkMat, [px, 1.05 + ph * 0.5, pz]);
-  });
-  addMesh(warungG, roundedBox(2.45, 0.05, 1.18, 0.02, 3), sageMat, [0, 2.16, 0.02], [0.18, 0, 0]);
-  // Valance lipatan depan tenda
-  for (let k = -3; k <= 3; k++) {
-    addMesh(warungG, roundedBox(0.32, 0.14, 0.04, 0.015, 2), k % 2 === 0 ? sageMat : creamMat, [k * 0.33, 2.02, 0.58]);
-  }
-  // Baskom lebar + gunung nasi cream
-  addMesh(warungG, new THREE.CylinderGeometry(0.34, 0.24, 0.14, 28), woodDarkMat, [-0.35, 1.16, 0.05]);
-  addMesh(warungG, new THREE.SphereGeometry(0.31, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.52), creamMat, [-0.35, 1.19, 0.05]);
-  // Mangkuk-mangkuk kecil di konter
-  for (let b = 0; b < 4; b++) {
-    addMesh(warungG, new THREE.CylinderGeometry(0.11, 0.07, 0.08, 24), creamMat, [0.35 + (b % 2) * 0.26, 1.13 + Math.floor(b / 2) * 0.065, -0.08 + (b % 2) * 0.18]);
-  }
-  const plateNasi = makeLabelPlate('NASI', { w: 0.62, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
-  plateNasi.position.set(0, 0.62, 0.415);
-  warungG.add(plateNasi);
-
-  // Kepulan uap nasi (8 sprite plane transparan kecil)
-  const steamTexCanvas = document.createElement('canvas');
-  steamTexCanvas.width = 64;
-  steamTexCanvas.height = 64;
-  const sctx = steamTexCanvas.getContext('2d');
-  const sgrad = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  sgrad.addColorStop(0, 'rgba(255,252,245,0.75)');
-  sgrad.addColorStop(1, 'rgba(255,252,245,0)');
-  sctx.fillStyle = sgrad;
-  sctx.fillRect(0, 0, 64, 64);
-  const steamTex = new THREE.CanvasTexture(steamTexCanvas);
-
-  for (let i = 0; i < 8; i++) {
-    const sMat = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.55, depthWrite: false });
-    const sp = new THREE.Sprite(sMat);
-    sp.position.set(1.25 + Math.cos(i) * 0.1, 1.48 + i * 0.09, -1.55 + Math.sin(i) * 0.1);
-    sp.scale.set(0.22, 0.22, 1);
-    gA.add(sp);
-    refs.steamA.push(sp);
-  }
-
-  // 2. Lapak Sayur di (-2.4, 0, -1.4)
-  const sayurG = new THREE.Group();
-  sayurG.position.set(-2.4, 0, -1.4);
-  gA.add(sayurG);
-  addMesh(sayurG, roundedBox(1.35, 0.78, 0.76, 0.035, 3), woodLightMat, [0, 0.39, 0]);
-  addMesh(sayurG, roundedBox(1.44, 0.06, 0.84, 0.02, 3), plankAMat, [0, 0.8, 0]);
-  // 3 bakul kayu dangkal + tumpukan bola sayur
-  const vegColors = [sageMat, ochreMat, plumMat];
-  [-0.42, 0, 0.42].forEach((bx, idx) => {
-    addMesh(sayurG, new THREE.CylinderGeometry(0.2, 0.15, 0.09, 24), woodDarkMat, [bx, 0.87, 0]);
-    for (let v = 0; v < 6; v++) {
-      const ang = (v / 5) * Math.PI * 2;
-      const rOff = v < 5 ? 0.09 : 0;
-      const yOff = v < 5 ? 0.93 : 1.01;
-      addMesh(
-        sayurG,
-        new THREE.SphereGeometry(0.068, 22, 20),
-        vegColors[idx],
-        [bx + Math.cos(ang) * rOff, yOff, Math.sin(ang) * rOff]
-      );
-    }
-  });
-  const plateSayur = makeLabelPlate('SAYUR', { w: 0.68, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
-  plateSayur.position.set(0, 0.48, 0.395);
-  sayurG.add(plateSayur);
-
-  // 3. Lapak Ikan di (-2.5, 0, 1.5)
-  const ikanG = new THREE.Group();
-  ikanG.position.set(-2.5, 0, 1.5);
-  gA.add(ikanG);
-  addMesh(ikanG, roundedBox(1.36, 0.76, 0.76, 0.035, 3), plankAMat, [0, 0.38, 0]);
-  addMesh(ikanG, roundedBox(1.44, 0.06, 0.84, 0.02, 3), woodLightMat, [0, 0.78, 0]);
-  // Alas es roundedBox putih kebiruan
-  addMesh(ikanG, roundedBox(1.16, 0.09, 0.58, 0.025, 3), iceMat, [0, 0.855, 0]);
-  // 4 ikan di atas es
-  const fishOffsets = [
-    [-0.36, 0.93, -0.1, 0.22],
-    [-0.12, 0.93, 0.11, -0.18],
-    [0.14, 0.93, -0.09, 0.15],
-    [0.37, 0.93, 0.09, -0.25]
-  ];
-  fishOffsets.forEach(([fx, fy, fz, fry]) => {
-    const f = makeFishMesh(silverFishMat, finFishMat);
-    f.position.set(fx, fy, fz);
-    f.rotation.y = fry;
-    ikanG.add(f);
-  });
-  const plateIkan = makeLabelPlate('IKAN', { w: 0.62, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
-  plateIkan.position.set(0, 0.46, 0.395);
-  ikanG.add(plateIkan);
-
-  // 4. Lapak Kayu di (2.6, 0, 0.9)
-  const kayuG = new THREE.Group();
-  kayuG.position.set(2.6, 0, 0.9);
-  gA.add(kayuG);
-  addMesh(kayuG, roundedBox(1.1, 0.14, 0.86, 0.02, 3), woodDarkMat, [0, 0.07, 0]);
-  // Tumpukan 9 batang kayu tersusun piramida (4 + 3 + 2)
-  const rows = [
-    { count: 4, y: 0.23, xStart: -0.3 },
-    { count: 3, y: 0.39, xStart: -0.2 },
-    { count: 2, y: 0.55, xStart: -0.1 }
-  ];
-  rows.forEach((row) => {
-    for (let c = 0; c < row.count; c++) {
-      const lx = row.xStart + c * 0.2;
-      addMesh(kayuG, new THREE.CylinderGeometry(0.092, 0.095, 0.74, 22), woodDarkMat, [lx, row.y, 0], [Math.PI * 0.5, 0, 0]);
-      addMesh(kayuG, new THREE.CylinderGeometry(0.078, 0.078, 0.746, 22), woodLightMat, [lx, row.y, 0], [Math.PI * 0.5, 0, 0]);
-    }
-  });
-  const plateKayu = makeLabelPlate('KAYU', { w: 0.64, h: 0.24, bg: PALETTE.cream, ink: PALETTE.labelInk });
-  plateKayu.position.set(0, 0.24, 0.45);
-  kayuG.add(plateKayu);
-
-  // 5. Timbangan gantung di (0.4, 0, -0.6)
-  const scaleStandG = new THREE.Group();
-  scaleStandG.position.set(0.4, 0, -0.6);
-  gA.add(scaleStandG);
-  addMesh(scaleStandG, roundedBox(0.36, 0.08, 0.36, 0.02, 3), woodDarkMat, [0, 0.04, 0]);
-  addMesh(scaleStandG, new THREE.CylinderGeometry(0.025, 0.032, 1.38, 20), woodDarkMat, [0, 0.72, 0]);
-  addMesh(scaleStandG, roundedBox(0.32, 0.04, 0.05, 0.015, 2), woodDarkMat, [0.12, 1.38, 0]);
-
-  const scaleArmA = new THREE.Group();
-  scaleArmA.position.set(0.24, 1.34, 0);
-  scaleStandG.add(scaleArmA);
-  refs.scaleArmA = scaleArmA;
-  addMesh(scaleArmA, new THREE.CylinderGeometry(0.012, 0.012, 0.5, 20), brassMat, [0, 0, 0], [0, 0, Math.PI * 0.5]);
-  [-0.24, 0.24].forEach((px) => {
-    addMesh(scaleArmA, new THREE.CylinderGeometry(0.005, 0.005, 0.26, 20), ropeMat, [px, -0.13, 0]);
-    addMesh(scaleArmA, new THREE.CylinderGeometry(0.095, 0.075, 0.022, 24), brassMat, [px, -0.26, 0]);
-  });
-
-  // 6. Properti tukar hero (goodsA)
-  const eggBasket = new THREE.Group();
-  eggBasket.position.set(0, 0, 1.78);
-  gA.add(eggBasket);
-  addMesh(eggBasket, new THREE.CylinderGeometry(0.19, 0.14, 0.18, 24, 1, true), plankAMat, [0, 0.09, 0]);
-  addMesh(eggBasket, new THREE.CylinderGeometry(0.14, 0.14, 0.02, 24), woodDarkMat, [0, 0.01, 0]);
-  addMesh(eggBasket, new THREE.TorusGeometry(0.185, 0.014, 16, 28), woodDarkMat, [0, 0.18, 0], [Math.PI * 0.5, 0, 0]);
-  // 10 telur bola cream kecil
-  for (let e = 0; e < 10; e++) {
-    const layer = e < 6 ? 0 : 1;
-    const idx = layer === 0 ? e : e - 6;
-    const totalInLayer = layer === 0 ? 6 : 4;
-    const a = (idx / totalInLayer) * Math.PI * 2 + layer * 0.4;
-    const rad = layer === 0 ? 0.085 : 0.048;
-    const ey = layer === 0 ? 0.11 : 0.165;
-    addMesh(eggBasket, new THREE.SphereGeometry(0.036, 22, 20), creamMat, [Math.cos(a) * rad, ey, Math.sin(a) * rad], [0, 0, 0], [0.88, 1.18, 0.88]);
-  }
-  const plateTelur = makeLabelPlate('TELUR', { w: 0.46, h: 0.18, bg: PALETTE.cream, ink: PALETTE.labelInk });
-  plateTelur.position.set(0, 0.065, 0.205);
-  eggBasket.add(plateTelur);
-
-  const fishProp = makeFishMesh(silverFishMat, finFishMat);
-  fishProp.position.set(-2.1, 0.93, 1.5);
-  fishProp.visible = true;
-  gA.add(fishProp);
-
-  const logProp = makeLogBundle(woodLightMat, woodDarkMat, ropeMat);
-  logProp.position.set(2.2, 0.25, 0.9);
-  logProp.visible = true;
-  gA.add(logProp);
-
-  const riceBowl = new THREE.Group();
-  addMesh(riceBowl, new THREE.CylinderGeometry(0.14, 0.09, 0.09, 24), terracottaMat, [0, 0.045, 0]);
-  addMesh(riceBowl, new THREE.SphereGeometry(0.125, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), creamMat, [0, 0.075, 0]);
-  riceBowl.position.set(1.3, 1.12, -1.4);
-  riceBowl.visible = true;
-  gA.add(riceBowl);
-
-  refs.eggBasket = eggBasket;
-  eggBasket.scale.set(1.45, 1.45, 1.45); fishProp.scale.set(1.8, 1.8, 1.8); logProp.scale.set(2.0, 2.0, 2.0);
-  refs.goodsA = { eggBasket, fishProp, logProp, riceBowl };
-
-  // 7. Latar belakang Set A: 3 rumah sederhana di z=-4.5 x=-4 / 0.5 / 4.5
-  [-4, 0.5, 4.5].forEach((hx, idx) => {
-    const houseG = new THREE.Group();
-    houseG.position.set(hx, 0, -4.5);
-    gA.add(houseG);
-    const hw = idx === 1 ? 2.6 : 2.2;
-    const hh = idx === 1 ? 2.1 : 1.85;
-    addMesh(houseG, roundedBox(hw, hh, 2.0, 0.04, 3), creamMat, [0, hh * 0.5, 0]);
-    // Atap segitiga kayu
-    const roofGeo = new THREE.ConeGeometry(hw * 0.78, 1.05, 4);
-    addMesh(houseG, roofGeo, roofMat, [0, hh + 0.5, 0], [0, Math.PI * 0.25, 0], [1.15, 1, 0.95]);
-    // Pintu & jendela
-    addMesh(houseG, roundedBox(0.55, 1.15, 0.06, 0.02, 2), woodDarkMat, [0, 0.575, 1.01]);
-    addMesh(houseG, roundedBox(0.45, 0.45, 0.06, 0.02, 2), plankAMat, [0.68, 1.1, 1.01]);
-  });
-
-  // 4 pohon tepi pasar + semak bola kecil
-  [
-    [-5.8, -3.2, 1.05],
-    [5.9, -2.8, 1.1],
-    [-5.6, 3.1, 0.95],
-    [5.7, 3.3, 1.0]
-  ].forEach(([tx, tz, sc]) => {
-    const tree = makeSimpleTree(rng, 1.9, sc, PALETTE.sage);
-    tree.position.set(tx, 0, tz);
-    gA.add(tree);
-  });
-
-  [
-    [-4.6, -2.6, 0.34],
-    [-4.2, -2.9, 0.26],
-    [4.8, -2.4, 0.32],
-    [-4.5, 2.7, 0.3],
-    [4.9, 2.5, 0.35],
-    [0.2, -3.5, 0.28]
-  ].forEach(([bx, bz, br]) => {
-    addMesh(gA, new THREE.SphereGeometry(br, 22, 20), sageMat, [bx, br * 0.78, bz]);
-  });
-
-  // Minimal 12 item dressing interior pasar (peti kayu, kendi terracotta, karung goni, bangku, payung)
-  const dressingSpecs = [
-    { type: 'crate', pos: [-1.45, 0.2, -1.6], rot: 0.2, col: plankAMat },
-    { type: 'crate', pos: [-1.45, 0.56, -1.6], rot: -0.15, col: woodLightMat },
-    { type: 'jar', pos: [0.35, 0, -1.85], rot: 0, col: terracottaMat },
-    { type: 'jar', pos: [0.12, 0, -1.72], rot: 0.4, col: ochreMat },
-    { type: 'sack', pos: [-3.35, 0.24, -1.1], rot: 0.3, col: ropeMat },
-    { type: 'sack', pos: [-3.3, 0.24, -1.55], rot: -0.2, col: creamMat },
-    { type: 'crate', pos: [-3.4, 0.2, 1.3], rot: 0.1, col: woodDarkMat },
-    { type: 'jar', pos: [3.35, 0, 0.55], rot: 0, col: terracottaMat },
-    { type: 'stool', pos: [2.45, 0, -2.2], rot: 0.3, col: woodDarkMat },
-    { type: 'crate', pos: [3.15, 0.2, -1.35], rot: -0.25, col: plankAMat },
-    { type: 'sack', pos: [1.95, 0.24, 1.55], rot: 0.5, col: ropeMat },
-    { type: 'jar', pos: [-1.6, 0, 1.85], rot: 0.2, col: plumMat },
-    { type: 'crate', pos: [-0.95, 0.18, -2.35], rot: 0.12, col: woodLightMat },
-    { type: 'stool', pos: [-1.95, 0, -0.55], rot: -0.4, col: plankAMat }
-  ];
-  dressingSpecs.forEach((d) => {
-    if (d.type === 'crate') {
-      addMesh(gA, roundedBox(0.44, 0.38, 0.44, 0.02, 2), d.col, d.pos, [0, d.rot, 0]);
-    } else if (d.type === 'jar') {
-      addMesh(gA, new THREE.CylinderGeometry(0.11, 0.15, 0.34, 24), d.col, [d.pos[0], 0.17, d.pos[2]], [0, d.rot, 0]);
-      addMesh(gA, new THREE.TorusGeometry(0.11, 0.018, 16, 24), d.col, [d.pos[0], 0.34, d.pos[2]], [Math.PI * 0.5, 0, 0]);
-    } else if (d.type === 'sack') {
-      addMesh(gA, new THREE.SphereGeometry(0.24, 22, 20), makeMat('cloth', '#B99B6B'), [d.pos[0], 0.17, d.pos[2]], [0, d.rot, 0], [1.18, 0.78, 1.0]);
-    } else if (d.type === 'stool') {
-      addMesh(gA, roundedBox(0.38, 0.34, 0.38, 0.02, 2), d.col, [d.pos[0], 0.17, d.pos[2]], [0, d.rot, 0]);
-    }
-  });
-
-  // Dua ayam prosedural di (-1.2, 0, 2.2) dan (3.1, 0, 2.6)
-  const chickenPositions = [
-    [-1.2, 0, 2.2, 0.6],
-    [3.1, 0, 2.6, -2.1]
-  ];
-  chickenPositions.forEach(([cx, cy, cz, cry]) => {
-    const cg = new THREE.Group();
-    cg.position.set(cx, cy, cz);
-    cg.rotation.y = cry;
-    gA.add(cg);
-
-    const pivot = new THREE.Group();
-    pivot.position.set(0, 0.16, 0);
-    cg.add(pivot);
-
-    addMesh(pivot, new THREE.SphereGeometry(0.13, 22, 20), creamMat, [0, 0.02, 0], [0, 0, 0], [0.85, 0.95, 1.2]);
-    addMesh(pivot, new THREE.SphereGeometry(0.072, 20, 20), creamMat, [0, 0.13, 0.11]);
-    // Paruh kerucut oranye + jengger merah
-    addMesh(pivot, new THREE.ConeGeometry(0.024, 0.065, 20), ochreMat, [0, 0.125, 0.195], [Math.PI * 0.5, 0, 0]);
-    addMesh(pivot, new THREE.SphereGeometry(0.024, 20, 20), terracottaMat, [0, 0.195, 0.115], [0, 0, 0], [0.5, 1.1, 1.2]);
-    // Ekor pipih
-    addMesh(pivot, roundedBox(0.03, 0.12, 0.11, 0.01, 2), creamMat, [0, 0.11, -0.14], [-0.45, 0, 0]);
-    // Kaki
-    addMesh(cg, new THREE.CylinderGeometry(0.01, 0.01, 0.12, 20), ochreMat, [-0.04, 0.06, 0]);
-    addMesh(cg, new THREE.CylinderGeometry(0.01, 0.01, 0.12, 20), ochreMat, [0.04, 0.06, 0]);
-
-    const csh = contactShadow(0.36, 0.26);
-    csh.position.y = 0.004;
-    cg.add(csh);
-
-    refs.chickens.push({ group: cg, pivot });
-  });
-
-  // NPC Penjual Nasi di (1.6, 0, -2.15) menghadap +z
-  const sellerA = makeHero({ shirt: PALETTE.sage, blinkSeed: 777 });
-  sellerA.group.position.set(2.25, 0, -2.05);
-  sellerA.group.rotation.y = 0;
-  const sellerShadow = contactShadow(0.75, 0.34);
-  sellerShadow.position.y = 0.004;
-  sellerA.group.add(sellerShadow);
-  gA.add(sellerA.group);
-  refs.sellerA = sellerA;
-
-  // HERO utama (fisika kit v5; respawn untuk resetSim deterministik)
-  let hero = null;
-  function spawnHero() {
-    hero = makeHero({ blinkSeed: 12345 });
-    hero.group.position.set(0, 0, 1.3);
-    const heroShadow = contactShadow(0.78, 0.35);
-    heroShadow.position.y = 0.004;
-    hero.group.add(heroShadow);
-    group.add(hero.group);
-    refs.hero = hero;
-  }
-  spawnHero();
-  function resetGoods() {
-    const g = refs.goodsA;
-    const home = [
-      [g.eggBasket, 0, 0, 1.78, 1.45], [g.fishProp, -2.1, 0.93, 1.5, 1.8],
-      [g.logProp, 2.2, 0.25, 0.9, 2.0], [g.riceBowl, 1.3, 1.12, -1.4, 1]
-    ];
-    for (const [obj, x, y, z, sc] of home) {
-      if (obj.parent !== gA) gA.add(obj);
-      obj.position.set(x, y, z);
-      obj.rotation.set(0, 0, 0);
-      obj.scale.set(sc, sc, sc);
-      obj.visible = true;
-    }
-    if (refs.cartC) { refs.cartC.position.set(0, 0, -3.05); refs.cartC.rotation.y = 0; }
-  }
-
-  // =========================================================================
-  // SET B: AULA PAPAN KURS (x = 120, palet sejuk)
-  // =========================================================================
-  const floorBMat = makeMat('matte', '#C5D0DC');
-  const wallBMat = makeMat('matte', '#DCE4EC');
-  const darkBoardMat = makeMat('matte', '#6B4A33');
-  const trimBoardMat = makeMat('matte', '#523724');
-  const glassMat = makeMat('glass', '#EBF4FA');
-  const benchWoodMat = makeMat('matte', '#7D583E');
-
-  // Lantai aula 14 x 10 m abu-biru muda
-  const floorB = addMesh(gB, roundedBox(14, 0.06, 10, 0.02, 3), floorBMat, [0, -0.03, 0]);
-  floorB.castShadow = false;
-
-  // Dinding samping & belakang aula
-  addMesh(gB, roundedBox(14.2, 8.2, 0.25, 0.02, 2), wallBMat, [0, 4.1, -3.35]);
-  [-6.5, 6.5].forEach((wx) => {
-    addMesh(gB, roundedBox(0.24, 8.2, 10, 0.02, 2), wallBMat, [wx, 4.1, 0]);
-    // Jendela tinggi di dinding samping (bingkai cream + plane glass)
-    [-1.4, 1.6].forEach((wz) => {
-      const innerX = wx > 0 ? wx - 0.14 : wx + 0.14;
-      addMesh(gB, roundedBox(0.08, 4.2, 1.5, 0.02, 2), creamMat, [innerX, 3.4, wz]);
-      addMesh(gB, roundedBox(0.03, 3.9, 1.24, 0.01, 2), glassMat, [innerX, 3.4, wz]);
-    });
-  });
-
-  // Dinding papan kurs raksasa di z = -3 (lebar 13m, tinggi 7.5m, tebal 0.3m, y=0..7.5)
-  addMesh(gB, roundedBox(13, 7.5, 0.3, 0.03, 3), darkBoardMat, [0, 3.75, -3.0]);
-  // Bingkai keliling papan
-  addMesh(gB, roundedBox(13.3, 0.22, 0.38, 0.02, 2), trimBoardMat, [0, 7.55, -2.98]);
-  addMesh(gB, roundedBox(13.3, 0.22, 0.38, 0.02, 2), trimBoardMat, [0, 0.11, -2.98]);
-  addMesh(gB, roundedBox(0.22, 7.6, 0.38, 0.02, 2), trimBoardMat, [-6.55, 3.75, -2.98]);
-  addMesh(gB, roundedBox(0.22, 7.6, 0.38, 0.02, 2), trimBoardMat, [6.55, 3.75, -2.98]);
-
-  // Grid petak plakat kecil: 55 kolom x 90 baris = 4.950 petak
-  const COLS = 55;
-  const ROWS = 90;
-  const TOTAL_TILES = COLS * ROWS;
-  const tileGeo = roundedBox(0.16, 0.055, 0.02, 0.005, 2);
-  const tileMat = makeMat('matte', '#FFFFFF');
-  const boardTiles = new THREE.InstancedMesh(tileGeo, tileMat, TOTAL_TILES);
-  boardTiles.castShadow = false;
-  boardTiles.receiveShadow = true;
-
-  const tilePalette = [
-    new THREE.Color(PALETTE.cream),
-    new THREE.Color('#EAE4D7'),
-    new THREE.Color('#C8D6C5')
-  ];
-  const dummy = new THREE.Object3D();
-  const startX = -((COLS - 1) * 0.22) * 0.5;
-  const startY = 0.42;
-  const stepX = 0.22;
-  const stepY = 0.076;
-
-  let idx = 0;
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      dummy.position.set(startX + c * stepX, startY + r * stepY, -2.835);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      boardTiles.setMatrixAt(idx, dummy.matrix);
-      const cPick = Math.floor(rng() * tilePalette.length);
-      boardTiles.setColorAt(idx, tilePalette[cPick]);
-      idx++;
-    }
-  }
-  boardTiles.instanceMatrix.needsUpdate = true;
-  if (boardTiles.instanceColor) boardTiles.instanceColor.needsUpdate = true;
-  gB.add(boardTiles);
-  refs.boardTiles = boardTiles;
-
-  // 12 indeks petak dipilih PRNG untuk berbalik di Bagian 3
-  const usedFlip = new Set();
-  while (refs.flipIdx.length < 12) {
-    const pick = Math.floor(rng() * TOTAL_TILES);
-    if (!usedFlip.has(pick)) {
-      usedFlip.add(pick);
-      refs.flipIdx.push(pick);
-    }
-  }
-
-  // 5 plat label besar makeLabelPlate menempel di papan
-  const rateLabels = [
-    { text: 'TELUR = 3 IKAN', pos: [-3.4, 5.4, -2.805] },
-    { text: 'IKAN = 2 KAYU', pos: [3.2, 5.1, -2.805] },
-    { text: 'KAYU = 1 NASI', pos: [-2.8, 2.8, -2.805] },
-    { text: 'AYAM = 40 TELUR', pos: [0.2, 4.1, -2.805] },
-    { text: 'NASI = 6 TELUR', pos: [3.0, 2.5, -2.805] }
-  ];
-  rateLabels.forEach((rl) => {
-    const pl = makeLabelPlate(rl.text, { w: 2.35, h: 0.56, bg: PALETTE.cream, ink: PALETTE.labelInk });
-    pl.position.set(rl.pos[0], rl.pos[1], rl.pos[2]);
-    gB.add(pl);
-  });
-
-  // Podium kecil + tumpukan 3 buku kurs di (-2.2, 0, -0.8) relatif set B
-  const podiumG = new THREE.Group();
-  podiumG.position.set(-2.2, 0, -0.8);
-  gB.add(podiumG);
-  addMesh(podiumG, roundedBox(0.85, 0.1, 0.65, 0.02, 2), trimBoardMat, [0, 0.05, 0]);
-  addMesh(podiumG, roundedBox(0.62, 0.96, 0.44, 0.03, 3), benchWoodMat, [0, 0.58, 0]);
-  addMesh(podiumG, roundedBox(0.92, 0.08, 0.68, 0.025, 3), trimBoardMat, [0, 1.08, 0], [0.14, 0, 0]);
-  // 3 buku kurs bertumpuk
-  const bookCols = [terracottaMat, sageMat, plankAMat];
-  bookCols.forEach((bMat, bi) => {
-    addMesh(
-      podiumG,
-      roundedBox(0.38 - bi * 0.02, 0.065, 0.28 - bi * 0.015, 0.012, 2),
-      bMat,
-      [-0.08, 1.155 + bi * 0.068, 0.02],
-      [0.14, (bi - 1) * 0.12, 0]
-    );
-  });
-
-  // Bangku panjang kayu di (2.4, 0, -0.6) relatif set B
-  const benchG = new THREE.Group();
-  benchG.position.set(2.4, 0, -0.6);
-  gB.add(benchG);
-  addMesh(benchG, roundedBox(1.5, 0.07, 0.46, 0.02, 3), benchWoodMat, [0, 0.46, 0]);
-  [-0.58, 0.58].forEach((bx) => {
-    addMesh(benchG, roundedBox(0.1, 0.44, 0.38, 0.015, 2), trimBoardMat, [bx, 0.22, 0]);
-  });
-
-  // Lampu gantung aula 2 buah (bola glass + tali)
-  [-2.6, 2.6].forEach((lx) => {
-    const lampPivot = new THREE.Group();
-    lampPivot.position.set(lx, 7.6, -1.2);
-    gB.add(lampPivot);
-    addMesh(lampPivot, new THREE.CylinderGeometry(0.012, 0.012, 1.8, 20), trimBoardMat, [0, -0.9, 0]);
-    addMesh(lampPivot, new THREE.ConeGeometry(0.24, 0.16, 24), brassMat, [0, -1.82, 0]);
-    const bulb = addMesh(lampPivot, new THREE.SphereGeometry(0.18, 24, 22), glassMat, [0, -1.96, 0]);
-    bulb.castShadow = false;
-    refs.lampsB.push(lampPivot);
-  });
-
-  // Debu beterbangan di aula (20 titik sprite kecil)
-  for (let d = 0; d < 20; d++) {
-    const dMat = new THREE.SpriteMaterial({
-      map: steamTex,
-      color: '#F4F7FA',
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false
-    });
-    const dsp = new THREE.Sprite(dMat);
-    const bx = (rng() - 0.5) * 10.5;
-    const by = 0.6 + rng() * 5.2;
-    const bz = -2.2 + rng() * 4.5;
-    dsp.position.set(bx, by, bz);
-    const sc = 0.05 + rng() * 0.05;
-    dsp.scale.set(sc, sc, 1);
-    dsp.userData = { baseX: bx, baseY: by, baseZ: bz, phase: rng() * Math.PI * 2, speed: 0.4 + rng() * 0.5 };
-    gB.add(dsp);
-    refs.dustB.push(dsp);
-  }
-
-// === BAGIAN 2 ===
-
+const COL = {
+emerald: '#17663C',
+gold: '#E9B44C',
+money: '#7FB069',
+moneyDark: '#4E9B47',
+bread: '#D9A05B',
+breadDark: '#B57B3B',
+stone: '#CBBFA8',
+roof: '#8D5B4C',
+awningGreen: '#2E7D4F',
+boardDark: '#2E2A26',
+hallFloor: '#D6D0C4',
+mutedRed: '#B5534C',
+};
+let hero = null;
+function spawnHero() {
+if (hero && hero.group && hero.group.parent) {
+hero.group.parent.remove(hero.group);
+}
+hero = makeHero({
+shirt: PALETTE.heroShirt,
+skin: PALETTE.skin,
+hair: PALETTE.hair,
+pants: PALETTE.denim,
+blinkSeed: 7,
+});
+const sh = contactShadow(0.75, 0.34);
+sh.position.y = 0.01;
+hero.group.add(sh);
+group.add(hero.group);
+refs.hero = hero;
+return hero;
+}
+spawnHero();
+function makeBreadLoaf(parent, x, y, z, scale = 1, rotY = 0) {
+const g = new THREE.Group();
+g.position.set(x, y, z);
+g.rotation.y = rotY;
+g.scale.setScalar(scale);
+const body = new THREE.Mesh(
+new THREE.CapsuleGeometry(0.11, 0.24, 12, 24),
+mat('toy', COL.bread)
+);
+body.rotation.z = Math.PI / 2;
+body.scale.set(1, 1, 0.82);
+body.castShadow = true;
+body.receiveShadow = true;
+g.add(body);
+for (let i = -1; i <= 1; i++) {
+const score = addBox(g, 0.025, 0.02, 0.14, i * 0.08, 0.085, 0, COL.breadDark, 'toy', 0.008);
+score.rotation.y = 0.35;
+}
+parent.add(g);
+return g;
+}
+function makeMoneyStack(parent, x, y, z, count = 4, rotY = 0, scale = 1) {
+const g = new THREE.Group();
+g.position.set(x, y, z);
+g.rotation.y = rotY;
+g.scale.setScalar(scale);
+for (let i = 0; i < count; i++) {
+const col = i % 2 === 0 ? COL.money : COL.moneyDark;
+addBox(g, 0.22, 0.04, 0.11, (rng() - 0.5) * 0.015, 0.02 + i * 0.042, (rng() - 0.5) * 0.015, col, 'toy', 0.008);
+}
+addBox(g, 0.04, count * 0.042 + 0.005, 0.116, 0, (count * 0.042) * 0.5, 0, COL.gold, 'cloth', 0.005);
+parent.add(g);
+return g;
+}
+function makeTree(parent, x, y, z, scale = 1) {
+const g = new THREE.Group();
+g.position.set(x, y, z);
+g.scale.setScalar(scale);
+addCyl(g, 0.12, 0.18, 1.3, 0, 0.65, 0, '#7A543E', 'wood', 20);
+addBall(g, 0.68, 0, 1.65, 0, PALETTE.sage, 'toy', 24);
+addBall(g, 0.52, -0.38, 1.38, 0.2, '#7D9879', 'toy', 20);
+addBall(g, 0.48, 0.38, 1.42, -0.18, '#9BB497', 'toy', 20);
+const sh = contactShadow(1.3, 0.26);
+sh.position.y = 0.015;
+g.add(sh);
+parent.add(g);
+return g;
+}
+function makeStreetLamp(parent, x, y, z) {
+const g = new THREE.Group();
+g.position.set(x, y, z);
+addCyl(g, 0.12, 0.16, 0.28, 0, 0.14, 0, '#3D4047', 'metal', 20);
+addCyl(g, 0.045, 0.06, 3.1, 0, 1.65, 0, '#3D4047', 'metal', 20);
+addBox(g, 0.55, 0.06, 0.06, 0.24, 3.12, 0, '#3D4047', 'metal', 0.02);
+addBall(g, 0.16, 0.46, 2.98, 0, '#FFF1C9', 'toy', 20);
+parent.add(g);
+return g;
+}
 // =========================================================================
-  // SET C: SUPERMARKET MODERN (x = 240, preset day terang sejuk)
-  // =========================================================================
-  const floorCMat = makeMat('floor', '#A9BFD2', { roughness: 0.85 });
-  const wallCMat = makeMat('matte', '#7E95AD');
-  const rackMetalMat = makeMat('metal', '#C8D0D8');
-  const rackShelfMat = makeMat('matte', '#ECE9E2');
-  const counterMat = makeMat('matte', '#B5BFC9');
-  const beltDarkMat = makeMat('matte', '#2B3038');
-  const goldEmissiveMat = makeMat('matte', '#FFF2C8', {
-    emissive: '#FFE49E',
-    emissiveIntensity: 1.6
-  });
-  const panelLampMat = makeMat('matte', '#FAF6EB', {
-    emissive: '#FFF5DA',
-    emissiveIntensity: 0.9
-  });
-  const coconutMat = makeMat('matte', '#4B3222');
-  const pigPinkMat = makeMat('matte', '#D99B96');
-  const pigSnoutMat = makeMat('matte', '#C47D78');
-
-  // Lantai ubin 14 (x) x 12 (z) m
-  const floorC = addMesh(gC, roundedBox(14, 0.06, 12, 0.02, 3), floorCMat, [0, -0.03, 0]);
-  floorC.castShadow = false;
-
-  // Dinding samping & ujung lorong belakang (z = -6.5)
-  addMesh(gC, roundedBox(14.2, 4.4, 0.28, 0.02, 2), wallCMat, [0, 2.2, -6.5]);
-  [-6.8, 6.8].forEach((wx) => {
-    addMesh(gC, roundedBox(0.26, 4.4, 12.6, 0.02, 2), wallCMat, [wx, 2.2, -0.2]);
-  });
-
-  // Jam dinding di dinding belakang
-  const clockG = new THREE.Group();
-  clockG.position.set(0, 2.65, -6.32);
-  gC.add(clockG);
-  addMesh(clockG, new THREE.CylinderGeometry(0.42, 0.42, 0.06, 28), trimBoardMat, [0, 0, 0], [Math.PI * 0.5, 0, 0]);
-  addMesh(clockG, new THREE.CylinderGeometry(0.37, 0.37, 0.07, 28), creamMat, [0, 0, 0.01], [Math.PI * 0.5, 0, 0]);
-  addMesh(clockG, roundedBox(0.025, 0.24, 0.02, 0.005, 2), beltDarkMat, [0, 0.09, 0.05]);
-  addMesh(clockG, roundedBox(0.18, 0.022, 0.02, 0.005, 2), terracottaMat, [0.07, 0, 0.05]);
-
-  // Dua baris rak gondola membujur arah z di x relatif -2.3 dan +2.3 (z = -5.5..1.5)
-  const shelvesC = new THREE.Group();
-  gC.add(shelvesC);
-  refs.shelvesC = shelvesC;
-
-  const shelfLevelsY = [0.42, 1.02, 1.62];
-  [-2.3, 2.3].forEach((sx) => {
-    // Tiang vertikal rak
-    for (let zPost = -5.4; zPost <= 1.45; zPost += 1.7) {
-      addMesh(shelvesC, roundedBox(0.07, 2.1, 0.07, 0.015, 2), rackMetalMat, [sx, 1.05, zPost]);
-    }
-    // Panel tengah pemisah dua sisi rak
-    addMesh(shelvesC, roundedBox(0.04, 1.98, 7.0, 0.01, 2), rackMetalMat, [sx, 1.02, -2.0]);
-    // 3 tingkat papan rak + alas bawah
-    [0.08, ...shelfLevelsY].forEach((sy) => {
-      addMesh(shelvesC, roundedBox(0.86, 0.045, 7.04, 0.012, 2), rackShelfMat, [sx, sy, -2.0]);
-    });
-  });
-
-  // InstancedMesh produk di rak (~220 buah)
-  const prodGeo = roundedBox(0.34, 0.44, 0.26, 0.025, 3);
-  const prodMat = makeMat('matte', '#FFFFFF');
-  const prodTransforms = [];
-  const prodColors = [
-    new THREE.Color(PALETTE.sage),
-    new THREE.Color(PALETTE.denim),
-    new THREE.Color(PALETTE.floorWood),
-    new THREE.Color(PALETTE.cream),
-    new THREE.Color('#D68945'),
-    new THREE.Color('#7D5A78')
-  ];
-
-  [-2.3, 2.3].forEach((sx) => {
-    const innerX = sx < 0 ? sx + 0.24 : sx - 0.24;
-    shelfLevelsY.forEach((sy) => {
-      for (let pz = -5.2; pz <= 1.25; pz += 0.34) {
-        if (prodTransforms.length >= 224) break;
-        if (rng() < 0.06) continue;
-        prodTransforms.push({
-          x: innerX + (rng() - 0.5) * 0.04,
-          y: sy + 0.245,
-          z: pz,
-          ry: (rng() - 0.5) * 0.14,
-          syScale: 0.88 + rng() * 0.22,
-          col: prodColors[Math.floor(rng() * prodColors.length)]
-        });
-      }
-    });
-  });
-
-  const prodInst = new THREE.InstancedMesh(prodGeo, prodMat, prodTransforms.length);
-  prodInst.castShadow = true;
-  prodInst.receiveShadow = true;
-  const pDummy = new THREE.Object3D();
-  prodTransforms.forEach((pt, i) => {
-    pDummy.position.set(pt.x, pt.y, pt.z);
-    pDummy.rotation.set(0, pt.ry, 0);
-    pDummy.scale.set(1, pt.syScale, 1);
-    pDummy.updateMatrix();
-    prodInst.setMatrixAt(i, pDummy.matrix);
-    prodInst.setColorAt(i, pt.col);
-  });
-  prodInst.instanceMatrix.needsUpdate = true;
-  if (prodInst.instanceColor) prodInst.instanceColor.needsUpdate = true;
-  shelvesC.add(prodInst);
-
-  // 10 plat label kecil bergantian di muka rak terdepan
-  const groceryNames = ['BERAS', 'SUSU', 'MINYAK', 'TEH', 'KOPI', 'GULA', 'SABUN', 'MIE', 'ROTI', 'TELUR'];
-  groceryNames.forEach((lbl, idx) => {
-    const isLeft = idx % 2 === 0;
-    const lx = isLeft ? -1.85 : 1.85;
-    const ly = shelfLevelsY[idx % 3] - 0.01;
-    const lz = 1.15 - Math.floor(idx / 2) * 0.95;
-    const plate = makeLabelPlate(lbl, { w: 0.3, h: 0.18, bg: PALETTE.cream, ink: PALETTE.labelInk });
-    plate.position.set(lx, ly, lz);
-    plate.rotation.y = isLeft ? Math.PI * 0.5 : -Math.PI * 0.5;
-    shelvesC.add(plate);
-  });
-
-  // Langit-langit: 6 panel lampu di y=3.4 + SKYLIGHT bercahaya di (0, 3.6, -0.5) relatif set C
-  refs.lampPanelsC = [];
-  [-2.6, 2.6].forEach((lx) => {
-    [-4.2, -1.2, 2.2].forEach((lz) => {
-      const lp = addMesh(gC, roundedBox(1.35, 0.06, 0.72, 0.015, 2), panelLampMat, [lx, 3.4, lz]);
-      lp.castShadow = false;
-      refs.lampPanelsC.push(lp);
-    });
-  });
-
-  const skylightG = new THREE.Group();
-  skylightG.position.set(0, 3.6, -0.5);
-  gC.add(skylightG);
-  addMesh(skylightG, roundedBox(3.65, 0.14, 2.85, 0.02, 2), rackMetalMat, [0, 0.02, 0]);
-  const skylightPlane = addMesh(skylightG, roundedBox(3.4, 0.04, 2.6, 0.01, 2), goldEmissiveMat, [0, -0.02, 0]);
-  skylightPlane.castShadow = false;
-  refs.skylightC = skylightG;
-
-  // Konter kasir di (0, 0, 3.6) relatif set C
-  const counterG = new THREE.Group();
-  counterG.position.set(0, 0, 3.6);
-  gC.add(counterG);
-  addMesh(counterG, roundedBox(2.6, 1.0, 0.9, 0.035, 3), counterMat, [0, 0.5, 0]);
-  // Ban berjalan gelap
-  addMesh(counterG, roundedBox(1.45, 0.04, 0.52, 0.01, 2), beltDarkMat, [-0.45, 1.01, 0]);
-  // Mesin kasir kecil + layar miring
-  addMesh(counterG, roundedBox(0.36, 0.16, 0.34, 0.02, 2), rackMetalMat, [0.78, 1.08, 0.05]);
-  addMesh(counterG, roundedBox(0.32, 0.24, 0.04, 0.015, 2), glassMat, [0.78, 1.26, 0.12], [-0.35, 0, 0]);
-  const plateKasir = makeLabelPlate('KASIR', { w: 0.78, h: 0.28, bg: PALETTE.cream, ink: PALETTE.labelInk });
-  plateKasir.position.set(0, 0.58, 0.465);
-  counterG.add(plateKasir);
-
-  // NPC Kasir di (0.7, 0, 4.35) relatif set C menghadap -z
-  const cashierC = makeHero({ shirt: PALETTE.denim, blinkSeed: 4242 });
-  cashierC.group.position.set(0.7, 0, 4.35);
-  cashierC.group.rotation.y = Math.PI;
-  const cashierSh = contactShadow(0.75, 0.34);
-  cashierSh.position.y = 0.004;
-  cashierC.group.add(cashierSh);
-  gC.add(cashierC.group);
-  refs.cashierC = cashierC;
-
-  // NPC Pembeli jauh di (-1.8, 0, -4.2) relatif set C membelakangi kamera
-  const shopperC = makeHero({ shirt: PALETTE.sage, blinkSeed: 99 });
-  shopperC.group.position.set(-1.8, 0, -4.2);
-  shopperC.group.rotation.y = Math.PI;
-  const shopperSh = contactShadow(0.72, 0.3);
-  shopperSh.position.y = 0.004;
-  shopperC.group.add(shopperSh);
-  gC.add(shopperC.group);
-  refs.shopperC = shopperC;
-
-  // Troli belanja hero (refs.cartC) posisi awal (0, 0, -1.2) relatif set C
-  const cartC = new THREE.Group();
-  cartC.position.set(0, 0, -1.2);
-  gC.add(cartC);
-  // Rangka bawah & 4 roda
-  addMesh(cartC, roundedBox(0.46, 0.04, 0.66, 0.01, 2), rackMetalMat, [0, 0.14, 0]);
-  const cartWheels = [];
-  [
-    [-0.2, 0.06, -0.26],
-    [0.2, 0.06, -0.26],
-    [-0.2, 0.06, 0.26],
-    [0.2, 0.06, 0.26]
-  ].forEach(([wx, wy, wz]) => {
-    const w = addMesh(cartC, new THREE.CylinderGeometry(0.055, 0.055, 0.03, 20), beltDarkMat, [wx, wy, wz], [0, 0, Math.PI * 0.5]);
-    cartWheels.push(w);
-  });
-  // Tiang penyangga & keranjang kawat
-  [
-    [-0.2, 0.32, -0.24],
-    [0.2, 0.32, -0.24],
-    [-0.2, 0.32, 0.24],
-    [0.2, 0.32, 0.24]
-  ].forEach(([px, py, pz]) => {
-    addMesh(cartC, new THREE.CylinderGeometry(0.014, 0.014, 0.36, 20), rackMetalMat, [px, py, pz]);
-  });
-  addMesh(cartC, roundedBox(0.48, 0.03, 0.68, 0.01, 2), rackMetalMat, [0, 0.48, 0]);
-  addMesh(cartC, roundedBox(0.48, 0.26, 0.025, 0.008, 2), rackMetalMat, [0, 0.61, 0.33]);
-  addMesh(cartC, roundedBox(0.48, 0.26, 0.025, 0.008, 2), rackMetalMat, [0, 0.61, -0.33]);
-  addMesh(cartC, roundedBox(0.025, 0.26, 0.68, 0.008, 2), rackMetalMat, [-0.23, 0.61, 0]);
-  addMesh(cartC, roundedBox(0.025, 0.26, 0.68, 0.008, 2), rackMetalMat, [0.23, 0.61, 0]);
-  // Pegangan troli
-  addMesh(cartC, new THREE.CylinderGeometry(0.016, 0.016, 0.5, 20), terracottaMat, [0, 0.84, -0.38], [0, 0, Math.PI * 0.5]);
-  addMesh(cartC, new THREE.CylinderGeometry(0.012, 0.012, 0.24, 20), rackMetalMat, [-0.22, 0.74, -0.34], [-0.45, 0, 0]);
-  addMesh(cartC, new THREE.CylinderGeometry(0.012, 0.012, 0.24, 20), rackMetalMat, [0.22, 0.74, -0.34], [-0.45, 0, 0]);
-  const cartSh = contactShadow(0.75, 0.26);
-  cartSh.position.y = 0.004;
-  cartC.add(cartSh);
-  cartC.userData.wheels = cartWheels;
-  refs.cartC = cartC;
-
-  // Objek gaji di konter (refs.salaryC): 8 kelapa + 1 ayam + babi mini + rollCoconut
-  const salaryC = new THREE.Group();
-  salaryC.position.set(0, 0, 3.6);
-  gC.add(salaryC);
-  refs.salaryC = salaryC;
-  refs.coconuts = [];
-
-  const cocoCoords = [
-    [-0.55, 1.11, 0.14],
-    [-0.37, 1.11, 0.16],
-    [-0.19, 1.11, 0.14],
-    [-0.46, 1.11, -0.04],
-    [-0.28, 1.11, -0.04],
-    [-0.46, 1.25, 0.08],
-    [-0.28, 1.25, 0.08],
-    [-0.37, 1.38, 0.06]
-  ];
-  cocoCoords.forEach(([cx, cy, cz]) => {
-    const coco = addMesh(salaryC, new THREE.SphereGeometry(0.09, 24, 20), coconutMat, [cx, cy, cz]);
-    refs.coconuts.push(coco);
-  });
-
-  // 1 ayam gaji di atas konter
-  const salChickG = new THREE.Group();
-  salChickG.position.set(0.18, 1.02, 0.08);
-  salChickG.rotation.y = -0.5;
-  salaryC.add(salChickG);
-  const salChickPivot = new THREE.Group();
-  salChickPivot.position.set(0, 0.14, 0);
-  salChickG.add(salChickPivot);
-  addMesh(salChickPivot, new THREE.SphereGeometry(0.12, 22, 20), creamMat, [0, 0.02, 0], [0, 0, 0], [0.85, 0.95, 1.2]);
-  addMesh(salChickPivot, new THREE.SphereGeometry(0.068, 20, 20), creamMat, [0, 0.12, 0.1]);
-  addMesh(salChickPivot, new THREE.ConeGeometry(0.022, 0.06, 20), ochreMat, [0, 0.115, 0.18], [Math.PI * 0.5, 0, 0]);
-  addMesh(salChickPivot, new THREE.SphereGeometry(0.022, 20, 20), terracottaMat, [0, 0.18, 0.105], [0, 0, 0], [0.5, 1.1, 1.2]);
-  addMesh(salChickPivot, roundedBox(0.028, 0.11, 0.1, 0.01, 2), creamMat, [0, 0.1, -0.13], [-0.45, 0, 0]);
-  addMesh(salChickG, new THREE.CylinderGeometry(0.01, 0.01, 0.11, 20), ochreMat, [-0.038, 0.055, 0]);
-  addMesh(salChickG, new THREE.CylinderGeometry(0.01, 0.01, 0.11, 20), ochreMat, [0.038, 0.055, 0]);
-  refs.salaryChicken = { group: salChickG, pivot: salChickPivot };
-
-  // Babi mini prosedural di lantai samping konter (-1.0, 0, -0.4) relatif konter -> (239.0, 0, 3.2)
-  const pigG = new THREE.Group();
-  pigG.position.set(-1.0, 0, -0.4);
-  pigG.rotation.y = 0.65;
-  salaryC.add(pigG);
-  addMesh(pigG, roundedBox(0.32, 0.26, 0.52, 0.11, 4), pigPinkMat, [0, 0.23, 0]);
-  addMesh(pigG, new THREE.SphereGeometry(0.145, 22, 20), pigPinkMat, [0, 0.27, 0.26]);
-  addMesh(pigG, new THREE.CylinderGeometry(0.055, 0.06, 0.07, 20), pigSnoutMat, [0, 0.24, 0.39], [Math.PI * 0.5, 0, 0]);
-  // Telinga segitiga pipih
-  addMesh(pigG, new THREE.ConeGeometry(0.045, 0.09, 20), pigSnoutMat, [-0.08, 0.39, 0.25], [0.35, 0, 0.35], [1, 1, 0.35]);
-  addMesh(pigG, new THREE.ConeGeometry(0.045, 0.09, 20), pigSnoutMat, [0.08, 0.39, 0.25], [0.35, 0, -0.35], [1, 1, 0.35]);
-  // 4 kaki pendek
-  [
-    [-0.09, 0.07, 0.15],
-    [0.09, 0.07, 0.15],
-    [-0.09, 0.07, -0.15],
-    [0.09, 0.07, -0.15]
-  ].forEach(([lx, ly, lz]) => {
-    addMesh(pigG, new THREE.CylinderGeometry(0.032, 0.028, 0.14, 20), pigSnoutMat, [lx, ly, lz]);
-  });
-  const pigSh = contactShadow(0.55, 0.28);
-  pigSh.position.y = 0.004;
-  pigG.add(pigSh);
-  refs.salaryPig = pigG;
-
-  // Kelapa khusus di tepi konter untuk fisika menggelinding Bagian 3
-  const rollCoconut = addMesh(gC, new THREE.SphereGeometry(0.09, 24, 20), coconutMat, [-0.62, 1.11, 3.24]);
-  refs.rollCoconut = rollCoconut;
-
-  // =========================================================================
-  // SET D: TERASERING INCA SENJA (x = 360, preset warm)
-  // =========================================================================
-  const terracesD = new THREE.Group();
-  gD.add(terracesD);
-  refs.terracesD = terracesD;
-
-  const terraceColors = ['#8E806E', '#817362', '#746757', '#675B4C'];
-  const cropSageMat = makeMat('matte', '#6F8C68');
-  const cropLeafMat = makeMat('matte', '#89A67E');
-  const waterChannelMat = makeMat('glass', '#7FB3D5');
-  const darkStoneMat = makeMat('matte', '#4E463C');
-  const thatchMat = makeMat('matte', '#B58958');
-  const blackDoorMat = makeMat('matte', '#232A33', { roughness: 0.92 });
-  const mtnTeal1 = makeMat('matte', '#2E4A44');
-  const mtnTeal2 = makeMat('matte', '#243B36');
-  const sunDiscMat = makeMat('matte', '#FFD27D', {
-    emissive: '#FFAE42',
-    emissiveIntensity: 1.5
-  });
-  const coinGoldMat = makeMat('toy', '#D9A441', {
-    roughness: 0.4,
-    metalness: 0.05,
-    emissive: '#8A5A14',
-    emissiveIntensity: 0.25
-  });
-
-  // Lantai dasar depan terasering
-  const baseD = addMesh(terracesD, roundedBox(18, 0.08, 6, 0.02, 3), makeMat('matte', '#998974'), [0, -0.04, 2.2]);
-  baseD.castShadow = false;
-
-  // 4 tingkat teras batu membujur x, naik ke arah -z
-  for (let i = 0; i < 4; i++) {
-    const tz = -0.4 - i * 1.55;
-    const ty = 0.275 + i * 0.55;
-    const surfY = 0.55 * (i + 1);
-    const tMat = makeMat('matte', terraceColors[i]);
-    addMesh(terracesD, roundedBox(16, 0.55, 2.2, 0.04, 3), tMat, [0, ty, tz]);
-
-    // Barisan tanaman hijau (~14 per tingkat)
-    for (let p = 0; p < 14; p++) {
-      const px = -6.8 + p * 1.04 + (rng() - 0.5) * 0.28;
-      const pz = tz + 0.35 + (rng() - 0.5) * 0.45;
-      // Hindari area gudang di tingkat 1 & tangga di kanan
-      if (i === 1 && px < -3.0 && px > -6.2) continue;
-      if (px > 2.3 && px < 3.9) continue;
-
-      const rad = 0.13 + rng() * 0.05;
-      addMesh(terracesD, new THREE.SphereGeometry(rad, 20, 20), cropSageMat, [px, surfY + rad * 0.75, pz]);
-      addMesh(
-        terracesD,
-        new THREE.CapsuleGeometry(0.035, 0.14, 16, 20),
-        cropLeafMat,
-        [px + 0.06, surfY + rad * 1.35, pz],
-        [0.35, rng() * Math.PI, -0.3]
-      );
-    }
-
-    // Saluran air tipis di tepi tingkat 1
-    if (i === 1) {
-      addMesh(terracesD, roundedBox(15.6, 0.04, 0.18, 0.01, 2), waterChannelMat, [0, surfY + 0.01, tz + 0.92]);
-    }
-  }
-
-  // Gudang batu qollqa di kiri (relatif x = -4.6, permukaan tingkat 1 y = 1.10, z = -2.2)
-  const storehouseD = new THREE.Group();
-  storehouseD.position.set(-3.6, 1.1, -2.2);
-  gD.add(storehouseD);
-  refs.storehouseD = storehouseD;
-
-  addMesh(storehouseD, roundedBox(2.6, 2.2, 2.2, 0.05, 3), darkStoneMat, [0, 1.1, 0]);
-  // Atap segitiga jerami
-  addMesh(storehouseD, new THREE.ConeGeometry(2.05, 1.15, 4), thatchMat, [0, 2.75, 0], [0, Math.PI * 0.25, 0], [1.1, 1, 1.05]);
-  // PINTU GELAP BESAR (1.1 x 1.6) menghadap +z
-  const darkDoor = addMesh(storehouseD, roundedBox(1.1, 1.6, 0.05, 0.01, 2), blackDoorMat, [0, 0.8, 1.09]);
-  darkDoor.castShadow = false;
-  // Tumpukan 3 karung hasil bumi samar di depan/dalam ambang pintu
-  addMesh(storehouseD, roundedBox(0.42, 0.34, 0.34, 0.08, 3), ropeMat, [-0.24, 0.18, 0.92], [0, 0.2, 0]);
-  addMesh(storehouseD, roundedBox(0.4, 0.32, 0.32, 0.08, 3), plankAMat, [0.22, 0.17, 0.94], [0, -0.15, 0]);
-  addMesh(storehouseD, roundedBox(0.38, 0.3, 0.3, 0.08, 3), creamMat, [0.0, 0.46, 0.9], [0, 0.1, 0.08]);
-
-  // Tangga batu di kanan (relatif x = +3.1): 8 anak tangga menaiki teras dari z=1.8 ke z=-2.6
-  for (let s = 0; s < 8; s++) {
-    const frac = s / 7;
-    const sz = lerp(1.8, -2.6, frac);
-    const sy = 0.14 + s * 0.275;
-    addMesh(terracesD, roundedBox(1.25, 0.28, 0.68, 0.025, 3), darkStoneMat, [3.1, sy, sz]);
-  }
-
-  // Gunung latar: 2 siluet gunung besar di z = -14, x relatif -6 dan +7
-  const mtn1 = addMesh(gD, new THREE.ConeGeometry(7.2, 11.5, 4), mtnTeal1, [-6.0, 5.75, -14.0], [0, 0.35, 0], [1.3, 1, 0.7]);
-  mtn1.castShadow = false;
-  const mtn2 = addMesh(gD, new THREE.ConeGeometry(6.2, 9.6, 4), mtnTeal2, [7.0, 4.8, -14.0], [0, -0.25, 0], [1.25, 1, 0.7]);
-  mtn2.castShadow = false;
-
-  // Cakram matahari senja di (5.5, 3.4, -13.5) relatif set D
-  const sunDiscD = addMesh(gD, new THREE.CylinderGeometry(1.45, 1.45, 0.08, 32), sunDiscMat, [5.5, 3.4, -13.5], [Math.PI * 0.5, 0, 0]);
-  sunDiscD.castShadow = false;
-  refs.sunDiscD = sunDiscD;
-
-  // Cakram KOIN EMAS raksasa refs.coinD di (4.4, 1.7, -4.2) relatif set D
-  const coinD = new THREE.Group();
-  coinD.position.set(4.4, 1.7, -4.2);
-  gD.add(coinD);
-  addMesh(coinD, new THREE.CylinderGeometry(0.85, 0.85, 0.12, 32), coinGoldMat, [0, 0, 0], [Math.PI * 0.5, 0, 0]);
-  addMesh(coinD, new THREE.TorusGeometry(0.85, 0.045, 20, 32), coinGoldMat, [0, 0, 0]);
-  addMesh(coinD, new THREE.TorusGeometry(0.62, 0.025, 16, 32), coinGoldMat, [0, 0, 0.065]);
-  addMesh(coinD, new THREE.TorusGeometry(0.62, 0.025, 16, 32), coinGoldMat, [0, 0, -0.065]);
-  refs.coinD = coinD;
-
-  // NPC pekerja x2 memanggul keranjang di punggung
-  function makeBackBasket() {
-    const bg = new THREE.Group();
-    addMesh(bg, new THREE.CylinderGeometry(0.18, 0.13, 0.28, 22), plankAMat, [0, 0, 0]);
-    addMesh(bg, new THREE.SphereGeometry(0.11, 20, 20), cropSageMat, [-0.05, 0.16, 0.03]);
-    addMesh(bg, new THREE.SphereGeometry(0.1, 20, 20), ochreMat, [0.06, 0.15, -0.02]);
-    return bg;
-  }
-
-  const workerA = makeHero({ shirt: PALETTE.sage, blinkSeed: 31337 });
-  workerA.group.position.set(3.1, 0.55, 0.4);
-  const wShA = contactShadow(0.72, 0.32);
-  wShA.position.y = 0.004;
-  workerA.group.add(wShA);
-  const basketA = makeBackBasket();
-  basketA.position.set(0, 1.12, -0.22);
-  workerA.parts.upper.add(basketA);
-  gD.add(workerA.group);
-  refs.workerA = workerA;
-  refs.basketA = basketA;
-
-  const workerB = makeHero({ shirt: PALETTE.floorWood, blinkSeed: 2718 });
-  workerB.group.position.set(3.1, 1.38, -1.2);
-  const wShB = contactShadow(0.72, 0.32);
-  wShB.position.y = 0.004;
-  workerB.group.add(wShB);
-  const basketB = makeBackBasket();
-  basketB.position.set(0, 1.12, -0.22);
-  workerB.parts.upper.add(basketB);
-  gD.add(workerB.group);
-  refs.workerB = workerB;
-  refs.basketB = basketB;
-
-  // Cincin barang barter refs.ringD di sekitar (0, 1.15, 0.6) relatif set D -> (360, 1.15, 0.6)
-  const ringD = new THREE.Group();
-  ringD.position.set(0, 1.15, 0.6);
-  ringD.visible = false;
-  gD.add(ringD);
-  refs.ringD = ringD;
-  refs.ringItems = [];
-
-  for (let k = 0; k < 5; k++) {
-    const itemG = new THREE.Group();
-    const ang = (k / 5) * Math.PI * 2;
-    itemG.position.set(Math.cos(ang) * 0.85, 0, Math.sin(ang) * 0.85);
-    if (k === 0) {
-      // Telur
-      addMesh(itemG, new THREE.SphereGeometry(0.11, 22, 20), creamMat, [0, 0, 0], [0, 0, 0], [0.88, 1.18, 0.88]);
-    } else if (k === 1) {
-      // Ikan mini
-      const mf = makeFishMesh(silverFishMat, finFishMat);
-      mf.scale.set(0.85, 0.85, 0.85);
-      itemG.add(mf);
-    } else if (k === 2) {
-      // Ikat kayu mini
-      const ml = makeLogBundle(woodLightMat, woodDarkMat, ropeMat);
-      ml.scale.set(0.78, 0.78, 0.78);
-      itemG.add(ml);
-    } else if (k === 3) {
-      // Kelapa
-      addMesh(itemG, new THREE.SphereGeometry(0.11, 22, 20), coconutMat, [0, 0, 0]);
-    } else {
-      // Mangkuk nasi mini
-      addMesh(itemG, new THREE.CylinderGeometry(0.12, 0.08, 0.08, 22), terracottaMat, [0, -0.02, 0]);
-      addMesh(itemG, new THREE.SphereGeometry(0.105, 22, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), creamMat, [0, 0.01, 0]);
-    }
-    ringD.add(itemG);
-    refs.ringItems.push(itemG);
-  }
-
-  // 3 pohon sage gelap di tepi teras
-  [
-    [-6.6, 0.55, 0.4, 0.95],
-    [6.4, 0.55, 0.3, 1.05],
-    [6.8, 1.65, -2.5, 0.9]
-  ].forEach(([tx, ty, tz, sc]) => {
-    const tr = makeSimpleTree(rng, 1.65, sc, '#587354');
-    tr.position.set(tx, ty, tz);
-    gD.add(tr);
-  });
-
-  // 4 awan pipih melayang lambat di langit z = -10
-  refs.cloudsD = [];
-  const cloudMat = makeMat('matte', '#F5E4CC');
-  [
-    [-5.5, 5.2, -10.2, 1.1],
-    [-1.2, 6.0, -10.8, 0.95],
-    [3.4, 5.5, -10.0, 1.15],
-    [7.2, 4.9, -10.5, 0.85]
-  ].forEach(([cx, cy, cz, sc], ci) => {
-    const clG = new THREE.Group();
-    clG.position.set(cx, cy, cz);
-    addMesh(clG, new THREE.SphereGeometry(0.75 * sc, 22, 20), cloudMat, [0, 0, 0], [0, 0, 0], [1.7, 0.42, 0.7]);
-    addMesh(clG, new THREE.SphereGeometry(0.55 * sc, 20, 20), cloudMat, [0.65 * sc, -0.04, 0.05], [0, 0, 0], [1.4, 0.38, 0.65]);
-    addMesh(clG, new THREE.SphereGeometry(0.52 * sc, 20, 20), cloudMat, [-0.62 * sc, -0.05, -0.04], [0, 0, 0], [1.35, 0.36, 0.65]);
-    clG.userData = { baseX: cx, baseY: cy, baseZ: cz, speed: 0.18 + ci * 0.04 };
-    gD.add(clG);
-    refs.cloudsD.push(clG);
-  });
-
-// === BAGIAN 3 ===
-
+// SET A: PASAR ROTI (x = 0)
 // =========================================================================
-  // FISIKA & LAPORAN PRESISI
-  // =========================================================================
-  const PHYSICS = {
-    pendulumPeriod: 1.418,
-    pendulumLength: 0.5,
-    coconutFallTime: 0.428,
-    coconutDropHeight: 0.9,
-    ringOmega: 0.5,
-    heroMassKg: { eggBasket: 8, fish: 5, logBundle: 18 },
-    workerSpeed: 0.55
-  };
-  Object.assign(refs.physicsReport, PHYSICS);
-  if (typeof window !== 'undefined') {
-    window.__physicsReport = Object.assign({}, PHYSICS);
-  }
-
-  // Helper rotasi Y terpendek
-  function lerpAngle(a, b, t) {
-    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if (diff < -Math.PI) diff += Math.PI * 2;
-    return a + diff * t;
-  }
-
-  // =========================================================================
-  // KOREOGRAFI HERO & PROPERTI TUKAR
-  // =========================================================================
-
-  // =========================================================================
-  // KOREOGRAFI HERO FISIKA (lapisan Physics-Informed Motion, kit v5 induk)
-  // Hero HANYA bergerak lewat API fisika: walkTo (lokomosi bandul+momentum),
-  // setPose (pegas teredam), pickUp/putDown (massa terbaca di postur),
-  // hop (squash kontak), teleport antar-set. Jadwal ACTIONS di-replay
-  // deterministik dari pra-gulir -1,6 dtk (keranjang sudah terpegang
-  // mantap di frame 0) oleh advanceSim — pola remake Jantung.
-  // Massa barang: keranjang telur 8 kg, ikan 5 kg, ikat kayu 18 kg.
-  // =========================================================================
-  function applyWalkPose(fig, distTraveled, walkBlend) {
-    const phase = distTraveled * 4.4;
-    const bob = Math.abs(Math.sin(phase)) * 0.035 * walkBlend;
-    const swing = 0.5 * Math.sin(phase) * walkBlend;
-    fig.parts.hipL.rotation.x = swing;
-    fig.parts.hipR.rotation.x = -swing;
-    fig.parts.kneeL.rotation.x = Math.max(0, -swing) * 0.65;
-    fig.parts.kneeR.rotation.x = Math.max(0, swing) * 0.65;
-    fig.parts.shoulderL.rotation.x = -swing * 0.55;
-    return bob;
-  }
-  const _heroPos = new THREE.Vector3(0, 0, 1.3);
-  const _heroTargetPos = new THREE.Vector3(0, 1.02, 1.3);
-  const G = refs.goodsA;
-  const ACTIONS = [
-    [-1.55, () => { hero.teleport(0, 0, 1.3, 0); hero.setExpression('happy', { duration: 0.01 }); }],
-    [-1.45, () => { hero.pickUp(G.eggBasket, 8); }],
-    [3.45, () => { hero.walkTo({ x: 1.0, z: -0.45 }, { speed: 2.0 }); }],
-    [3.91, () => { hero.setExpression('worried', { duration: 0.45 }); }],
-    [5.15, () => { hero.faceTo({ x: 1.0, z: -3 }); hero.setPose({ upper: { x: 0.12 }, head: { x: 0.06 } }); }],
-    [6.10, () => { hero.setPose({ upper: { x: 0 }, head: { x: 0 } }); }],
-    [6.30, () => { hero.walkTo({ x: -0.7, z: 0.9 }, { speed: 1.2 }); }],
-    [8.70, () => { hero.faceTo({ x: -0.7, z: 6 }); }],
-    [9.05, () => { hero.walkTo({ x: -1.65, z: 1.75 }, { speed: 1.5 }); }],
-    [9.23, () => { hero.setExpression('worried', { duration: 0.45 }); }],
-    [10.00, () => { hero.putDown(); }],
-    [10.85, () => { hero.pickUp(G.fishProp, 5); }],
-    [11.00, () => { hero.walkTo({ x: 1.85, z: 0.25 }, { speed: 3.1 }); }],
-    [12.20, () => { hero.setExpression('happy', { duration: 0.45 }); }],
-    [12.40, () => { hero.putDown(); }],
-    [13.25, () => { hero.pickUp(G.logProp, 18); }],
-    [13.40, () => { hero.walkTo({ x: 1.0, z: -0.55 }, { speed: 2.7 }); }],
-    [14.35, () => { hero.putDown(); hero.faceTo({ x: 1.0, z: 6 }); }],
-    [14.85, () => { hero.hop(0.16); }],
-    [15.45, () => {
-      hero.teleport(SET_X.B, 0, 1.6, Math.PI);
-      hero.setExpression('surprised', { duration: 0.45 });
-      hero.setPose({ head: { x: -0.34 }, upper: { x: -0.03 } });
-    }],
-    [17.00, () => { hero.setPose({ shoulderR: { x: -2.6, z: -0.1 }, elbowR: { x: -0.1 } }); }],
-    [19.40, () => { hero.setPose({ shoulderR: { x: 0, z: 0 }, elbowR: { x: 0 } }); }],
-    [21.70, () => {
-      hero.teleport(SET_X.C, 0, -3.6, 0);
-      hero.setExpression('worried', { duration: 0.45 });
-      hero.setPose({ head: { x: 0 }, upper: { x: 0.06 },
-        shoulderL: { x: -0.85, z: 0.12 }, shoulderR: { x: -0.85, z: -0.12 },
-        elbowL: { x: -0.2 }, elbowR: { x: -0.2 } });
-    }],
-    [22.45, () => { hero.walkTo({ x: SET_X.C, z: 1.4 }, { speed: 0.78 }); }],
-    [29.55, () => {
-      hero.walkTo({ x: SET_X.C - 0.7, z: 2.55 }, { speed: 1.1 });
-      hero.setExpression('happy', { duration: 0.45 });
-      hero.setPose({ upper: { x: 0 }, shoulderL: { x: 0, z: 0 }, shoulderR: { x: 0, z: 0 },
-        elbowL: { x: 0 }, elbowR: { x: 0 } });
-    }],
-    [30.60, () => { hero.faceTo({ x: SET_X.C - 0.7, z: 8 }); }],
-    [31.50, () => { hero.setPose({ shoulderR: { x: -1.2, z: -0.1 }, elbowR: { x: -0.25 } }); }],
-    [32.10, () => { hero.setPose({ shoulderR: { x: 0, z: 0 }, elbowR: { x: 0 } }); }],
-    [33.00, () => { hero.setExpression('worried', { duration: 0.45 }); }],
-    [34.00, () => { hero.setPose({ shoulderR: { x: -1.2, z: -0.1 }, elbowR: { x: -0.25 } }); }],
-    [34.60, () => { hero.setPose({ shoulderR: { x: 0, z: 0 }, elbowR: { x: 0 } }); }],
-    [36.10, () => {
-      hero.teleport(SET_X.D, 0.55, 0.6, 0.2);
-      hero.setExpression('happy', { duration: 0.45 });
-    }],
-    [38.50, () => { hero.faceTo({ x: SET_X.D - 1.2, z: 4 }); }],
-    [40.00, () => { hero.faceTo({ x: SET_X.D + 1.2, z: 4 }); }],
-    [42.20, () => { hero.faceTo({ x: SET_X.D, z: 8 }); hero.setExpression('happy', { duration: 0.45 }); }],
-    [47.60, () => { hero.setPose({ upper: { x: 0.08 }, shoulderR: { x: -0.9, z: -0.15 }, elbowR: { x: -0.3 } }); }],
-    [51.90, () => { hero.setPose({ upper: { x: 0 }, shoulderR: { x: 0, z: 0 }, elbowR: { x: 0 } }); }],
-    [52.30, () => { hero.setPose({ shoulderR: { x: -1.7, z: -0.45 }, elbowR: { x: -0.5 }, head: { x: -0.08 } }); }],
-    [54.20, () => { hero.setPose({ shoulderR: { x: -1.25, z: -0.3 }, elbowR: { x: -0.35 } }); }],
-    [55.60, () => { hero.setPose({ shoulderR: { x: 0, z: 0 }, elbowR: { x: 0 }, head: { x: 0 } }); }]
-  ];
-  let simT = -1.6;
-  let firedIdx = 0;
-  const DT_SIM = 1 / 30;
-  function resetSim() {
-    if (hero) group.remove(hero.group);
-    resetGoods();
-    spawnHero();
-    simT = -1.6;
-    firedIdx = 0;
-  }
-  let _cartPrevZ = -3.05;
-  function advanceSim(t) {
-    const target = clamp(t, 0, TOTAL);
-    if (target + 1e-6 < simT) resetSim();
-    while (simT + DT_SIM * 0.5 < target) {
-      simT = Math.min(target, simT + DT_SIM);
-      while (firedIdx < ACTIONS.length && ACTIONS[firedIdx][0] <= simT + 1e-6) {
-        ACTIONS[firedIdx][1]();
-        firedIdx++;
-      }
-      hero.update(simT);
-    }
-    // Posisi hero AKTUAL (fisika) untuk kamera/cincin/troli
-    _heroPos.copy(hero.group.position);
-    _heroTargetPos.set(_heroPos.x, _heroPos.y + 1.02, _heroPos.z);
-    // Troli didorong hero di lorong C, lalu diparkir di konter
-    if (refs.cartC) {
-      if (target < 29.55) {
-        refs.cartC.position.set(0, 0, _heroPos.z + 0.55);
-        refs.cartC.rotation.y = 0;
-      } else {
-        const k = ss(29.55, 30.3, target);
-        refs.cartC.position.set(lerp(0, 0.8, k), 0, lerp(1.95, 1.9, k));
-        refs.cartC.rotation.y = lerp(0, 0.4, k);
-      }
-      const dz = refs.cartC.position.z - _cartPrevZ;
-      _cartPrevZ = refs.cartC.position.z;
-      if (refs.cartC.userData.wheels) {
-        refs.cartC.userData.wheels.forEach((w) => { w.rotation.x += dz * 14.0; });
-      }
-    }
-    for (const [obj, sc] of [[G.eggBasket, 1.45], [G.fishProp, 1.8], [G.logProp, 2.0]]) {
-      if (obj.parent === group) obj.scale.set(sc, sc, sc);
-    }
-    if (typeof window !== 'undefined') {
-      window.__heroPhysics = hero.physicsState();
-    }
-  }
-
-  // =========================================================================
-  // ANIMASI NPC & PROPERTI (FUNGSI MURNI DARI t)
-  // =========================================================================
-  const _tileDummy = new THREE.Object3D();
-  const _tileBasePos = new THREE.Vector3();
-  const _tileQuat = new THREE.Quaternion();
-  const _tileScale = new THREE.Vector3();
-  const _origMatrices = [];
-  if (refs.boardTiles) {
-    for (let k = 0; k < refs.flipIdx.length; k++) {
-      const m = new THREE.Matrix4();
-      refs.boardTiles.getMatrixAt(refs.flipIdx[k], m);
-      _origMatrices.push(m);
-    }
-  }
-
-  function updatePropsAndNPCs(t) {
-    // 1. Penjual A: geleng kepala 5.4-6.4 + angkat bahu halus
-    if (refs.sellerA) {
-      if (t >= 5.4 && t <= 6.4) {
-        const dt = t - 5.4;
-        refs.sellerA.parts.head.rotation.y = 0.32 * Math.sin(dt * 13.8) * (1 - dt / 1.0);
-      } else {
-        refs.sellerA.parts.head.rotation.y = 0;
-      }
-      refs.sellerA.parts.upper.rotation.x = 0.05 * Math.sin(t * 1.3);
-      refs.sellerA.update(t);
-    }
-
-    // 2. Ayam A: mematuk
-    refs.chickens.forEach((ch, idx) => {
-      const peck = Math.pow(Math.max(0, Math.sin(t * 1.7 + idx * 2.1)), 6);
-      ch.pivot.rotation.x = 0.55 * peck;
-      ch.pivot.position.y = 0.16 - 0.025 * peck;
-    });
-
-    // 3. Bandul timbangan A (periode 1.418 dtk)
-    if (refs.scaleArmA) {
-      refs.scaleArmA.rotation.z = 0.38 * Math.sin((2 * Math.PI * t) / PHYSICS.pendulumPeriod);
-    }
-
-    // 4. Uap nasi A (8 sprite)
-    refs.steamA.forEach((sp, i) => {
-      const s = ((t * 0.12 + i / 8) % 1 + 1) % 1;
-      sp.position.y = 1.15 + s * 0.85;
-      sp.position.x = 1.25 + 0.05 * Math.sin(t * 2 + i);
-      sp.position.z = -1.55 + 0.05 * Math.cos(t * 2 + i);
-      sp.material.opacity = 0.34 * (1 - s) * s * 4;
-      const sc = 0.22 * (0.6 + s);
-      sp.scale.set(sc, sc, 1);
-    });
-
-    // 5. Petak papan B berbalik (12 indeks flipIdx)
-    if (refs.boardTiles && _origMatrices.length === refs.flipIdx.length) {
-      for (let k = 0; k < refs.flipIdx.length; k++) {
-        const idx = refs.flipIdx[k];
-        const p = ((t * 0.24 + k / 12) % 1 + 1) % 1;
-        const ang = p < 0.25 ? Math.sin(p * Math.PI * 2) * 0.9 : 0;
-        _origMatrices[k].decompose(_tileBasePos, _tileQuat, _tileScale);
-        _tileDummy.position.copy(_tileBasePos);
-        _tileDummy.rotation.set(ang, 0, 0);
-        _tileDummy.scale.copy(_tileScale);
-        _tileDummy.updateMatrix();
-        refs.boardTiles.setMatrixAt(idx, _tileDummy.matrix);
-      }
-      refs.boardTiles.instanceMatrix.needsUpdate = true;
-    }
-
-    // 6. Debu B + lampu gantung B
-    refs.dustB.forEach((dsp) => {
-      const { baseX, baseY, baseZ, phase, speed } = dsp.userData;
-      dsp.position.set(
-        baseX + Math.sin(t * speed + phase) * 0.3,
-        baseY + Math.sin(t * speed * 0.7 + phase * 1.7) * 0.2,
-        baseZ
-      );
-    });
-    refs.lampsB.forEach((lp, i) => {
-      lp.rotation.z = 0.025 * Math.sin(t * 0.85 + i * 1.4);
-    });
-
-    // 7. Kasir C + 8 kelapa jatuh + rollCoconut fisika
-    if (refs.cashierC) {
-      let dropArm = 0;
-      const cocoTargets = [
-        [0.0, 1.13, -0.05],
-        [0.18, 1.13, -0.05],
-        [-0.18, 1.13, -0.05],
-        [0.09, 1.13, 0.12],
-        [-0.09, 1.13, 0.12],
-        [0.09, 1.27, 0.02],
-        [-0.09, 1.27, 0.02],
-        [0.0, 1.4, 0.03]
-      ];
-      refs.coconuts.forEach((coco, i) => {
-        const ti = 30.3 + i * 0.72;
-        if (t < ti) {
-          coco.visible = false;
-        } else {
-          coco.visible = true;
-          const k = clamp((t - ti) / 0.22, 0, 1);
-          const easeIn = k * k;
-          const tgt = cocoTargets[i];
-          coco.position.set(
-            lerp(0.35, tgt[0], easeIn),
-            lerp(1.55, tgt[1], easeIn),
-            lerp(0.15, tgt[2], easeIn)
-          );
-          if (t >= ti - 0.12 && t <= ti + 0.22) {
-            dropArm = Math.max(dropArm, Math.sin(clamp((t - (ti - 0.12)) / 0.34, 0, 1) * Math.PI));
-          }
-        }
-      });
-      refs.cashierC.parts.shoulderR.rotation.x = lerp(-0.35, -1.25, dropArm);
-      refs.cashierC.parts.elbowR.rotation.x = lerp(-0.2, -0.45, dropArm);
-      refs.cashierC.update(t);
-    }
-    if (refs.shopperC) {
-      refs.shopperC.update(t);
-    }
-
-    // rollCoconut (lokal gC: x = worldX - 240)
-    if (refs.rollCoconut) {
-      const rc = refs.rollCoconut;
-      if (t < 34.6) {
-        rc.position.set(-0.85, 1.13, 3.5);
-        rc.rotation.set(0, 0, 0);
-      } else if (t < 35.03) {
-        const k = invLerp(34.6, 35.03, t);
-        rc.position.set(lerp(-0.85, -1.05, k), 1.13, 3.5);
-        rc.rotation.z = k * 2.2;
-      } else if (t < 35.46) {
-        const dt = t - 35.03;
-        const y = Math.max(0.09, 1.13 - 4.905 * dt * dt);
-        rc.position.set(-1.05 - dt * 0.22, y, 3.5 - dt * 0.12);
-        rc.rotation.z = 2.2 + dt * 6.0;
-      } else if (t < 35.7) {
-        const k = invLerp(35.46, 35.7, t);
-        const bounce = Math.sin(k * Math.PI) * 0.06;
-        rc.position.set(lerp(-1.14, -1.22, k), 0.09 + bounce, lerp(3.45, 3.41, k));
-        rc.rotation.z = 4.77 + k * 1.1;
-      } else {
-        const k = ss(35.7, 36.3, t);
-        rc.position.set(lerp(-1.22, -1.4, k), 0.09, lerp(3.41, 3.35, k));
-        rc.rotation.z = 5.87 + k * 2.0;
-      }
-    }
-
-    // 8. Ayam gaji C & Babi C & Panel lampu C
-    if (refs.salaryChicken) {
-      const peck = Math.pow(Math.max(0, Math.sin(t * 1.7 + 0.9)), 6);
-      refs.salaryChicken.pivot.rotation.x = 0.55 * peck;
-    }
-    if (refs.salaryPig) {
-      const frac = (t * 0.23) % 1;
-      refs.salaryPig.rotation.z = frac < 0.06 ? 0.04 * Math.sin(t * 14) : 0;
-    }
-    if (refs.lampPanelsC && refs.lampPanelsC.length > 0) {
-      const em = 0.85 + 0.05 * Math.sin(t * 2.3);
-      refs.lampPanelsC[0].material.emissiveIntensity = em;
-    }
-
-    // 9. Pekerja D (tangga x = 3.1 lokal gD, z dari 1.8 ke -2.6)
-    const workers = [
-      { fig: refs.workerA, off: 0.0 },
-      { fig: refs.workerB, off: 4.6 }
-    ];
-    workers.forEach(({ fig, off }) => {
-      if (!fig) return;
-      const u = ((t * PHYSICS.workerSpeed + off) % 9.2 + 9.2) % 9.2;
-      const goingUp = u < 4.6;
-      const prog = goingUp ? u / 4.6 : (9.2 - u) / 4.6;
-      const wz = lerp(1.8, -2.6, prog);
-      const rawStep = clamp((-wz + 0.4) / 1.55 + 1, 0, 4);
-      const wy = 0.55 * rawStep;
-      const dist = prog * 4.6;
-      const bob = applyWalkPose(fig, dist, 1.0);
-      fig.group.position.set(3.1, wy + bob, wz);
-      fig.group.rotation.y = goingUp ? Math.PI : 0;
-      fig.update(t);
-    });
-
-    // 10. Awan D, coinD, ringD, sunDiscD
-    refs.cloudsD.forEach((cl) => {
-      const { baseX, baseY, baseZ, speed } = cl.userData;
-      cl.position.set(baseX + Math.sin(t * 0.05 + speed * 10) * 0.8, baseY, baseZ);
-    });
-
-    if (refs.coinD) {
-      if (t < 52.29) {
-        refs.coinD.position.set(4.4, 1.7, -4.2);
-        refs.coinD.scale.set(0.55, 0.55, 0.55);
-        refs.coinD.rotation.y = t * 0.35;
-      } else {
-        const k = ss(52.29, 53.6, t);
-        refs.coinD.position.set(
-          lerp(4.4, -1.2, k),
-          lerp(1.7, 2.35, k) + Math.sin((t - 52.29) * 2.2) * 0.08 * k,
-          lerp(-4.2, -5.5, k)
-        );
-        const sc = lerp(0.55, 1.5, k);
-        refs.coinD.scale.set(sc, sc, sc);
-        refs.coinD.rotation.y = (1 - k) * t * 0.7 + k * Math.sin(t * 0.5) * 0.15;
-        const cMesh = refs.coinD.children[0];
-        if (cMesh && cMesh.material) {
-          cMesh.material.emissiveIntensity = lerp(0.25, 0.9, k);
-        }
-      }
-    }
-
-    if (refs.ringD) {
-      refs.ringD.visible = t >= 42.2;
-      if (refs.ringD.visible) {
-        const rIn = ss(42.2, 42.9, t);
-        const rSc = lerp(0.6, 1.0, rIn);
-        refs.ringD.scale.set(rSc, rSc, rSc);
-        refs.ringD.position.set(_heroPos.x - SET_X.D, _heroPos.y + 1.05, _heroPos.z);
-        refs.ringItems.forEach((it, i) => {
-          const ang = PHYSICS.ringOmega * t + i * ((Math.PI * 2) / 5);
-          it.position.set(Math.cos(ang) * 0.85, 0.06 * Math.sin(t * 1.3 + i), Math.sin(ang) * 0.85);
-          it.rotation.y = -ang;
-        });
-      }
-    }
-
-    if (refs.sunDiscD && refs.sunDiscD.material) {
-      refs.sunDiscD.material.emissiveIntensity = 0.9 + 0.08 * Math.sin(t * 0.8);
-    }
-  }
-
-  // =========================================================================
-  // SISTEM KAMERA
-  // =========================================================================
-  const _camPos = new THREE.Vector3();
-  const _camTgt = new THREE.Vector3();
-  const _vTmp1 = new THREE.Vector3();
-  const _vTmp2 = new THREE.Vector3();
-
-  function resolveTarget(spec, out) {
-    if (spec === 'HERO') {
-      out.copy(_heroTargetPos);
-    } else {
-      out.set(spec[0], spec[1], spec[2]);
-    }
-    return out;
-  }
-
-  function evalKeyList(keys, t, outPos, outTgt) {
-    if (t <= keys[0][0]) {
-      outPos.set(keys[0][1][0], keys[0][1][1], keys[0][1][2]);
-      return resolveTarget(keys[0][2], outTgt);
-    }
-    const last = keys[keys.length - 1];
-    if (t >= last[0]) {
-      outPos.set(last[1][0], last[1][1], last[1][2]);
-      return resolveTarget(last[2], outTgt);
-    }
-    for (let i = 0; i < keys.length - 1; i++) {
-      const k0 = keys[i];
-      const k1 = keys[i + 1];
-      if (t >= k0[0] && t <= k1[0]) {
-        const s = ss(k0[0], k1[0], t);
-        outPos.set(
-          lerp(k0[1][0], k1[1][0], s),
-          lerp(k0[1][1], k1[1][1], s),
-          lerp(k0[1][2], k1[1][2], s)
-        );
-        resolveTarget(k0[2], _vTmp1);
-        resolveTarget(k1[2], _vTmp2);
-        outTgt.lerpVectors(_vTmp1, _vTmp2, s);
-        return outTgt;
-      }
-    }
-    return outTgt;
-  }
-
-  const KEYS_A = [
-    [0.0, [0, 1.7, 6.6], 'HERO'],
-    [1.9, [0, 1.55, 4.7], 'HERO'],
-    [3.9, [2.7, 1.5, 4.3], 'HERO'],
-    [6.4, [-2.6, 1.5, 3.4], 'HERO'],
-    [9.2, [-1.4, 1.5, 3.2], 'HERO'],
-    [11.7, [-2.9, 1.7, 4.9], 'HERO'],
-    [14.3, [2.2, 1.6, 4.6], 'HERO']
-  ];
-
-  const KEYS_B = [
-    [15.3, [118.1, 0.6, 6.3], [120.6, 2.3, -3]],
-    [18.0, [118.4, 0.65, 6.0], [120.7, 2.5, -3]],
-    [21.6, [119.0, 1.5, 4.6], [120.4, 3.3, -3]]
-  ];
-
-  const KEYS_C = [
-    [22.45, [237.4, 2.5, -3.2], 'HERO'],
-    [24.2, [238.2, 3.1, -4.6], 'HERO'],
-    [26.5, [238.7, 3.9, -6.2], [241.3, 0.6, 1.8]],
-    [29.7, [237.2, 1.6, -0.6], 'HERO'],
-    [33.0, [237.9, 1.5, 5.9], [240, 1.0, 3.6]],
-    [36.0, [238.7, 1.35, 5.2], [240, 1.05, 3.6]]
-  ];
-
-  function evalOrbitD(t, outPos, outTgt) {
-    const k = invLerp(42.2, 47.1, t);
-    const azDeg = lerp(-38, 32, ss(42.2, 47.1, t));
-    const az = (azDeg * Math.PI) / 180;
-    const radius = 4.3;
-    outTgt.set(_heroPos.x, _heroPos.y + 1.05, _heroPos.z);
-    outPos.set(
-      outTgt.x + Math.sin(az) * radius,
-      _heroPos.y + 2.35 + 0.25 * Math.sin(k * Math.PI),
-      outTgt.z + Math.cos(az) * radius
-    );
-  }
-
-  function updateCamera(t) {
-    const app = typeof window !== 'undefined' ? window.__app : null;
-    if (!app || !app.camera) return;
-    const cam = app.camera;
-    const controls = app.controls;
-
-    let fov = 42;
-    let rollZ = 0;
-
-    if (t <= 14.3) {
-      evalKeyList(KEYS_A, t, _camPos, _camTgt);
-    } else if (t < 15.3) {
-      // TRANSISI A -> B (14.3 - 15.3)
-      const k = invLerp(14.3, 15.3, t);
-      const s = ss(14.3, 15.3, t);
-      if (k < 0.35) {
-        const sub = ss(0, 0.35, k);
-        _camPos.set(lerp(2.2, 8.0, sub), lerp(1.6, 6.0, sub), lerp(4.6, -1.0, sub));
-      } else {
-        const sub = ss(0.35, 1.0, k);
-        _camPos.set(lerp(8.0, 118.1, sub), lerp(6.0, 0.6, sub), lerp(-1.0, 6.3, sub));
-      }
-      _camTgt.set(
-        lerp(_heroTargetPos.x, 120.6, s),
-        lerp(_heroTargetPos.y, 2.3, s),
-        lerp(_heroTargetPos.z, -3, s)
-      );
-      fov = 42 + 18 * Math.sin(Math.PI * k);
-    } else if (t <= 21.6) {
-      evalKeyList(KEYS_B, t, _camPos, _camTgt);
-    } else if (t < 22.45) {
-      // WHIP B -> C (21.6 - 22.45)
-      const k = invLerp(21.6, 22.45, t);
-      const s = ss(21.6, 22.45, t);
-      _camPos.set(lerp(119.0, 237.4, s), lerp(1.5, 2.5, s), lerp(4.6, -3.2, s));
-      _camTgt.set(
-        lerp(120.4, _heroTargetPos.x, s),
-        lerp(3.3, _heroTargetPos.y, s),
-        lerp(-3, _heroTargetPos.z, s)
-      );
-      rollZ = 0.12 * Math.sin(Math.PI * k);
-      fov = 42 + 16 * Math.sin(Math.PI * k);
-    } else if (t <= 36.0) {
-      evalKeyList(KEYS_C, t, _camPos, _camTgt);
-    } else if (t < 37.3) {
-      // TRANSISI C -> D (36.0 - 37.3)
-      const s = ss(36.0, 37.3, t);
-      if (t < 36.6) {
-        const sub = ss(36.0, 36.6, t);
-        _camPos.set(lerp(238.7, 240.0, sub), lerp(1.35, 5.6, sub), lerp(5.2, -0.5, sub));
-      } else {
-        const sub = ss(36.6, 37.3, t);
-        _camPos.set(lerp(240.0, 353.5, sub), lerp(5.6, 3.0, sub), lerp(-0.5, 7.0, sub));
-      }
-      _camTgt.set(lerp(240, 360, s), lerp(1.05, 1.3, s), lerp(3.6, -0.5, s));
-    } else if (t <= 41.8) {
-      const s = ss(37.3, 41.8, t);
-      _camPos.set(lerp(353.5, 356.5, s), lerp(3.0, 2.4, s), lerp(7.0, 6.2, s));
-      _camTgt.set(
-        lerp(360, _heroTargetPos.x, s),
-        lerp(1.3, _heroTargetPos.y, s),
-        lerp(-0.5, _heroTargetPos.z, s)
-      );
-    } else if (t < 42.2) {
-      // Jembatan mulus ke awal orbit D
-      const s = ss(41.8, 42.2, t);
-      evalOrbitD(42.2, _vTmp1, _vTmp2);
-      _camPos.set(lerp(356.5, _vTmp1.x, s), lerp(2.4, _vTmp1.y, s), lerp(6.2, _vTmp1.z, s));
-      _camTgt.lerpVectors(_heroTargetPos, _vTmp2, s);
-    } else if (t <= 47.1) {
-      evalOrbitD(t, _camPos, _camTgt);
-    } else {
-      // KEY D lanjut (47.1 - 56.96)
-      evalOrbitD(47.1, _vTmp1, _vTmp2);
-      const heroY = 0.55;
-      const keysDAfter = [
-        [47.1, [_vTmp1.x, _vTmp1.y, _vTmp1.z], 'HERO'],
-        [49.5, [358.9, heroY + 1.45, 4.1], 'HERO'],
-        [52.3, [359.2, heroY + 1.4, 3.7], 'HERO'],
-        [56.96, [361.9, 2.7, 5.3], [359.6, 1.35, -0.3]]
-      ];
-      evalKeyList(keysDAfter, t, _camPos, _camTgt);
-    }
-
-    cam.position.copy(_camPos);
-    if (controls && controls.target) {
-      controls.target.copy(_camTgt);
-    }
-    cam.lookAt(_camTgt);
-    if (rollZ !== 0) {
-      cam.rotation.z += rollZ;
-    }
-    if (Math.abs(cam.fov - fov) > 1e-3) {
-      cam.fov = fov;
-      cam.updateProjectionMatrix();
-    }
-
-    if (typeof window !== 'undefined') {
-      window.__focusX = _camTgt.x;
-      window.__focusZ = _camTgt.z;
-    }
-  }
-
-  // =========================================================================
-  // KARTU DOM
-  // =========================================================================
-  const CARD_SPECS = [
-    { id: 'card-hook', start: 0.0, end: 3.91 },
-    { id: 'card-tolak', start: 3.91, end: 9.23 },
-    { id: 'card-rantai', start: 9.23, end: 14.72 },
-    { id: 'card-kurs', start: 14.72, end: 22.01 },
-    { id: 'card-super', start: 22.01, end: 29.68 },
-    { id: 'card-gaji', start: 29.68, end: 36.42 },
-    { id: 'card-inca', start: 36.42, end: 42.2 },
-    { id: 'card-berkesan', start: 42.2, end: 47.56 },
-    { id: 'card-tanya', start: 47.56, end: 52.29 },
-    { id: 'card-tease', start: 52.29, end: 56.96 }
-  ];
-
-  function updateCards(t) {
-    if (typeof document === 'undefined') return;
-
-    const seriesEl = document.getElementById('card-series');
-    if (seriesEl) {
-      if (t >= 0 && t < 52.29) {
-        const fadeOutSeries = 1 - invLerp(52.09, 52.29, t);
-        seriesEl.style.opacity = String(clamp(fadeOutSeries, 0, 1));
-        seriesEl.style.transform = 'translateY(0px) scale(1)';
-      } else {
-        seriesEl.style.opacity = '0';
-      }
-    }
-
-    for (let i = 0; i < CARD_SPECS.length; i++) {
-      const c = CARD_SPECS[i];
-      const el = document.getElementById(c.id);
-      if (!el) continue;
-      if (t < c.start || t >= c.end) {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(10px) scale(0.92)';
-        continue;
-      }
-      const kIn = clamp((t - c.start) / 0.18, 0, 1);
-      const kOut = clamp((c.end - t) / 0.15, 0, 1);
-      const alpha = kIn * kOut;
-      const ty = (1 - kIn) * 10;
-      const sc = 0.92 + 0.08 * kIn;
-      el.style.opacity = alpha.toFixed(4);
-      el.style.transform = `translateY(${ty.toFixed(2)}px) scale(${sc.toFixed(4)})`;
-    }
-  }
-
-  // =========================================================================
-  // PIPELINE APPLYFRAME / RECORDFRAME / UPDATE
-  // =========================================================================
-  function applyFrame(tRaw) {
-    const t = clamp(tRaw, 0, TOTAL);
-    advanceSim(t);
-    updatePropsAndNPCs(t);
-    updateCamera(t);
-    updateCards(t);
-  }
-
-  function recordFrame(tt) {
-    applyFrame(tt + TOFF);
-  }
-
-  let previewStartNow = null;
-  function update(now) {
-    if (previewStartNow === null) {
-      previewStartNow = now;
-    }
-    const elapsed = (now - previewStartNow) % TOTAL;
-    applyFrame(elapsed);
-  }
-
-  applyFrame(0);
-
-  return { group, recordFrame, update };
+addBox(gA, 14, 0.24, 10, 0, -0.12, 0, COL.stone, 'floor', 0.06);
+const paveCols = ['#D9CEB8', '#CFC3AC', '#E0D6C3', '#C5B89F'];
+for (let ix = -6; ix <= 6; ix++) {
+for (let iz = -4; iz <= 4; iz++) {
+if ((ix + iz) % 2 === 0 && rng() > 0.35) {
+const pw = 0.72 + rng() * 0.28;
+const pd = 0.56 + rng() * 0.24;
+const px = ix * 1.02 + (rng() - 0.5) * 0.2;
+const pz = iz * 1.02 + (rng() - 0.5) * 0.2;
+addBox(gA, pw, 0.04, pd, px, 0.005, pz, paveCols[Math.floor(rng() * paveCols.length)], 'floor', 0.015);
 }
+}
+}
+// Lapak Roti at (1.7, 0, -1.7)
+const stallA = new THREE.Group();
+stallA.position.set(1.7, 0, -1.7);
+gA.add(stallA);
+addBox(stallA, 2.3, 1.05, 0.85, 0, 0.525, 0, PALETTE.floorWood, 'wood', 0.04);
+addBox(stallA, 2.42, 0.09, 0.96, 0, 1.07, 0, '#B5815E', 'wood', 0.03);
+addBox(stallA, 2.1, 0.72, 0.06, 0, 0.5, 0.42, '#84573D', 'wood', 0.02);
+const polePos = [[-1.06, -0.36], [1.06, -0.36], [-1.06, 0.36], [1.06, 0.36]];
+polePos.forEach(([px, pz]) => {
+addBox(stallA, 0.08, 2.55, 0.08, px, 1.275, pz, '#7B4F35', 'wood', 0.02);
+});
+const awningA = new THREE.Group();
+awningA.position.set(0, 2.52, 0.08);
+awningA.rotation.x = -0.28;
+stallA.add(awningA);
+for (let i = 0; i < 7; i++) {
+const stripeCol = i % 2 === 0 ? COL.awningGreen : PALETTE.cream;
+addBox(awningA, 0.36, 0.06, 1.38, -1.08 + i * 0.36, 0, 0, stripeCol, 'cloth', 0.02);
+}
+// Rak roti 3 tingkat dengan 12 roti kapsul
+const rackA = new THREE.Group();
+rackA.position.set(-0.62, 1.12, -0.26);
+stallA.add(rackA);
+addBox(rackA, 0.05, 1.05, 0.34, -0.48, 0.52, 0, '#7B4F35', 'wood', 0.015);
+addBox(rackA, 0.05, 1.05, 0.34, 0.48, 0.52, 0, '#7B4F35', 'wood', 0.015);
+for (let tier = 0; tier < 3; tier++) {
+const ty = 0.16 + tier * 0.34;
+addBox(rackA, 0.98, 0.04, 0.32, 0, ty, 0, '#A57252', 'wood', 0.01);
+for (let b = 0; b < 4; b++) {
+makeBreadLoaf(rackA, -0.34 + b * 0.225, ty + 0.09, 0.02, 0.58, 0.08 * (b - 1.5));
+}
+}
+// Roti hero di konter + plat ROTI
+const heroLoafA = makeBreadLoaf(stallA, 0.25, 1.22, 0.12, 1.15, -0.18);
+refs.heroLoafA = heroLoafA;
+const rotiPlate = makeLabelPlate('ROTI', { w: 0.52, h: 0.24, bg: PALETTE.cream, ink: PALETTE.ink });
+rotiPlate.position.set(0.25, 1.22, 0.48);
+rotiPlate.rotation.x = -0.22;
+stallA.add(rotiPlate);
+// Papan harga dinamis (4 plat bertumpuk)
+const priceStandA = new THREE.Group();
+priceStandA.position.set(0.88, 1.12, 0.2);
+stallA.add(priceStandA);
+addCyl(priceStandA, 0.03, 0.035, 0.55, 0, 0.275, 0, '#5B3E2B', 'wood', 20);
+addBox(priceStandA, 0.86, 0.42, 0.05, 0, 0.62, 0, '#3B2D24', 'wood', 0.02);
+const priceLabelsA = ['Rp10 RIBU', 'Rp1 JUTA', 'Rp100 JUTA', '550 JUTA'];
+refs.pricePlatesA = priceLabelsA.map((txt, idx) => {
+const p = makeLabelPlate(txt, {
+title: 'HARGA',
+w: 0.78,
+h: 0.34,
+bg: idx === 3 ? '#FDE68A' : PALETTE.cream,
+ink: idx === 3 ? '#991B1B' : PALETTE.ink,
+});
+p.position.set(0, 0.62, 0.032);
+p.visible = idx === 0;
+priceStandA.add(p);
+return p;
+});
+// Gerobak uang refs.cartA di (-0.9, 0, 1.5)
+const cartA = new THREE.Group();
+cartA.position.set(-0.9, 0, 1.5);
+cartA.rotation.y = 0.52;
+gA.add(cartA);
+refs.cartA = cartA;
+const trayA = new THREE.Group();
+trayA.position.set(0, 0.58, 0);
+trayA.rotation.x = -0.14;
+cartA.add(trayA);
+addBox(trayA, 0.92, 0.42, 1.25, 0, 0, 0, '#9E6846', 'wood', 0.04);
+addBox(trayA, 0.98, 0.07, 1.32, 0, 0.21, 0, '#B57B56', 'wood', 0.02);
+// Roda depan besar + 2 kaki + pegangan
+const wheelA = addCyl(cartA, 0.3, 0.3, 0.1, 0, 0.3, 0.78, '#463A32', 'wood', 28);
+wheelA.rotation.z = Math.PI / 2;
+const hubA = addCyl(cartA, 0.09, 0.09, 0.13, 0, 0.3, 0.78, COL.gold, 'metal', 20);
+hubA.rotation.z = Math.PI / 2;
+addBox(cartA, 0.07, 0.44, 0.07, -0.34, 0.22, -0.45, '#6C4730', 'wood', 0.015);
+addBox(cartA, 0.07, 0.44, 0.07, 0.34, 0.22, -0.45, '#6C4730', 'wood', 0.015);
+addBox(cartA, 0.06, 0.06, 0.72, -0.36, 0.56, -0.86, '#7C5338', 'wood', 0.02);
+addBox(cartA, 0.06, 0.06, 0.72, 0.36, 0.56, -0.86, '#7C5338', 'wood', 0.02);
+// Gunung uang di gerobak
+const moundA = addBall(trayA, 0.52, 0, 0.26, 0, COL.money, 'toy', 24);
+moundA.scale.set(0.86, 0.65, 1.08);
+for (let i = 0; i < 12; i++) {
+const ang = (i / 12) * Math.PI * 2;
+const rad = 0.12 + rng() * 0.26;
+makeMoneyStack(trayA, Math.cos(ang) * rad, 0.25 + rng() * 0.25, Math.sin(ang) * rad * 1.15, 2 + Math.floor(rng() * 3), rng() * Math.PI, 0.82);
+}
+for (let c = 0; c < 10; c++) {
+addCyl(trayA, 0.055, 0.055, 0.025, (rng() - 0.5) * 0.65, 0.42 + rng() * 0.2, (rng() - 0.5) * 0.78, COL.gold, 'metal', 20);
+}
+const uangPlateA = makeLabelPlate('UANG', { w: 0.56, h: 0.24, bg: COL.emerald, ink: PALETTE.cream });
+uangPlateA.position.set(0, 0.02, 0.64);
+trayA.add(uangPlateA);
+const cartShadowA = contactShadow(1.5, 0.32);
+cartShadowA.position.y = 0.012;
+cartA.add(cartShadowA);
+// Hujan uang refs.moneyRainA (60 plane hijau dua sisi)
+refs.moneyRainA = [];
+const billGeoA = new THREE.PlaneGeometry(0.16, 0.09);
+const billMat1 = new THREE.MeshStandardMaterial({ color: COL.money, roughness: 0.65, side: THREE.DoubleSide });
+const billMat2 = new THREE.MeshStandardMaterial({ color: COL.moneyDark, roughness: 0.65, side: THREE.DoubleSide });
+for (let i = 0; i < 60; i++) {
+const m = new THREE.Mesh(billGeoA, i % 2 === 0 ? billMat1 : billMat2);
+const bx = lerp(-4, 4, rng());
+const by = lerp(0, 6, rng());
+const bz = lerp(-3, 3, rng());
+m.position.set(bx, by, bz);
+m.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+gA.add(m);
+refs.moneyRainA.push({
+mesh: m,
+x: bx,
+y: by,
+z: bz,
+speed: 0.55 + rng() * 0.65,
+sway: 0.2 + rng() * 0.35,
+phase: rng() * Math.PI * 2,
+});
+}
+// NPC penjual di belakang konter (1.7, 0, -2.5)
+const sellerA = makeHero({ shirt: PALETTE.sage, skin: PALETTE.skin, hair: '#3B2B22', pants: '#4E5861', blinkSeed: 19 });
+sellerA.group.position.set(1.7, 0, -2.5);
+sellerA.group.rotation.y = 0;
+const sellerSh = contactShadow(0.75, 0.32);
+sellerSh.position.y = 0.01;
+sellerA.group.add(sellerSh);
+if (sellerA.parts && sellerA.parts.shoulderL) {
+sellerA.parts.shoulderL.rotation.z = 0.45;
+sellerA.parts.shoulderR.rotation.z = -0.45;
+if (sellerA.parts.elbowL) sellerA.parts.elbowL.rotation.x = -0.85;
+if (sellerA.parts.elbowR) sellerA.parts.elbowR.rotation.x = -0.85;
+}
+gA.add(sellerA.group);
+refs.sellerA = sellerA;
+// 3 NPC penawar
+const bidderCfg = [
+{ pos: [-2.6, 0, -0.6], rotY: 1.25, shirt: PALETTE.denim, seed: 31 },
+{ pos: [3.2, 0, 0.6], rotY: -0.78, shirt: PALETTE.cream, seed: 43 },
+{ pos: [-3.1, 0, 1.8], rotY: 0.85, shirt: COL.mutedRed, seed: 57 },
+];
+refs.biddersA = bidderCfg.map((cfg) => {
+const npc = makeHero({ shirt: cfg.shirt, skin: PALETTE.skin, hair: PALETTE.hair, pants: '#49525E', blinkSeed: cfg.seed });
+npc.group.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+npc.group.rotation.y = cfg.rotY;
+const sh = contactShadow(0.75, 0.32);
+sh.position.y = 0.01;
+npc.group.add(sh);
+const heldMoney = makeMoneyStack(npc.group, 0.22, 1.06, 0.34, 4, 0.2, 0.85);
+gA.add(npc.group);
+return { npc, heldMoney, basePos: cfg.pos };
+});
+// Latar Set A: 3 rumah krem atap segitiga cokelat di z = -4.6
+[-4.4, -0.4, 4.3].forEach((hx, idx) => {
+const house = new THREE.Group();
+house.position.set(hx, 0, -4.6);
+gA.add(house);
+const hw = 2.6 + (idx === 1 ? 0.4 : 0);
+const hh = 2.5 + (idx === 1 ? 0.35 : 0);
+addBox(house, hw, hh, 2.2, 0, hh * 0.5, 0, PALETTE.wall, 'wall', 0.06);
+const roof = new THREE.Mesh(new THREE.ConeGeometry(hw * 0.78, 1.35, 4), mat('wood', COL.roof));
+roof.position.set(0, hh + 0.62, 0);
+roof.rotation.y = Math.PI / 4;
+roof.castShadow = true;
+roof.receiveShadow = true;
+house.add(roof);
+addBox(house, 0.55, 0.65, 0.08, -0.58, hh * 0.58, 1.1, '#5D748B', 'toy', 0.02);
+addBox(house, 0.55, 0.65, 0.08, 0.58, hh * 0.58, 1.1, '#5D748B', 'toy', 0.02);
+addBox(house, 0.56, 1.05, 0.08, 0, 0.525, 1.1, '#7D533B', 'wood', 0.02);
+});
+// 4 pohon sage + semak
+makeTree(gA, -5.6, 0, -2.5, 1.05);
+makeTree(gA, 5.5, 0, -2.8, 1.1);
+makeTree(gA, -5.2, 0, 2.6, 0.92);
+makeTree(gA, 5.4, 0, 2.4, 0.96);
+[[-4.2, -3.1], [3.6, -3.3], [-4.8, 0.6], [4.9, 0.2]].forEach(([bx, bz]) => {
+addBall(gA, 0.38, bx, 0.28, bz, PALETTE.sage, 'toy', 20);
+addBall(gA, 0.28, bx + 0.26, 0.22, bz + 0.14, '#7E987A', 'toy', 20);
+});
+// Lapak sayur kiri (-4.2, 0, -1.2)
+const vegStall = new THREE.Group();
+vegStall.position.set(-4.2, 0, -1.2);
+vegStall.rotation.y = 0.55;
+gA.add(vegStall);
+addBox(vegStall, 1.5, 0.85, 0.72, 0, 0.425, 0, '#9E7154', 'wood', 0.03);
+addBox(vegStall, 0.52, 0.22, 0.45, -0.35, 0.94, 0, '#785038', 'wood', 0.02);
+addBox(vegStall, 0.52, 0.22, 0.45, 0.35, 0.94, 0, '#785038', 'wood', 0.02);
+for (let v = 0; v < 5; v++) {
+addBall(vegStall, 0.09, -0.45 + v * 0.06, 1.08, (v % 2 - 0.5) * 0.12, '#6BA353', 'toy', 20);
+addBall(vegStall, 0.085, 0.24 + v * 0.055, 1.08, (v % 2 - 0.5) * 0.12, '#E07A3B', 'toy', 20);
+}
+// Lapak ikan kanan kecil (4.5, 0, -1.1)
+const fishStall = new THREE.Group();
+fishStall.position.set(4.5, 0, -1.1);
+fishStall.rotation.y = -0.52;
+gA.add(fishStall);
+addBox(fishStall, 1.45, 0.85, 0.72, 0, 0.425, 0, '#8A6752', 'wood', 0.03);
+addBox(fishStall, 1.25, 0.08, 0.56, 0, 0.89, 0, '#DCE8EF', 'toy', 0.02);
+for (let f = 0; f < 4; f++) {
+const fish = addBall(fishStall, 0.11, -0.38 + f * 0.25, 0.96, 0, '#8BA6B8', 'toy', 20);
+fish.scale.set(1.6, 0.55, 0.75);
+}
+// Lampu jalan & dressing tambahan
+makeStreetLamp(gA, -3.5, 0, -3.1);
+makeStreetLamp(gA, 3.8, 0, -3.1);
+addBox(gA, 0.52, 0.48, 0.52, 0.15, 0.24, -2.55, '#8E6244', 'wood', 0.03);
+addCyl(gA, 0.24, 0.22, 0.56, 3.3, 0.28, -2.2, '#7B5138', 'wood', 20);
+addCyl(gA, 0.22, 0.18, 0.34, -2.1, 0.17, -2.7, '#B5895A', 'wood', 20);
+// Ambient burung kecil melintas (refs.birdA)
+const birdA = new THREE.Group();
+birdA.position.set(-5, 3.8, -1.5);
+gA.add(birdA);
+addBall(birdA, 0.1, 0, 0, 0, '#F4F1EA', 'toy', 20);
+const wingL = addBox(birdA, 0.22, 0.025, 0.1, -0.14, 0.02, 0, '#4A6583', 'toy', 0.008);
+const wingR = addBox(birdA, 0.22, 0.025, 0.1, 0.14, 0.02, 0, '#4A6583', 'toy', 0.008);
+refs.birdA = { group: birdA, wingL, wingR };
+// =========================================================================
+// SET B: AULA HIPERINFLASI (x = 120)
+// =========================================================================
+addBox(gB, 14, 0.24, 10, 0, -0.12, 0, COL.hallFloor, 'floor', 0.06);
+addBox(gB, 3.6, 0.04, 7.2, 0, 0.015, 0.4, COL.emerald, 'cloth', 0.02);
+addBox(gB, 3.8, 0.03, 7.4, 0, 0.01, 0.4, COL.gold, 'cloth', 0.02);
+// Dinding belakang papan harga RAKSASA gelap #2E2A26 11x6.5 di z = -3.4
+addBox(gB, 11.4, 6.9, 0.35, 0, 3.45, -3.55, '#1F1C19', 'wall', 0.06);
+addBox(gB, 11, 6.5, 0.22, 0, 3.35, -3.4, COL.boardDark, 'wall', 0.05);
+// Grid 8x5 plat kecil krem pada papan
+const miniCols = [PALETTE.cream, '#E6DFD1', '#DDD4C3', '#EAE3D5'];
+for (let r = 0; r < 5; r++) {
+for (let c = 0; c < 8; c++) {
+const gx = -4.2 + c * 1.2;
+const gy = 1.15 + r * 1.08;
+// Kosongkan area tengah atas untuk 3 plat besar
+if (r >= 2 && r <= 3 && c >= 1 && c <= 6) continue;
+addBox(gB, 0.92, 0.56, 0.05, gx, gy, -3.26, miniCols[(r + c) % miniCols.length], 'toy', 0.02);
+if ((r + c) % 2 === 0) {
+addBox(gB, 0.55, 0.09, 0.02, gx, gy + 0.08, -3.22, '#6E665C', 'toy', 0.008);
+addBox(gB, 0.38, 0.08, 0.02, gx - 0.08, gy - 0.1, -3.22, COL.emerald, 'toy', 0.008);
+}
+}
+}
+// 3 plat besar berlabel di papan
+const boardSpecs = [
+{ text: '550 JUTA', title: 'ROTI', x: -3.1, y: 3.9, bg: '#FDE68A', ink: '#991B1B' },
+{ text: '98%/HARI', title: 'INFLASI', x: 0, y: 4.1, bg: PALETTE.cream, ink: PALETTE.ink },
+{ text: '100 TRILIUN', title: 'ZIMBABWE', x: 3.1, y: 3.9, bg: COL.emerald, ink: PALETTE.cream },
+];
+refs.boardPlates = boardSpecs.map((sp) => {
+const plate = makeLabelPlate(sp.text, { title: sp.title, w: 2.55, h: 1.15, bg: sp.bg, ink: sp.ink });
+plate.position.set(sp.x, sp.y, -3.24);
+gB.add(plate);
+return plate;
+});
+// 3 gunung uang kertas hijau besar + tumpukan balok uang
+const moundSpecsB = [
+{ x: -3.6, z: -1.1, r: 1.35, sy: 0.72 },
+{ x: 3.5, z: -1.2, r: 1.45, sy: 0.78 },
+{ x: -3.9, z: 1.6, r: 1.05, sy: 0.65 },
+];
+moundSpecsB.forEach((ms) => {
+const m = addBall(gB, ms.r, ms.x, ms.r * ms.sy * 0.55, ms.z, COL.money, 'toy', 28);
+m.scale.set(1.05, ms.sy, 0.95);
+for (let k = 0; k < 6; k++) {
+const a = (k / 6) * Math.PI * 2;
+makeMoneyStack(gB, ms.x + Math.cos(a) * ms.r * 0.75, 0.02, ms.z + Math.sin(a) * ms.r * 0.75, 3 + (k % 3), a, 1.15);
+}
+});
+// Lembaran raksasa refs.bigBill melayang y = 2.6
+const bigBill = new THREE.Group();
+bigBill.position.set(0, 2.6, -0.9);
+bigBill.rotation.set(0.08, -0.14, 0.06);
+gB.add(bigBill);
+addBox(bigBill, 2.6, 1.5, 0.06, 0, 0, 0, '#9AD18B', 'toy', 0.03);
+addBox(bigBill, 2.38, 1.28, 0.07, 0, 0, 0, COL.moneyDark, 'toy', 0.02);
+const bigBillPlate = makeLabelPlate('100 TRILIUN', { title: 'BANK NOTE', w: 2.15, h: 1.05, bg: '#E6F4DF', ink: '#174C2D' });
+bigBillPlate.position.set(0, 0, 0.045);
+bigBill.add(bigBillPlate);
+refs.bigBill = bigBill;
+// Meja kasir + mesin cetak uang sederhana refs.printerB
+const deskB = new THREE.Group();
+deskB.position.set(2.8, 0, 1.35);
+deskB.rotation.y = -0.45;
+gB.add(deskB);
+addBox(deskB, 1.9, 0.96, 0.82, 0, 0.48, 0, '#6B4D3B', 'wood', 0.04);
+addBox(deskB, 2.0, 0.08, 0.9, 0, 0.98, 0, '#8A634C', 'wood', 0.03);
+const printerB = new THREE.Group();
+printerB.position.set(-0.32, 1.02, 0.02);
+deskB.add(printerB);
+addBox(printerB, 0.76, 0.46, 0.54, 0, 0.23, 0, '#4E565E', 'metal', 0.03);
+const roller1 = addCyl(printerB, 0.08, 0.08, 0.66, 0, 0.46, 0.08, '#9BA4AD', 'metal', 24);
+roller1.rotation.z = Math.PI / 2;
+const roller2 = addCyl(printerB, 0.08, 0.08, 0.66, 0, 0.46, -0.1, '#9BA4AD', 'metal', 24);
+roller2.rotation.z = Math.PI / 2;
+const outPaper = addBox(printerB, 0.44, 0.02, 0.34, 0, 0.32, 0.36, COL.money, 'toy', 0.005);
+outPaper.rotation.x = 0.25;
+refs.printerB = { group: printerB, roller1, roller2, outPaper };
+// NPC kasir shirt denim di meja
+const cashierB = makeHero({ shirt: PALETTE.denim, skin: PALETTE.skin, hair: '#2D241E', pants: '#343B44', blinkSeed: 73 });
+cashierB.group.position.set(3.25, 0, 2.15);
+cashierB.group.rotation.y = -2.6;
+const cashierSh = contactShadow(0.75, 0.32);
+cashierSh.position.y = 0.01;
+cashierB.group.add(cashierSh);
+gB.add(cashierB.group);
+refs.cashierB = cashierB;
+// Dinding samping dengan jendela tinggi & tiang lampu
+[-6.8, 6.8].forEach((wx) => {
+addBox(gB, 0.26, 6.6, 10, wx, 3.3, 0, PALETTE.wall, 'wall', 0.05);
+for (let wz = -2; wz <= 2; wz += 2) {
+addBox(gB, 0.32, 3.4, 1.1, wx, 3.5, wz, '#FFF7DF', 'toy', 0.02);
+}
+});
+makeStreetLamp(gB, -5.2, 0, -2.5);
+makeStreetLamp(gB, 5.2, 0, -2.5);
+{
+// Lantai jalan & trotoar
+addBox(gC, 14, 0.2, 10, 0, -0.1, 0, '#B9AE9C', 'wall', 0.02);
+addBox(gC, 14, 0.14, 2.8, 0, 0.07, -3.2, '#CEC4B4', 'wall', 0.03);
+addBox(gC, 14, 0.03, 0.14, 0, 0.015, -1.75, '#A79B88', 'wall', 0.01);
+for (let gx = -5.5; gx <= 5.5; gx += 2.2) {
+addBox(gC, 1.0, 0.02, 0.14, gx, 0.01, 1.2, '#F4F1EA', 'toy', 0.01);
+}
+// Deret 3 toko tutup di z = -3.2
+const shopConfigs = [
+{ x: -4.2, wall: '#E8E0D2', trim: '#7A6A58', w: 3.4, h: 3.3 },
+{ x: 0.0,  wall: '#5A7088', trim: '#3D4E61', w: 3.6, h: 3.6 },
+{ x: 4.2,  wall: '#8FA88B', trim: '#5D735A', w: 3.4, h: 3.2 }
+];
+refs.shuttersC = [];
+refs.shopMidC = null;
+shopConfigs.forEach((sc, idx) => {
+const shop = new THREE.Group();
+shop.position.set(sc.x, 0.14, -3.2);
+gC.add(shop);
+if (idx === 1) refs.shopMidC = shop;
+// Badan bangunan & atap datar
+addBox(shop, sc.w, sc.h, 2.2, 0, sc.h * 0.5, 0, sc.wall, 'wall', 0.05);
+addBox(shop, sc.w + 0.24, 0.22, 2.44, 0, sc.h + 0.11, 0, sc.trim, 'wood', 0.04);
+// Pintu rol tutup (6 strip horizontal abu #8A8F98)
+const shutter = new THREE.Group();
+shutter.position.set(-0.35, 0, 1.12);
+shop.add(shutter);
+addBox(shutter, 1.65, 2.15, 0.08, 0, 1.075, -0.02, '#2B3038', 'toy', 0.02);
+for (let s = 0; s < 6; s++) {
+addBox(shutter, 1.56, 0.31, 0.07, 0, 0.2 + s * 0.34, 0.03, s % 2 === 0 ? '#8A8F98' : '#7D828B', 'metal', 0.015);
+}
+const tutupPlate = makeLabelPlate('TUTUP', { w: 0.9, h: 0.34, bg: '#3B2F2F', ink: '#F4F1EA' });
+tutupPlate.position.set(0, 1.18, 0.09);
+shutter.add(tutupPlate);
+refs.shuttersC.push(shutter);
+// Jendela gelap di samping pintu rol
+addBox(shop, 0.92, 1.1, 0.08, 1.0, 1.45, 1.11, '#3A3532', 'wood', 0.02);
+addBox(shop, 0.78, 0.94, 0.05, 1.0, 1.45, 1.14, '#222831', 'toy', 0.01);
+});
+// 40 lembar uang kertas berserakan di jalan (statis)
+refs.litterC = [];
+const litterGeo = new THREE.PlaneGeometry(0.24, 0.12);
+const litterMatA = makeMat('toy', '#7FB069');
+const litterMatB = makeMat('toy', '#5D9456');
+for (let i = 0; i < 40; i++) {
+const bill = new THREE.Mesh(litterGeo, i % 2 === 0 ? litterMatA : litterMatB);
+bill.rotation.x = -Math.PI * 0.5 + (rng() - 0.5) * 0.16;
+bill.rotation.z = rng() * Math.PI * 2;
+bill.rotation.y = (rng() - 0.5) * 0.14;
+bill.position.set((rng() - 0.5) * 11.5, 0.02 + rng() * 0.015, -1.3 + rng() * 5.2);
+gC.add(bill);
+refs.litterC.push(bill);
+}
+// Gerobak uang parkir kosong miring di (3.4, 0, 1.6) rotZ 0.12
+const cartC = new THREE.Group();
+cartC.position.set(3.4, 0, 1.6);
+cartC.rotation.z = 0.12;
+cartC.rotation.y = -0.35;
+gC.add(cartC);
+refs.cartC = cartC;
+addBox(cartC, 1.25, 0.42, 0.82, 0, 0.56, 0, '#9C6B4E', 'wood', 0.04);
+addBox(cartC, 1.08, 0.32, 0.66, 0, 0.64, 0, '#5E402E', 'wood', 0.02);
+addCyl(cartC, 0.28, 0.28, 0.1, -0.32, 0.28, 0.44, '#3E3630', 'wood', 14).rotation.x = Math.PI * 0.5;
+addCyl(cartC, 0.28, 0.28, 0.1, -0.32, 0.28, -0.44, '#3E3630', 'wood', 14).rotation.x = Math.PI * 0.5;
+addBox(cartC, 0.08, 0.32, 0.08, 0.45, 0.2, 0.3, '#6F4D38', 'wood', 0.02);
+addBox(cartC, 0.08, 0.32, 0.08, 0.45, 0.2, -0.3, '#6F4D38', 'wood', 0.02);
+addBox(cartC, 0.65, 0.06, 0.06, -0.82, 0.66, 0.32, '#8A5D42', 'wood', 0.02);
+addBox(cartC, 0.65, 0.06, 0.06, -0.82, 0.66, -0.32, '#8A5D42', 'wood', 0.02);
+// Lapak barter hangat di (-1.6, 0, 0.4)
+const stallC = new THREE.Group();
+stallC.position.set(-1.6, 0, 0.4);
+gC.add(stallC);
+// Meja kayu
+addBox(stallC, 2.6, 0.12, 1.15, 0, 0.82, 0, '#9C6B4E', 'wood', 0.03);
+[[-1.12, -0.44], [1.12, -0.44], [-1.12, 0.44], [1.12, 0.44]].forEach(([lx, lz]) => {
+addBox(stallC, 0.11, 0.82, 0.11, lx, 0.41, lz, '#7B523B', 'wood', 0.02);
+});
+// Tiang & tenda sage hangat
+addCyl(stallC, 0.045, 0.045, 2.25, -1.2, 1.125, -0.48, '#7B523B', 'wood', 8);
+addCyl(stallC, 0.045, 0.045, 2.25, 1.2, 1.125, -0.48, '#7B523B', 'wood', 8);
+addCyl(stallC, 0.04, 0.04, 2.0, -1.2, 1.0, 0.48, '#7B523B', 'wood', 8);
+addCyl(stallC, 0.04, 0.04, 2.0, 1.2, 1.0, 0.48, '#7B523B', 'wood', 8);
+const canopy = addBox(stallC, 2.8, 0.1, 1.45, 0, 2.12, 0, '#8FA88B', 'cloth', 0.03);
+canopy.rotation.x = 0.16;
+addBox(stallC, 2.8, 0.16, 0.06, 0, 1.94, 0.68, '#E9B44C', 'cloth', 0.02);
+// Barang barter di atas meja (y = 0.88)
+const eggGrp = new THREE.Group();
+eggGrp.position.set(-0.92, 0.88, 0.05);
+stallC.add(eggGrp);
+addCyl(eggGrp, 0.24, 0.17, 0.14, 0, 0.07, 0, '#B5895A', 'wood', 12);
+[[-0.07, 0.15, -0.05], [0.07, 0.15, -0.04], [0, 0.16, 0.07], [0, 0.21, 0]].forEach(([ex, ey, ez]) => {
+const egg = addBall(eggGrp, 0.075, ex, ey, ez, '#F4F1EA', 'toy', 10);
+egg.scale.set(0.85, 1.18, 0.85);
+});
+const pEgg = makeLabelPlate('TELUR', { w: 0.46, h: 0.2, bg: '#F4F1EA', ink: '#3B2F2F' });
+pEgg.position.set(0, 0.12, 0.34);
+pEgg.rotation.x = -0.35;
+eggGrp.add(pEgg);
+const fishGrp = new THREE.Group();
+fishGrp.position.set(-0.44, 0.88, -0.02);
+stallC.add(fishGrp);
+addBox(fishGrp, 0.36, 0.04, 0.26, 0, 0.02, 0, '#C79B6E', 'wood', 0.01);
+const fishBody = addBall(fishGrp, 0.13, -0.03, 0.08, 0, '#7D9BB8', 'toy', 12);
+fishBody.scale.set(1.5, 0.48, 0.72);
+const fishTail = addBox(fishGrp, 0.11, 0.03, 0.14, 0.17, 0.08, 0, '#5E7C99', 'toy', 0.01);
+fishTail.rotation.y = 0.4;
+const pFish = makeLabelPlate('IKAN', { w: 0.44, h: 0.2, bg: '#F4F1EA', ink: '#3B2F2F' });
+pFish.position.set(0, 0.12, 0.38);
+pFish.rotation.x = -0.35;
+fishGrp.add(pFish);
+const logGrp = new THREE.Group();
+logGrp.position.set(0.06, 0.88, -0.04);
+stallC.add(logGrp);
+[[-0.08, 0.06, 0], [0.08, 0.06, 0], [0, 0.17, 0]].forEach(([lx, ly, lz]) => {
+const lg = addCyl(logGrp, 0.065, 0.065, 0.34, lx, ly, lz, '#8C5B3E', 'wood', 10);
+lg.rotation.x = Math.PI * 0.5;
+});
+const pLog = makeLabelPlate('KAYU', { w: 0.44, h: 0.2, bg: '#F4F1EA', ink: '#3B2F2F' });
+pLog.position.set(0, 0.12, 0.38);
+pLog.rotation.x = -0.35;
+logGrp.add(pLog);
+const cocoGrp = new THREE.Group();
+cocoGrp.position.set(0.54, 0.88, 0.02);
+stallC.add(cocoGrp);
+addBall(cocoGrp, 0.12, -0.06, 0.11, -0.04, '#6E4730', 'wood', 12);
+addBall(cocoGrp, 0.11, 0.09, 0.1, 0.05, '#7D533A', 'wood', 12);
+const pCoco = makeLabelPlate('KELAPA', { w: 0.5, h: 0.2, bg: '#F4F1EA', ink: '#3B2F2F' });
+pCoco.position.set(0, 0.12, 0.34);
+pCoco.rotation.x = -0.35;
+cocoGrp.add(pCoco);
+const loafGrp = new THREE.Group();
+loafGrp.position.set(1.0, 0.88, 0.04);
+stallC.add(loafGrp);
+makeBreadLoaf(loafGrp, 0, 0.06, 0, 0.72, 0.25);
+const pLoaf = makeLabelPlate('ROTI', { w: 0.44, h: 0.2, bg: '#F4F1EA', ink: '#3B2F2F' });
+pLoaf.position.set(0, 0.12, 0.34);
+pLoaf.rotation.x = -0.35;
+loafGrp.add(pLoaf);
+refs.barterGoodsC = { egg: eggGrp, fish: fishGrp, log: logGrp, coconut: cocoGrp, loaf: loafGrp };
+// 2 NPC barter + 1 penjaga toko lesu
+const npcC1 = makeHero({ shirt: '#17663C', blinkSeed: 21 });
+npcC1.group.position.set(-2.7, 0, 1.3);
+npcC1.group.rotation.y = 0.65;
+const npcC1Shadow = contactShadow(0.75);
+npcC1.group.add(npcC1Shadow);
+gC.add(npcC1.group);
+// Keranjang telur kecil di tangan npc1
+const handBasket = new THREE.Group();
+handBasket.position.set(0.24, 0.92, 0.3);
+npcC1.group.add(handBasket);
+addCyl(handBasket, 0.16, 0.11, 0.11, 0, 0, 0, '#B5895A', 'wood', 10);
+addBall(handBasket, 0.055, -0.04, 0.06, 0, '#F4F1EA', 'toy', 8);
+addBall(handBasket, 0.055, 0.05, 0.06, 0.02, '#F4F1EA', 'toy', 8);
+const npcC2 = makeHero({ shirt: '#C99A45', blinkSeed: 34 });
+npcC2.group.position.set(-0.5, 0, 1.35);
+npcC2.group.rotation.y = -0.75;
+npcC2.group.add(contactShadow(0.75));
+gC.add(npcC2.group);
+// Ikan di tangan npc2
+const handFish = new THREE.Group();
+handFish.position.set(-0.22, 0.95, 0.32);
+handFish.rotation.y = 0.4;
+npcC2.group.add(handFish);
+const hfBody = addBall(handFish, 0.11, 0, 0, 0, '#7D9BB8', 'toy', 10);
+hfBody.scale.set(1.5, 0.46, 0.7);
+addBox(handFish, 0.09, 0.03, 0.12, 0.15, 0, 0, '#5E7C99', 'toy', 0.01);
+refs.barterNpcC = [npcC1, npcC2];
+const shopkeeperC = makeHero({ shirt: '#4A6583', blinkSeed: 47 });
+shopkeeperC.group.position.set(0.9, 0.14, -2.2);
+shopkeeperC.group.rotation.y = 0.25;
+shopkeeperC.group.add(contactShadow(0.75));
+gC.add(shopkeeperC.group);
+// Bangku kecil di bawah penjaga toko
+addBox(gC, 0.46, 0.34, 0.36, 0.9, 0.31, -2.28, '#8A5D42', 'wood', 0.03);
+refs.shopkeeperC = shopkeeperC;
+// Pohon 3, lampu jalan 2, semak, sepeda bersandar, burung
+makeTree(gC, -5.8, 0.14, -2.1, 0.95);
+makeTree(gC, 5.7, 0.14, -1.9, 1.05);
+makeTree(gC, -5.4, 0, 2.9, 0.85);
+makeStreetLamp(gC, -2.3, 0.14, -1.95);
+makeStreetLamp(gC, 2.4, 0.14, -1.95);
+[[-5.2, 0.22, -2.6, 0.32], [-4.8, 0.2, -2.5, 0.24], [5.1, 0.22, -2.5, 0.3]].forEach(([bx, by, bz, br]) => {
+addBall(gC, br, bx, by, bz, '#6E8B6B', 'foliage', 10);
+});
+// Sepeda sederhana bersandar di dinding kanan
+const bikeC = new THREE.Group();
+bikeC.position.set(2.85, 0.14, -2.02);
+bikeC.rotation.x = -0.18;
+bikeC.rotation.y = 0.15;
+gC.add(bikeC);
+refs.bikeC = bikeC;
+const wheelGeo = new THREE.TorusGeometry(0.28, 0.035, 8, 18);
+const wheelMat = makeMat('toy', '#2F343A');
+const wFront = new THREE.Mesh(wheelGeo, wheelMat);
+wFront.position.set(0.42, 0.28, 0);
+const wBack = new THREE.Mesh(wheelGeo, wheelMat);
+wBack.position.set(-0.42, 0.28, 0);
+bikeC.add(wFront, wBack);
+const frameBar1 = addCyl(bikeC, 0.024, 0.024, 0.56, 0, 0.44, 0, '#C85A3B', 'metal', 8);
+frameBar1.rotation.z = Math.PI * 0.45;
+const frameBar2 = addCyl(bikeC, 0.024, 0.024, 0.48, -0.18, 0.42, 0, '#C85A3B', 'metal', 8);
+frameBar2.rotation.z = -0.35;
+const forkBar = addCyl(bikeC, 0.024, 0.024, 0.52, 0.34, 0.45, 0, '#C85A3B', 'metal', 8);
+forkBar.rotation.z = 0.28;
+addBox(bikeC, 0.18, 0.05, 0.12, -0.24, 0.66, 0, '#4A3628', 'leather', 0.02);
+addBox(bikeC, 0.06, 0.04, 0.28, 0.28, 0.72, 0, '#3B4048', 'metal', 0.01);
+// Burung kecil di atas atap toko kiri
+const birdC = new THREE.Group();
+birdC.position.set(-3.6, 3.66, -2.3);
+gC.add(birdC);
+addBall(birdC, 0.09, 0, 0.08, 0, '#E9B44C', 'toy', 10);
+addBall(birdC, 0.065, 0.06, 0.14, 0.02, '#F4F1EA', 'toy', 8);
+refs.birdC = birdC;
+}
+// ==================== SET D: TERAS SENJA ====================
+{
+// Lantai teras batu #C9A87C + 2 undakan batu lebar di belakang + dinding rendah batu
+addBox(gD, 14, 0.22, 10, 0, -0.11, 0, '#C9A87C', 'wall', 0.03);
+addBox(gD, 14, 0.22, 2.8, 0, 0.11, -3.4, '#BC9A6E', 'wall', 0.03);
+addBox(gD, 14, 0.24, 1.6, 0, 0.34, -4.1, '#AE8B5F', 'wall', 0.03);
+// Dinding rendah batu pembatas teras
+addBox(gD, 13.6, 0.55, 0.36, 0, 0.73, -4.65, '#9A7B56', 'wall', 0.04);
+for (let px = -6.0; px <= 6.0; px += 3.0) {
+addBox(gD, 0.52, 0.72, 0.52, px, 0.82, -4.65, '#8C6E4B', 'wall', 0.04);
+}
+// Latar bukit 2 bola pipih besar teal gelap z=-5 & matahari bola emas rendah refs.sunD
+const hill1 = addBall(gD, 4.4, -3.2, -0.4, -5.6, '#234B4E', 'toy', 18);
+hill1.scale.set(1.5, 0.62, 0.55);
+const hill2 = addBall(gD, 4.0, 2.8, -0.5, -5.9, '#1C3F43', 'toy', 18);
+hill2.scale.set(1.6, 0.56, 0.55);
+const sunD = new THREE.Mesh(
+new THREE.SphereGeometry(1.15, 20, 20),
+new THREE.MeshStandardMaterial({ color: '#F5B841', emissive: '#E99B2C', emissiveIntensity: 0.75, roughness: 0.4 })
+);
+sunD.position.set(3.8, 2.6, -5.5);
+gD.add(sunD);
+refs.sunD = sunD;
+// Pohon besar kiri (-3.4, 0, -1.6) tajuk sage-emas
+const bigTreeD = new THREE.Group();
+bigTreeD.position.set(-3.4, 0, -1.6);
+gD.add(bigTreeD);
+addCyl(bigTreeD, 0.22, 0.32, 2.6, 0, 1.3, 0, '#7B523B', 'wood', 12);
+addBall(bigTreeD, 1.35, 0, 3.1, 0, '#8FA88B', 'foliage', 14);
+addBall(bigTreeD, 1.05, -0.85, 2.8, 0.35, '#C4A85B', 'foliage', 12);
+addBall(bigTreeD, 1.0, 0.85, 2.85, -0.25, '#9FB27A', 'foliage', 12);
+// Lampu gantung hangat 3 bola emisif refs.lanternsD
+refs.lanternsD = [];
+const lanternCoords = [
+[-2.5, 3.3, -1.2],
+[-1.4, 3.1, -0.5],
+[0.2, 3.35, -1.5]
+];
+lanternCoords.forEach(([lx, ly, lz]) => {
+const lGrp = new THREE.Group();
+lGrp.position.set(lx, ly, lz);
+gD.add(lGrp);
+addCyl(lGrp, 0.015, 0.015, 0.65, 0, 0.32, 0, '#4A3828', 'metal', 6);
+const bulb = new THREE.Mesh(
+new THREE.SphereGeometry(0.16, 14, 14),
+new THREE.MeshStandardMaterial({ color: '#FFE39F', emissive: '#F5A623', emissiveIntensity: 0.9, roughness: 0.3 })
+);
+lGrp.add(bulb);
+refs.lanternsD.push(lGrp);
+});
+// Meja barter kecil (1.9, 0, -0.9) dengan roti + telur + kelapa berlabel
+const tableD = new THREE.Group();
+tableD.position.set(1.9, 0, -0.9);
+gD.add(tableD);
+addBox(tableD, 1.65, 0.11, 0.95, 0, 0.84, 0, '#9C6B4E', 'wood', 0.03);
+[[-0.68, -0.36], [0.68, -0.36], [-0.68, 0.36], [0.68, 0.36]].forEach(([lx, lz]) => {
+addBox(tableD, 0.1, 0.84, 0.1, lx, 0.42, lz, '#7B523B', 'wood', 0.02);
+});
+// Telur & kelapa berlabel di meja D
+const dEggGrp = new THREE.Group();
+dEggGrp.position.set(0.08, 0.9, -0.05);
+tableD.add(dEggGrp);
+addCyl(dEggGrp, 0.2, 0.14, 0.12, 0, 0.06, 0, '#B5895A', 'wood', 10);
+addBall(dEggGrp, 0.065, -0.05, 0.13, 0, '#F4F1EA', 'toy', 8);
+addBall(dEggGrp, 0.065, 0.05, 0.13, 0.02, '#F4F1EA', 'toy', 8);
+const dpEgg = makeLabelPlate('TELUR', { w: 0.44, h: 0.19, bg: '#F4F1EA', ink: '#3B2F2F' });
+dpEgg.position.set(0, 0.1, 0.28);
+dpEgg.rotation.x = -0.35;
+dEggGrp.add(dpEgg);
+const dCocoGrp = new THREE.Group();
+dCocoGrp.position.set(0.55, 0.9, 0.05);
+tableD.add(dCocoGrp);
+addBall(dCocoGrp, 0.11, 0, 0.1, 0, '#6E4730', 'wood', 10);
+const dpCoco = makeLabelPlate('KELAPA', { w: 0.48, h: 0.19, bg: '#F4F1EA', ink: '#3B2F2F' });
+dpCoco.position.set(0, 0.1, 0.26);
+dpCoco.rotation.x = -0.35;
+dCocoGrp.add(dpCoco);
+const dpBread = makeLabelPlate('ROTI', { w: 0.42, h: 0.19, bg: '#F4F1EA', ink: '#3B2F2F' });
+dpBread.position.set(-0.35, 0.98, 0.34);
+dpBread.rotation.x = -0.35;
+tableD.add(dpBread);
+// Roti hero penutup refs.heroLoafD (anak langsung gD di (1.55, 0.95, -0.55))
+const heroLoafD = makeBreadLoaf(gD, 1.55, 0.95, -0.55, 0.85, 0.2);
+refs.heroLoafD = heroLoafD;
+// Kalender godaan refs.calendarD di (2.3, 0, 0.9) rotY -0.3
+const calendarD = new THREE.Group();
+calendarD.position.set(2.3, 0, 0.9);
+calendarD.rotation.y = -0.3;
+gD.add(calendarD);
+refs.calendarD = calendarD;
+addCyl(calendarD, 0.05, 0.07, 1.35, 0, 0.675, -0.05, '#7B523B', 'wood', 10);
+addBox(calendarD, 0.56, 0.08, 0.56, 0, 0.04, 0, '#8A5D42', 'wood', 0.03);
+addBox(calendarD, 0.9, 1.15, 0.08, 0, 1.58, 0, '#F4F1EA', 'paper', 0.03);
+addBox(calendarD, 0.9, 0.22, 0.09, 0, 2.04, 0.005, '#C85A3B', 'toy', 0.02);
+const calPlate = makeLabelPlate('30 HARI', { w: 0.78, h: 0.26, bg: '#C85A3B', ink: '#F4F1EA' });
+calPlate.position.set(0, 2.04, 0.06);
+calendarD.add(calPlate);
+// Grid titik kecil 6x5 = 30 hari
+for (let row = 0; row < 5; row++) {
+for (let col = 0; col < 6; col++) {
+addBall(
+calendarD,
+0.024,
+-0.31 + col * 0.124,
+1.78 - row * 0.145,
+0.05,
+row < 2 ? '#17663C' : '#9E9589',
+'matte',
+6
+);
+}
+}
+// Cincin barang mengorbit refs.orbitD di (0, 1.15, 0.6) radius 0.95
+const orbitD = new THREE.Group();
+orbitD.position.set(0, 1.15, 0.6);
+gD.add(orbitD);
+refs.orbitD = orbitD;
+refs.orbitItemsD = [];
+const oBread = makeBreadLoaf(orbitD, 0, 0, 0, 0.58, 0);
+const oEgg = addBall(orbitD, 0.11, 0, 0, 0, '#F4F1EA', 'toy', 10);
+oEgg.scale.set(0.85, 1.2, 0.85);
+const oFish = new THREE.Group();
+const oFishBody = addBall(oFish, 0.11, 0, 0, 0, '#7D9BB8', 'toy', 10);
+oFishBody.scale.set(1.45, 0.48, 0.72);
+addBox(oFish, 0.08, 0.03, 0.11, 0.14, 0, 0, '#5E7C99', 'toy', 0.01);
+orbitD.add(oFish);
+const oLog = addCyl(orbitD, 0.075, 0.075, 0.3, 0, 0, 0, '#8C5B3E', 'wood', 10);
+oLog.rotation.x = Math.PI * 0.5;
+const oCoco = addBall(orbitD, 0.115, 0, 0, 0, '#6E4730', 'wood', 10);
+const orbitList = [oBread, oEgg, oFish, oLog, oCoco];
+orbitList.forEach((item, idx) => {
+const ang = (idx / orbitList.length) * Math.PI * 2;
+item.position.set(Math.cos(ang) * 0.95, 0, Math.sin(ang) * 0.95);
+refs.orbitItemsD.push(item);
+});
+// 2 NPC hangat di latar (-2.2, 0, -2.0) & (3.0, 0, -2.3)
+const npcD1 = makeHero({ shirt: '#8FA88B', blinkSeed: 63 });
+npcD1.group.position.set(-2.2, 0, -2.0);
+npcD1.group.rotation.y = 0.45;
+npcD1.group.add(contactShadow(0.75));
+gD.add(npcD1.group);
+const npcD2 = makeHero({ shirt: '#4A6583', blinkSeed: 79 });
+npcD2.group.position.set(3.0, 0, -2.3);
+npcD2.group.rotation.y = -0.55;
+npcD2.group.add(contactShadow(0.75));
+gD.add(npcD2.group);
+refs.npcD = [npcD1, npcD2];
+// Hujan uang berhenti di D: hanya 8 lembar melayang pelan refs.moneyRainD
+refs.moneyRainD = [];
+const rainGeoD = new THREE.PlaneGeometry(0.24, 0.12);
+const rainMatD = makeMat('toy', '#7FB069');
+for (let i = 0; i < 8; i++) {
+const sheet = new THREE.Mesh(rainGeoD, rainMatD);
+sheet.position.set((rng() - 0.5) * 7.5, 1.4 + rng() * 2.8, (rng() - 0.5) * 5.0);
+sheet.rotation.set(rng() * 1.2, rng() * Math.PI, rng() * 1.2);
+sheet.userData = {
+baseY: sheet.position.y,
+phase: rng() * Math.PI * 2,
+speed: 0.4 + rng() * 0.35
+};
+gD.add(sheet);
+refs.moneyRainD.push(sheet);
+}
+}
+for (const _k of ['birdA','birdC']) if (refs[_k] && refs[_k].group) refs[_k] = refs[_k].group;
+if (refs.printerB && refs.printerB.group) refs.printerB = refs.printerB.group;
+refs.moneyRainA = (refs.moneyRainA || []).map(e => e.mesh || e);
+const moneyRainInitA = (refs.moneyRainA || []).map((m, i) => ({
+x: m.position.x,
+y: m.position.y,
+z: m.position.z,
+rx: m.rotation.x,
+ry: m.rotation.y,
+rz: m.rotation.z,
+phase: (i * 0.37) % 6
+}));
+const cartInitA = refs.cartA
+? { x: refs.cartA.position.x, y: refs.cartA.position.y, z: refs.cartA.position.z, ry: refs.cartA.rotation.y }
+: { x: -1.1, y: 0, z: 1.85, ry: 0.35 };
+const shuttersInitY = (refs.shuttersC || []).map(s => s.position.y);
+const barterPosInitC = {};
+if (refs.barterGoodsC) {
+for (const k of ['egg', 'fish', 'log', 'coconut', 'loaf']) {
+if (refs.barterGoodsC[k]) {
+barterPosInitC[k] = {
+x: refs.barterGoodsC[k].position.x,
+y: refs.barterGoodsC[k].position.y,
+z: refs.barterGoodsC[k].position.z
+};
+}
+}
+}
+const printerInitY = refs.printerB ? refs.printerB.position.y : 0;
+const heroLoafDInit = {
+pos: [1.55, 0.95, -0.55],
+rot: [0, 0, 0]
+};
+const ACTIONS = [
+[-1.55, () => {
+hero.teleport(-1.6, 0, 2.3, 0.35);
+hero.setExpression('happy', { duration: 0.45 });
+hero.setPose({
+upper: { x: 0.10, z: 0 },
+shoulderL: { x: -0.85, z: 0.08 },
+shoulderR: { x: -0.85, z: -0.08 },
+elbowL: { x: -0.25 },
+elbowR: { x: -0.25 }
+});
+}],
+[4.60, () => {
+hero.walkTo({ x: 0.35, z: -0.05 }, { speed: 1.35 });
+}],
+[5.00, () => {
+hero.setExpression('surprised', { duration: 4.5 });
+}],
+[9.70, () => {
+hero.faceTo({ x: 1.7, z: -3 });
+hero.setPose({
+upper: { x: 0, z: 0 },
+shoulderL: { x: 0, z: 0.7 },
+shoulderR: { x: 0, z: -0.7 },
+elbowL: { x: -0.4 },
+elbowR: { x: -0.4 }
+});
+}],
+[10.25, () => {
+hero.setExpression('worried', { duration: 5.5 });
+hero.hop(0.18);
+hero.setPose({
+shoulderR: { x: -2.2, z: -0.15 },
+shoulderL: { x: 0, z: 0.15 },
+elbowR: { x: -0.2 },
+elbowL: { x: 0 }
+});
+}],
+[13.40, () => {
+hero.walkTo({ x: -0.7, z: 1.25 }, { speed: 1.5 });
+hero.setPose({
+upper: { x: 0, z: 0 },
+head: { x: 0, z: 0 },
+shoulderL: { x: 0, z: 0 },
+shoulderR: { x: 0, z: 0 },
+elbowL: { x: 0 },
+elbowR: { x: 0 }
+});
+}],
+[15.85, () => {
+hero.teleport(118.8, 0, 1.9, Math.PI);
+hero.setExpression('surprised', { duration: 5.0 });
+hero.setPose({
+head: { x: -0.32, z: 0 },
+upper: { x: -0.03, z: 0 }
+});
+}],
+[18.50, () => {
+hero.walkTo({ x: 120.7, z: 0.7 }, { speed: 0.8 });
+}],
+[21.00, () => {
+hero.setPose({
+shoulderR: { x: -2.5, z: -0.1 },
+elbowR: { x: -0.15 }
+});
+}],
+[23.75, () => {
+hero.setExpression('surprised', { duration: 4.5 });
+hero.setPose({
+shoulderL: { x: -2.4, z: 0.4 },
+shoulderR: { x: -2.4, z: -0.4 },
+head: { x: -0.3, z: 0 },
+elbowL: { x: -0.2 },
+elbowR: { x: -0.2 }
+});
+}],
+[27.50, () => {
+hero.setPose({
+upper: { x: 0, z: 0 },
+head: { x: 0, z: 0 },
+shoulderL: { x: 0, z: 0 },
+shoulderR: { x: 0, z: 0 },
+elbowL: { x: 0 },
+elbowR: { x: 0 }
+});
+hero.faceTo({ x: 120, z: 6 });
+}],
+[28.95, () => {
+hero.teleport(241.9, 0, 2.0, -0.4);
+hero.setExpression('worried', { duration: 5.8 });
+}],
+[30.20, () => {
+hero.walkTo({ x: 239.7, z: 1.7 }, { speed: 1.0 });
+}],
+[34.90, () => {
+hero.setExpression('happy', { duration: 10.0 });
+hero.setPose({
+shoulderR: { x: -1.1, z: -0.1 },
+elbowR: { x: -0.3 },
+shoulderL: { x: 0, z: 0 },
+elbowL: { x: 0 }
+});
+}],
+[37.50, () => {
+hero.setPose({
+shoulderL: { x: -1.1, z: 0.1 },
+elbowL: { x: -0.3 },
+shoulderR: { x: 0, z: 0 },
+elbowR: { x: 0 }
+});
+}],
+[40.20, () => {
+hero.walkTo({ x: 240.7, z: 0.9 }, { speed: 1.1 });
+hero.setPose({
+shoulderL: { x: -0.3, z: 0.85 },
+shoulderR: { x: -0.3, z: -0.85 },
+elbowL: { x: -0.25 },
+elbowR: { x: -0.25 }
+});
+}],
+[44.95, () => {
+hero.teleport(359.2, 0, 1.5, 0.5);
+hero.setExpression('happy', { duration: 12.0 });
+hero.setPose({
+upper: { x: 0, z: 0 },
+head: { x: 0, z: 0 },
+shoulderL: { x: 0, z: 0 },
+shoulderR: { x: 0, z: 0 },
+elbowL: { x: 0 },
+elbowR: { x: 0 }
+});
+}],
+[46.20, () => {
+hero.walkTo({ x: 361.05, z: 0.05 }, { speed: 1.2 });
+}],
+[48.10, () => {
+if (refs.heroLoafD) {
+hero.pickUp(refs.heroLoafD, 1);
+}
+}],
+[48.90, () => {
+hero.walkTo({ x: 360, z: 0.75 }, { speed: 0.9 });
+}],
+[50.60, () => {
+hero.faceTo({ x: 360, z: 8 });
+}],
+[51.15, () => {
+hero.setPose({
+shoulderR: { x: -2.6, z: -0.5 },
+elbowR: { x: -0.4 },
+head: { x: -0.08, z: 0 }
+});
+}],
+[53.60, () => {
+hero.hop(0.14);
+}],
+[55.40, () => {
+hero.setPose({
+shoulderR: { x: -1.6, z: -0.3 },
+elbowR: { x: -0.2 },
+head: { x: 0, z: 0 }
+});
+}],
+[56.60, () => {
+hero.setPose({
+upper: { x: 0, z: 0 },
+head: { x: 0, z: 0 },
+shoulderL: { x: 0, z: 0 },
+shoulderR: { x: 0, z: 0 },
+elbowL: { x: 0 },
+elbowR: { x: 0 }
+});
+}]
+];
+const SIM_STEP = 1 / 30;
+let simT = -1.6;
+let firedIdx = 0;
+function resetSim() {
+if (hero && hero.group && hero.group.parent) {
+hero.group.parent.remove(hero.group);
+}
+if (refs.heroLoafD) {
+if (refs.heroLoafD.parent !== gD) {
+gD.add(refs.heroLoafD);
+}
+refs.heroLoafD.position.set(heroLoafDInit.pos[0], heroLoafDInit.pos[1], heroLoafDInit.pos[2]);
+refs.heroLoafD.rotation.set(heroLoafDInit.rot[0], heroLoafDInit.rot[1], heroLoafDInit.rot[2]);
+}
+spawnHero();
+simT = -1.6;
+firedIdx = 0;
+}
+function advanceSim(targetT) {
+if (targetT < simT - 1e-6) {
+resetSim();
+}
+while (simT < targetT - 1e-6) {
+const nextT = Math.min(targetT, simT + SIM_STEP);
+while (firedIdx < ACTIONS.length && ACTIONS[firedIdx][0] <= nextT + 1e-6) {
+ACTIONS[firedIdx][1]();
+firedIdx++;
+}
+hero.update(nextT);
+simT = nextT;
+}
+if (firedIdx === 0 && ACTIONS.length > 0 && ACTIONS[0][0] <= simT + 1e-6) {
+ACTIONS[0][1]();
+firedIdx = 1;
+}
+if (typeof window !== 'undefined') {
+window.__heroPhysics = hero.physicsState();
+}
+}
+const CARD_IDS = [
+'card-series',
+'card-hook',
+'card-gerobak',
+'card-harga',
+'card-zimbabwe',
+'card-triliun',
+'card-tutup',
+'card-barter',
+'card-kaya',
+'card-tanya',
+'card-tease'
+];
+const cardEls = {};
+if (typeof document !== 'undefined') {
+for (const id of CARD_IDS) {
+cardEls[id] = document.getElementById(id);
+}
+}
+function setCard(id, t0, t1, t) {
+const el = cardEls[id];
+if (!el) return;
+if (id === 'card-series' && t >= 51.12) {
+el.style.opacity = '0';
+el.style.pointerEvents = 'none';
+return;
+}
+if (t < t0 || t > t1) {
+el.style.opacity = '0';
+el.style.transform = 'scale(0.92)';
+return;
+}
+const fadeIn = clamp((t - t0) / 0.18, 0, 1);
+const fadeOut = clamp((t1 - t) / 0.15, 0, 1);
+const alpha = Math.min(fadeIn, fadeOut);
+const scale = lerp(0.92, 1.0, easeIO(fadeIn));
+el.style.opacity = alpha.toFixed(3);
+el.style.transform = `scale(${scale.toFixed(4)})`;
+}
+const CAM_SEGS = [
+{ t0: 0.00, t1: 2.40, p0: [-3.4, 1.9, 6.4], p1: [-2.7, 1.7, 5.6], g0: [-0.7, 1.0, 0.4], g1: [-0.5, 1.0, 0.2], f0: 42, f1: 42 },
+{ t0: 2.40, t1: 4.98, p0: [-2.7, 1.7, 5.6], p1: [-1.2, 1.6, 5.2], g0: [-0.5, 1.0, 0.2], g1: [0.2, 1.0, -0.4], f0: 42, f1: 42 },
+{ t0: 4.98, t1: 7.40, p0: [-1.2, 1.6, 5.2], p1: [0.6, 1.55, 4.6], g0: [0.2, 1.0, -0.4], g1: [1.0, 1.05, -1.0], f0: 42, f1: 42 },
+{ t0: 7.40, t1: 10.23, p0: [0.6, 1.55, 4.6], p1: [2.6, 1.7, 3.6], g0: [1.0, 1.05, -1.0], g1: [1.55, 1.1, -1.5], f0: 42, f1: 42 },
+{ t0: 10.23, t1: 12.60, p0: [2.6, 1.7, 3.6], p1: [0.4, 2.0, 5.4], g0: [1.55, 1.1, -1.5], g1: [0.4, 1.15, -0.6], f0: 42, f1: 44 },
+{ t0: 12.60, t1: 15.63, p0: [0.4, 2.0, 5.4], p1: [-1.6, 2.4, 4.8], g0: [0.4, 1.15, -0.6], g1: [0.9, 1.3, -1.2], f0: 44, f1: 42 },
+{ t0: 15.63, t1: 16.60, p0: [-1.6, 2.4, 4.8], p1: [117.2, 3.2, 6.8], g0: [0.9, 1.3, -1.2], g1: [120, 1.7, -1.6], f0: 42, f1: 46 },
+{ t0: 16.60, t1: 19.20, p0: [117.2, 3.2, 6.8], p1: [118.6, 2.2, 5.6], g0: [120, 1.7, -1.6], g1: [120.2, 1.5, -1.8], f0: 46, f1: 42 },
+{ t0: 19.20, t1: 21.80, p0: [118.6, 2.2, 5.6], p1: [121.8, 1.9, 4.8], g0: [120.2, 1.5, -1.8], g1: [120.5, 1.4, -2.0], f0: 42, f1: 42 },
+{ t0: 21.80, t1: 23.73, p0: [121.8, 1.9, 4.8], p1: [120.2, 1.8, 5.4], g0: [120.5, 1.4, -2.0], g1: [120.3, 1.6, -1.4], f0: 42, f1: 42 },
+{ t0: 23.73, t1: 26.20, p0: [120.2, 1.8, 5.4], p1: [118.4, 2.3, 5.0], g0: [120.3, 1.6, -1.4], g1: [120, 2.0, -1.8], f0: 42, f1: 44 },
+{ t0: 26.20, t1: 28.82, p0: [118.4, 2.3, 5.0], p1: [120.6, 1.7, 4.4], g0: [120, 2.0, -1.8], g1: [120.2, 1.2, -0.6], f0: 44, f1: 42 },
+{ t0: 28.82, t1: 29.26, p0: [120.6, 1.7, 4.4], p1: [182.0, 2.6, 7.2], g0: [120.2, 1.2, -0.6], g1: [180.0, 1.4, -1.0], f0: 42, f1: 58 },
+{ t0: 29.26, t1: 29.70, p0: [182.0, 2.6, 7.2], p1: [243.4, 2.1, 6.2], g0: [180.0, 1.4, -1.0], g1: [240, 1.3, -1.4], f0: 58, f1: 42 },
+{ t0: 29.70, t1: 32.20, p0: [243.4, 2.1, 6.2], p1: [242.2, 1.8, 5.4], g0: [240, 1.3, -1.4], g1: [240.2, 1.15, -1.2], f0: 42, f1: 42 },
+{ t0: 32.20, t1: 34.90, p0: [242.2, 1.8, 5.4], p1: [240.4, 1.65, 5.0], g0: [240.2, 1.15, -1.2], g1: [239.6, 1.05, 0.2], f0: 42, f1: 42 },
+{ t0: 34.90, t1: 37.40, p0: [240.4, 1.65, 5.0], p1: [238.2, 1.7, 4.6], g0: [239.6, 1.05, 0.2], g1: [238.7, 1.05, 0.5], f0: 42, f1: 42 },
+{ t0: 37.40, t1: 40.18, p0: [238.2, 1.7, 4.6], p1: [239.8, 1.8, 5.2], g0: [238.7, 1.05, 0.5], g1: [240.2, 1.1, 0.4], f0: 42, f1: 42 },
+{ t0: 40.18, t1: 42.80, p0: [239.8, 1.8, 5.2], p1: [241.8, 2.0, 5.6], g0: [240.2, 1.1, 0.4], g1: [240.5, 1.15, -0.4], f0: 42, f1: 43 },
+{ t0: 42.80, t1: 45.44, p0: [241.8, 2.0, 5.6], p1: [240.6, 1.9, 5.0], g0: [240.5, 1.15, -0.4], g1: [240.6, 1.1, 0.2], f0: 43, f1: 42 },
+{ t0: 45.44, t1: 46.30, p0: [240.6, 1.9, 5.0], p1: [357.6, 2.2, 6.0], g0: [240.6, 1.1, 0.2], g1: [360, 1.25, 0.2], f0: 42, f1: 45 },
+{ t0: 46.30, t1: 48.60, p0: [357.6, 2.2, 6.0], p1: [358.8, 1.8, 5.2], g0: [360, 1.25, 0.2], g1: [360.6, 1.1, -0.2], f0: 45, f1: 42 },
+{ t0: 48.60, t1: 51.12, p0: [358.8, 1.8, 5.2], p1: [360.2, 1.75, 4.9], g0: [360.6, 1.1, -0.2], g1: [360, 1.1, 0.4], f0: 42, f1: 42 },
+{ t0: 51.12, t1: 54.00, p0: [360.2, 1.75, 4.9], p1: [361.9, 1.9, 5.3], g0: [360, 1.1, 0.4], g1: [360.7, 1.2, 0.3], f0: 42, f1: 42 },
+{ t0: 54.00, t1: 57.07, p0: [361.9, 1.9, 5.3], p1: [360.4, 1.85, 5.0], g0: [360.7, 1.2, 0.3], g1: [360, 1.15, 0.45], f0: 42, f1: 42 }
+];
+if (refs.shopkeeperC) {
+refs.shopkeeperC.group.position.set(1.35, 0, -1.55);
+refs.shopkeeperC.group.rotation.y = 0.25;
+}
+if (refs.sunD) {
+refs.sunD.scale.setScalar(0.45);
+refs.sunD.position.set(4.6, 3.4, -6.0);
+}
+if (Array.isArray(refs.orbitItemsD)) {
+for (let i = 0; i < refs.orbitItemsD.length; i++) {
+if (refs.orbitItemsD[i]) {
+refs.orbitItemsD[i].scale.multiplyScalar(0.55);
+}
+}
+}
+if (refs.calendarD) {
+refs.calendarD.position.set(1.02, 0, -0.35);
+refs.calendarD.rotation.y = -0.35;
+refs.calendarD.scale.setScalar(1.15);
+}
+if (Array.isArray(CAM_SEGS)) {
+for (let i = 0; i < CAM_SEGS.length; i++) {
+const seg = CAM_SEGS[i];
+if (!seg) continue;
+if (Math.abs(seg.t0 - 34.90) < 1e-3) {
+seg.p0 = [239.6, 1.9, 6.4];
+seg.p1 = [237.6, 1.95, 5.9];
+seg.g0 = [239.7, 1.05, 0.3];
+seg.g1 = [239.4, 1.05, 0.5];
+} else if (Math.abs(seg.t0 - 37.40) < 1e-3) {
+seg.p0 = [237.6, 1.95, 5.9];
+seg.p1 = [239.4, 1.9, 6.0];
+} else if (Math.abs(seg.t0 - 54.00) < 1e-3) {
+seg.p1 = [360.3, 1.7, 4.4];
+seg.g1 = [360, 1.05, 0.5];
+}
+}
+}
+
+function updateCamera(t) {
+let seg = CAM_SEGS[CAM_SEGS.length - 1];
+for (let i = 0; i < CAM_SEGS.length; i++) {
+if (t >= CAM_SEGS[i].t0 && t <= CAM_SEGS[i].t1) { seg = CAM_SEGS[i]; break; }
+}
+const isFirst = seg === CAM_SEGS[0];
+const p0 = isFirst ? [-3.9, 2.3, 7.6] : seg.p0;
+const p1 = isFirst ? [-3.2, 2.0, 6.8] : seg.p1;
+const g0 = isFirst ? [-0.9, 0.95, 0.6] : seg.g0;
+const g1 = isFirst ? [-0.7, 0.95, 0.4] : seg.g1;
+const u = easeIO(clamp((t - seg.t0) / Math.max(1e-6, seg.t1 - seg.t0), 0, 1));
+const px = lerp(p0[0], p1[0], u), py = lerp(p0[1], p1[1], u), pz = lerp(p0[2], p1[2], u);
+const gx = lerp(g0[0], g1[0], u), gy = lerp(g0[1], g1[1], u), gz = lerp(g0[2], g1[2], u);
+const fov = lerp(seg.f0, seg.f1, u);
+window.__focusX = gx; window.__focusZ = gz;
+const app = window.__app;
+if (!app || !app.camera) return;
+app.camera.position.set(px, py, pz);
+if (app.controls && app.controls.target) app.controls.target.set(gx, gy, gz);
+app.camera.lookAt(gx, gy, gz);
+if (Math.abs(app.camera.fov - fov) > 1e-4) { app.camera.fov = fov; app.camera.updateProjectionMatrix(); }
+}
+function animateProps(t) {
+// 1. moneyRainA
+if (refs.moneyRainA) {
+const rainVisible = t <= 16.5;
+const fadeMul = t > 16.07 ? clamp(1 - (t - 16.07) / 0.43, 0, 1) : 1;
+for (let i = 0; i < refs.moneyRainA.length; i++) {
+const m = refs.moneyRainA[i];
+const init = moneyRainInitA[i];
+if (!m || !init) continue;
+m.visible = rainVisible && fadeMul > 0.01;
+if (!m.visible) continue;
+const cycle = (t * 0.55 + init.phase) % 6;
+m.position.y = 6 - cycle;
+m.position.x = init.x + Math.sin(t * 2.0 + i) * 0.15;
+m.position.z = init.z + Math.cos(t * 1.7 + i * 0.8) * 0.12;
+m.rotation.x = init.rx + t * 0.9 + i * 0.3;
+m.rotation.y = init.ry + t * 1.1;
+m.rotation.z = init.rz + Math.sin(t * 1.5 + i) * 0.4;
+m.scale.setScalar(fadeMul);
+}
+}
+// 2. pricePlatesA
+if (refs.pricePlatesA && refs.pricePlatesA.length >= 4) {
+let activeIdx = 0;
+let boundaryT = 0;
+if (t >= 13.8) {
+activeIdx = 3;
+boundaryT = 13.8;
+} else if (t >= 12.0) {
+activeIdx = 2;
+boundaryT = 12.0;
+} else if (t >= 10.23) {
+activeIdx = 1;
+boundaryT = 10.23;
+}
+const pop = 1 + 0.25 * Math.exp(-Math.max(0, t - boundaryT) * 6);
+for (let i = 0; i < refs.pricePlatesA.length; i++) {
+const p = refs.pricePlatesA[i];
+if (!p) continue;
+p.visible = i === activeIdx;
+if (p.visible) {
+p.scale.setScalar(pop);
+}
+}
+}
+// 3. cartA deterministic push
+if (refs.cartA) {
+const kCart = ss(4.6, 9.7, t);
+refs.cartA.position.set(
+lerp(cartInitA.x, 0.9, kCart),
+cartInitA.y,
+lerp(cartInitA.z, 0.75, kCart)
+);
+refs.cartA.rotation.y = lerp(cartInitA.ry, 0.65, kCart);
+if (refs.cartA.userData && Array.isArray(refs.cartA.userData.wheels)) {
+const spin = kCart * 8.5;
+for (const w of refs.cartA.userData.wheels) {
+if (w) w.rotation.x = spin;
+}
+}
+}
+// 4. sellerA & biddersA
+if (refs.sellerA && refs.sellerA.parts) {
+const shrug = Math.sin(t * 2.2) * 0.14;
+if (refs.sellerA.parts.shoulderL) refs.sellerA.parts.shoulderL.rotation.z = 0.45 + shrug;
+if (refs.sellerA.parts.shoulderR) refs.sellerA.parts.shoulderR.rotation.z = -0.45 - shrug;
+if (refs.sellerA.parts.head) refs.sellerA.parts.head.rotation.z = Math.sin(t * 1.4) * 0.08;
+}
+if (refs.biddersA) {
+const auctionActive = t >= 10.23 && t <= 15.63;
+for (let i = 0; i < refs.biddersA.length; i++) {
+const b = refs.biddersA[i];
+if (!b || !b.group) continue;
+if (auctionActive) {
+const wave = Math.sin(t * 6.5 + i * 1.9);
+b.group.position.y = Math.abs(wave) * 0.08;
+if (b.parts && b.parts.shoulderR) {
+b.parts.shoulderR.rotation.x = -2.2 + wave * 0.35;
+b.parts.shoulderR.rotation.z = -0.15;
+}
+} else {
+b.group.position.y = 0;
+if (b.parts && b.parts.shoulderR) {
+b.parts.shoulderR.rotation.x = 0;
+b.parts.shoulderR.rotation.z = 0;
+}
+}
+}
+}
+// 5. Set B: bigBill, boardPlates, printerB, cashierB
+if (refs.bigBill) {
+refs.bigBill.position.y = 2.6 + Math.sin(t * 0.9) * 0.12;
+refs.bigBill.rotation.z = Math.sin(t * 0.7) * 0.06;
+const billScale = lerp(0.85, 1.15, ss(23.73, 25.0, t));
+refs.bigBill.scale.setScalar(billScale);
+}
+if (refs.boardPlates && refs.boardPlates.length > 0) {
+const step = Math.floor(Math.max(0, t - 16.0) * 1.6) % refs.boardPlates.length;
+for (let i = 0; i < refs.boardPlates.length; i++) {
+const bp = refs.boardPlates[i];
+if (!bp) continue;
+const pulse = i === step ? 1.08 + 0.04 * Math.sin(t * 8) : 1.0;
+bp.scale.setScalar(pulse);
+}
+}
+if (refs.printerB) {
+const printing = t >= 23.73 && t <= 28.82;
+refs.printerB.position.y = printerInitY + (printing ? Math.sin(t * 48) * 0.01 : 0);
+}
+if (refs.cashierB && refs.cashierB.parts) {
+if (refs.cashierB.parts.head) {
+refs.cashierB.parts.head.rotation.y = Math.sin(t * 1.2) * 0.18;
+}
+if (refs.cashierB.parts.shoulderR) {
+refs.cashierB.parts.shoulderR.rotation.x = -0.4 + Math.sin(t * 2.5) * 0.12;
+}
+}
+// 6. Set C: shuttersC, barterGoodsC, barterNpcC, shopkeeperC
+if (refs.shuttersC) {
+const dropK = ss(29.26, 30.3, t);
+for (let i = 0; i < refs.shuttersC.length; i++) {
+const sh = refs.shuttersC[i];
+if (!sh) continue;
+const baseY = shuttersInitY[i] !== undefined ? shuttersInitY[i] : 0;
+sh.position.y = baseY + lerp(0.9, 0, dropK);
+}
+}
+if (refs.barterGoodsC) {
+const g = refs.barterGoodsC;
+if (g.egg && g.fish && barterPosInitC.egg && barterPosInitC.fish) {
+const k1 = easeIO(clamp((t - 35.4) / 1.2, 0, 1));
+const arc1 = Math.sin(Math.PI * k1) * 0.35;
+g.egg.position.set(
+lerp(barterPosInitC.egg.x, barterPosInitC.fish.x, k1),
+lerp(barterPosInitC.egg.y, barterPosInitC.fish.y, k1) + arc1,
+lerp(barterPosInitC.egg.z, barterPosInitC.fish.z, k1)
+);
+g.fish.position.set(
+lerp(barterPosInitC.fish.x, barterPosInitC.egg.x, k1),
+lerp(barterPosInitC.fish.y, barterPosInitC.egg.y, k1) + arc1 * 0.85,
+lerp(barterPosInitC.fish.z, barterPosInitC.egg.z, k1)
+);
+}
+if (g.log && g.coconut && barterPosInitC.log && barterPosInitC.coconut) {
+const k2 = easeIO(clamp((t - 37.2) / 1.2, 0, 1));
+const arc2 = Math.sin(Math.PI * k2) * 0.35;
+g.log.position.set(
+lerp(barterPosInitC.log.x, barterPosInitC.coconut.x, k2),
+lerp(barterPosInitC.log.y, barterPosInitC.coconut.y, k2) + arc2,
+lerp(barterPosInitC.log.z, barterPosInitC.coconut.z, k2)
+);
+g.coconut.position.set(
+lerp(barterPosInitC.coconut.x, barterPosInitC.log.x, k2),
+lerp(barterPosInitC.coconut.y, barterPosInitC.log.y, k2) + arc2 * 0.85,
+lerp(barterPosInitC.coconut.z, barterPosInitC.log.z, k2)
+);
+}
+}
+if (refs.barterNpcC) {
+for (let i = 0; i < refs.barterNpcC.length; i++) {
+const npc = refs.barterNpcC[i];
+if (!npc || !npc.parts) continue;
+const swing = Math.sin(t * 2.8 + i * Math.PI) * 0.25;
+if (npc.parts.shoulderR) npc.parts.shoulderR.rotation.x = -0.95 + swing;
+if (npc.parts.shoulderL) npc.parts.shoulderL.rotation.x = -0.55 - swing * 0.6;
+}
+}
+if (refs.shopkeeperC && refs.shopkeeperC.parts) {
+if (refs.shopkeeperC.parts.head) {
+refs.shopkeeperC.parts.head.rotation.x = 0.28 + Math.sin(t * 1.1) * 0.04;
+}
+if (refs.shopkeeperC.parts.upper) {
+refs.shopkeeperC.parts.upper.rotation.x = 0.12;
+}
+}
+// 7. Set D: orbitD, orbitItemsD, lanternsD, calendarD, moneyRainD, npcD, birds
+if (refs.orbitD) {
+refs.orbitD.rotation.y = t * 0.5;
+}
+if (refs.orbitItemsD) {
+for (let i = 0; i < refs.orbitItemsD.length; i++) {
+const item = refs.orbitItemsD[i];
+if (!item) continue;
+item.position.y = Math.sin(t * 2.1 + i * 1.25) * 0.14;
+item.rotation.y = t * 0.9 + i;
+}
+}
+if (refs.lanternsD) {
+for (let i = 0; i < refs.lanternsD.length; i++) {
+const l = refs.lanternsD[i];
+if (!l) continue;
+const pulse = 1.0 + Math.sin(t * 3.0 + i * 1.1) * 0.06;
+l.scale.setScalar(pulse);
+}
+}
+if (refs.calendarD) {
+refs.calendarD.rotation.z = Math.sin(t * 1.3) * 0.03;
+const calPop = lerp(0.85, 1.05, ss(51.12, 51.6, t));
+refs.calendarD.scale.setScalar(calPop);
+}
+if (refs.moneyRainD) {
+for (let i = 0; i < refs.moneyRainD.length; i++) {
+const m = refs.moneyRainD[i];
+if (!m) continue;
+m.position.y += Math.sin(t * 1.4 + i) * 0.002;
+m.rotation.z = Math.sin(t * 1.1 + i * 0.7) * 0.25;
+m.rotation.y = t * 0.4 + i;
+}
+}
+if (refs.npcD) {
+for (let i = 0; i < refs.npcD.length; i++) {
+const npc = refs.npcD[i];
+if (!npc || !npc.parts) continue;
+if (npc.parts.head) npc.parts.head.rotation.y = Math.sin(t * 1.3 + i) * 0.15;
+if (npc.parts.shoulderL) npc.parts.shoulderL.rotation.z = 0.1 + Math.sin(t * 1.8 + i) * 0.06;
+}
+}
+if (refs.birdA) {
+refs.birdA.position.x = -6 + ((t * 0.7) % 12);
+refs.birdA.position.y = 3.4 + Math.sin(t * 2.6) * 0.18;
+}
+if (refs.birdC) {
+refs.birdC.position.x = -6 + (((t + 3.2) * 0.7) % 12);
+refs.birdC.position.y = 3.6 + Math.sin(t * 2.4 + 1.1) * 0.18;
+}
+}
+function updateAllNpcs(t) {
+const allNpcs = [
+refs.sellerA,
+...(refs.biddersA || []),
+refs.cashierB,
+...(refs.barterNpcC || []),
+refs.shopkeeperC,
+...(refs.npcD || [])
+];
+for (let i = 0; i < allNpcs.length; i++) {
+const npc = allNpcs[i];
+if (npc && typeof npc.update === 'function') {
+npc.update(t);
+}
+}
+}
+function updateCards(t) {
+setCard('card-series', 0.00, 51.12, t);
+setCard('card-hook', 0.00, 4.98, t);
+setCard('card-gerobak', 4.98, 10.23, t);
+setCard('card-harga', 10.23, 16.07, t);
+setCard('card-zimbabwe', 16.07, 23.73, t);
+setCard('card-triliun', 23.73, 29.26, t);
+setCard('card-tutup', 29.26, 34.90, t);
+setCard('card-barter', 34.90, 40.18, t);
+setCard('card-kaya', 40.18, 45.44, t);
+setCard('card-tanya', 45.44, 51.12, t);
+setCard('card-tease', 51.12, 57.07, t);
+}
+function applyFrame(rawT) {
+const t = clamp(rawT, 0, TOTAL);
+advanceSim(t);
+animateProps(t);
+updateAllNpcs(t);
+updateCards(t);
+updateCamera(t);
+}
+function recordFrame(tt) {
+applyFrame(tt + TOFF);
+}
+let firstNowMs = null;
+function update(now) {
+const ms = typeof now === 'number' ? now : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+if (firstNowMs === null) {
+firstNowMs = ms;
+}
+const elapsed = Math.max(0, (ms - firstNowMs) * 0.001);
+applyFrame(elapsed % TOTAL);
+}
+if (typeof window !== 'undefined') {
+window.__physicsReport = {
+moneyRainTerminal: 0.55,
+orbitOmega: 0.5,
+priceSteps: [10000, 1000000, 100000000, 550000000],
+heroLoafMassKg: 1,
+shutterDropSeconds: 1.04
+};
+}
+return { group, recordFrame, update };
+}
+
+
