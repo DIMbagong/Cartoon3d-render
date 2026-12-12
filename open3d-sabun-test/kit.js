@@ -291,22 +291,42 @@ export function makeHero(opts = {}) {
     hip.add(mesh(new THREE.CapsuleGeometry(0.068, 0.24, 8, 16), denim, 0, -0.17, 0));
     const knee = new THREE.Group(); knee.position.set(0, -0.34, 0);
     knee.add(mesh(new THREE.CapsuleGeometry(0.056, 0.22, 8, 16), denim, 0, -0.14, 0));
-    knee.add(mesh(roundedBox(0.14, 0.09, 0.23, 0.03), shoeM, 0, -0.295, 0.035));
+    // ANKLE (rangka v5.1, 2026-12-12): pivot pergelangan kaki di pusat
+    // sepatu — heel-strike/toe-off gait + telapak rata saat jongkok.
+    const ankle = new THREE.Group(); ankle.position.set(0, -0.295, 0);
+    ankle.add(mesh(roundedBox(0.14, 0.09, 0.23, 0.03), shoeM, 0, 0, 0.035));
+    knee.add(ankle);
     hip.add(knee); root.add(hip);
     parts[side < 0 ? 'hipL' : 'hipR'] = hip;
     parts[side < 0 ? 'kneeL' : 'kneeR'] = knee;
+    parts[side < 0 ? 'ankleL' : 'ankleR'] = ankle;
   }
 
   // --- badan atas (pivot pinggul y=0,68 agar bisa membungkuk)
   const upper = new THREE.Group(); upper.position.set(0, 0.68, 0); root.add(upper);
+  upper.rotation.order = 'YXZ';
   parts.upper = upper;
-  const torso = mesh(new THREE.CapsuleGeometry(0.18, 0.30, 12, 24), shirt, 0, 0.28, 0);
+  // SPINE 2 SEGMEN (rangka v5.1): upper = pelvis/lumbar, chest = dada.
+  // Counter-rotation dada-vs-pinggul saat jalan, arch dada saat kaget,
+  // contrapposto idle — tanpa mengubah posisi dunia bagian mana pun.
+  const chest = new THREE.Group(); chest.position.set(0, 0.26, 0);
+  chest.rotation.order = 'YXZ';
+  upper.add(chest);
+  parts.chest = chest;
+  const torso = mesh(new THREE.CapsuleGeometry(0.18, 0.30, 12, 24), shirt, 0, 0.02, 0);
   torso.scale.set(1.05, 1.0, 0.78);
-  upper.add(torso);
-  upper.add(mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.10, 20), skin, 0, 0.58, 0));
+  chest.add(torso);
+  // LEHER (rangka v5.1): pivot di pangkal kepala, kepala anak leher.
+  const neck = new THREE.Group(); neck.position.set(0, 0.48, 0);
+  neck.rotation.order = 'YXZ';
+  chest.add(neck);
+  parts.neck = neck;
+  neck.add(mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.10, 20), skin, 0, -0.16, 0));
 
-  // --- kepala (pusat lokal y=0,80 -> dunia 1,48)
-  const headG = new THREE.Group(); headG.position.set(0, 0.80, 0); upper.add(headG);
+  // --- kepala (pusat lokal upper y=0,80 -> dunia 1,48)
+  const headG = new THREE.Group(); headG.position.set(0, 0.06, 0);
+  headG.rotation.order = 'YXZ';
+  neck.add(headG);
   parts.head = headG;
   const head = mesh(new THREE.SphereGeometry(0.20, 32, 24), skin);
   head.scale.set(1.0, 1.04, 0.95);
@@ -360,15 +380,39 @@ export function makeHero(opts = {}) {
   // --- lengan: shoulderPivot Group di pusat bahu + bola bahu + siku.
   // Tangan r=0,056 > pergelangan 0,045: lengan tidak pernah copot/clipping.
   for (const side of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(0.215 * side, 0.47, 0);
+    // CLAVICLE (rangka v5.1): pangkal di dada, bahu anak clavicle —
+    // elevasi otomatis saat lengan naik >90° (tidak patah di ketiak).
+    const clav = new THREE.Group(); clav.position.set(0.07 * side, 0.24, 0);
+    clav.rotation.order = 'YXZ';
+    const clavMesh = mesh(new THREE.CapsuleGeometry(0.038, 0.09, 6, 12), shirt, 0.072 * side, -0.012, 0);
+    clavMesh.rotation.z = Math.PI / 2;
+    clav.add(clavMesh);
+    const sh = new THREE.Group(); sh.position.set(0.145 * side, -0.03, 0);
+    sh.rotation.order = 'YXZ'; // twist Y sebelum pitch X: anti-gimbal
     sh.add(mesh(new THREE.SphereGeometry(0.068, 20, 16), shirt));
     sh.add(mesh(new THREE.CapsuleGeometry(0.052, 0.20, 8, 16), shirt, 0, -0.13, 0));
     const elbow = new THREE.Group(); elbow.position.set(0, -0.28, 0);
+    elbow.rotation.order = 'YXZ'; // Y = pronasi/supinasi lengan bawah
     elbow.add(mesh(new THREE.CapsuleGeometry(0.047, 0.16, 8, 16), skin, 0, -0.105, 0));
-    elbow.add(mesh(new THREE.SphereGeometry(0.056, 20, 16), skin, 0, -0.25, 0));
-    sh.add(elbow); upper.add(sh);
+    // PERGELANGAN + JARI (rangka v5.1): tangan anak wrist; 3 jari kapsul
+    // kecil di muka tangan, menekuk saat menggenggam (grip channel).
+    const wrist = new THREE.Group(); wrist.position.set(0, -0.25, 0);
+    wrist.rotation.order = 'YXZ';
+    wrist.add(mesh(new THREE.SphereGeometry(0.056, 20, 16), skin, 0, 0, 0));
+    const fingers = new THREE.Group(); fingers.position.set(0, -0.035, 0.038);
+    for (let fi = -1; fi <= 1; fi++) {
+      const fg = mesh(new THREE.CapsuleGeometry(0.013, 0.035, 6, 10), skin, fi * 0.028, -0.02, 0.008);
+      fg.rotation.x = 0.5;
+      fingers.add(fg);
+    }
+    wrist.add(fingers);
+    elbow.add(wrist);
+    sh.add(elbow); clav.add(sh); chest.add(clav);
+    parts[side < 0 ? 'clavicleL' : 'clavicleR'] = clav;
     parts[side < 0 ? 'shoulderL' : 'shoulderR'] = sh;
     parts[side < 0 ? 'elbowL' : 'elbowR'] = elbow;
+    parts[side < 0 ? 'wristL' : 'wristR'] = wrist;
+    parts[side < 0 ? 'fingersL' : 'fingersR'] = fingers;
   }
 
   // ------------------------------------------------------- API ekspresi ----
@@ -544,8 +588,9 @@ export function makeHero(opts = {}) {
     rotY: 0, rotYVel: 0, walk: null, faceTarget: null,
     gaitTheta: 0, gaitAmp: null, rootY: null, squash: null, crouch: null,
     jumpY: 0, jumpVY: 0,
+    time: 0,
     carry: {
-      mass: 0, obj: null, attached: false, phase: 'none', t: 0, dur: 0,
+      mass: 0, obj: null, attached: false, phase: 'none', t: 0, dur: 0, hand: 'both',
       sag: null, blend: 0, grip: { y: 0.2, z: 0.4 }, spread: 0.12,
       attachPos: null, attachRot: null,
     },
@@ -560,13 +605,30 @@ export function makeHero(opts = {}) {
     phys.rotY = root.rotation.y;
     const P = parts;
     const cs = (part, key, omega, zeta) => mkSpring(part.rotation[key], omega, zeta);
+    // Kekakuan menurun pusat->ujung (overlap/follow-through bertingkat):
+    // pelvis/dada kaku, pergelangan & kepala paling lentur (overshoot).
     phys.ch = {
       upperX: cs(P.upper, 'x', 8.5, 0.55), upperZ: cs(P.upper, 'z', 8.5, 0.55),
+      upperY: cs(P.upper, 'y', 8.5, 0.6),
+      chestX: cs(P.chest, 'x', 8, 0.55), chestZ: cs(P.chest, 'z', 8, 0.55),
+      chestY: cs(P.chest, 'y', 8, 0.6),
+      neckX: cs(P.neck, 'x', 6.5, 0.5), neckZ: cs(P.neck, 'z', 6.5, 0.5),
+      neckY: cs(P.neck, 'y', 6.5, 0.55),
       headX: cs(P.head, 'x', 6.0, 0.50), headZ: cs(P.head, 'z', 6.0, 0.50),
+      headY: cs(P.head, 'y', 6.0, 0.55),
+      clavicleLZ: cs(P.clavicleL, 'z', 9, 0.6), clavicleRZ: cs(P.clavicleR, 'z', 9, 0.6),
+      clavicleLY: cs(P.clavicleL, 'y', 9, 0.6), clavicleRY: cs(P.clavicleR, 'y', 9, 0.6),
       shoulderLZ: cs(P.shoulderL, 'z', 10, 0.6), shoulderRZ: cs(P.shoulderR, 'z', 10, 0.6),
-      elbowLX: cs(P.elbowL, 'x', 12, 0.65), elbowRX: cs(P.elbowR, 'x', 12, 0.65),
+      shoulderLY: cs(P.shoulderL, 'y', 10, 0.6), shoulderRY: cs(P.shoulderR, 'y', 10, 0.6),
+      elbowLX: cs(P.elbowL, 'x', 11, 0.62), elbowRX: cs(P.elbowR, 'x', 11, 0.62),
+      elbowLY: cs(P.elbowL, 'y', 11, 0.62), elbowRY: cs(P.elbowR, 'y', 11, 0.62),
+      wristLX: cs(P.wristL, 'x', 7, 0.5), wristRX: cs(P.wristR, 'x', 7, 0.5),
+      wristLZ: cs(P.wristL, 'z', 7, 0.5), wristRZ: cs(P.wristR, 'z', 7, 0.5),
+      gripL: mkSpring(0, 9, 0.6), gripR: mkSpring(0, 9, 0.6),
       hipLX: cs(P.hipL, 'x', 13, 0.8), hipRX: cs(P.hipR, 'x', 13, 0.8),
+      hipLZ: cs(P.hipL, 'z', 13, 0.8), hipRZ: cs(P.hipR, 'z', 13, 0.8),
       kneeLX: cs(P.kneeL, 'x', 14, 0.75), kneeRX: cs(P.kneeR, 'x', 14, 0.75),
+      ankleLX: cs(P.ankleL, 'x', 13, 0.7), ankleRX: cs(P.ankleR, 'x', 13, 0.7),
     };
     for (const key of Object.keys(phys.ch)) phys.neutral[key] = phys.ch[key].x;
     phys.armL = { th: P.shoulderL.rotation.x, w: 0, eq: P.shoulderL.rotation.x, kEq: 0 };
@@ -611,6 +673,7 @@ export function makeHero(opts = {}) {
 
   // --------------------------------------------------------- langkah sim ---
   function stepPhysics(dt) {
+    phys.time += dt;
     const c = phys.ch, cy = phys.carry;
     const eFull = Math.min(1, Math.max(0, cy.mass) / 70);
     const e = Math.pow(eFull, 1.15); // usaha ternormalisasi 0..1
@@ -697,6 +760,29 @@ export function makeHero(opts = {}) {
       c.kneeLX.target = kneeAmp * Math.pow(Math.max(0, Math.cos(th - 0.45)), 2);
       c.kneeRX.target = kneeAmp * Math.pow(Math.max(0, Math.cos(th + Math.PI - 0.45)), 2);
       c.upperZ.target = (phys.pose.upperZ ?? phys.neutral.upperZ) + 0.035 * Math.sin(th) * gf;
+      // ANKLE gait: dorsifleksi heel-strike (kaki depan) -> plantar
+      // toe-off (kaki belakang); anti kaki datar meluncur.
+      c.ankleLX.target = -0.42 * Math.sin(th) * gf - 0.25 * phys.crouch.x;
+      c.ankleRX.target = -0.42 * Math.sin(th + Math.PI) * gf - 0.25 * phys.crouch.x;
+      // COUNTER-ROTATION: pelvis yaw searah kaki depan, dada berlawanan,
+      // kepala menstabilkan horizon (leher mengompensasi dada).
+      c.upperY.target = (phys.pose.upperY ?? 0) + 0.13 * Math.sin(th) * gf;
+      c.chestY.target = (phys.pose.chestY ?? 0) - 0.20 * Math.sin(th) * gf;
+      c.neckY.target = (phys.pose.neckY ?? 0) + 0.12 * Math.sin(th) * gf;
+      c.chestZ.target = (phys.pose.chestZ ?? 0) - 0.03 * Math.sin(th) * gf;
+    } else {
+      // IDLE hidup: napas dada + sway pelvis halus + contrapposto ringan
+      // (deterministik dari phys.time, bukan Math.random).
+      const br = Math.sin(phys.time * Math.PI * 2 / 3.4);
+      const sw = Math.sin(phys.time * Math.PI * 2 / 7.0);
+      c.chestX.target = (phys.pose.chestX ?? 0) + 0.018 * br;
+      c.upperZ.target = (phys.pose.upperZ ?? phys.neutral.upperZ) + 0.016 * sw;
+      c.chestZ.target = (phys.pose.chestZ ?? 0) - 0.012 * sw;
+      c.upperY.target = phys.pose.upperY ?? 0;
+      c.chestY.target = phys.pose.chestY ?? 0;
+      c.neckY.target = phys.pose.neckY ?? 0;
+      c.ankleLX.target = phys.pose.ankleLX ?? -0.25 * phys.crouch.x;
+      c.ankleRX.target = phys.pose.ankleRX ?? -0.25 * phys.crouch.x;
     }
     // jongkok antisipasi + tekuk menahan beban (lipatan kaki analitik:
     // paha mundur -0,70 / lutut lipat +0,90 per satuan jongkok)
@@ -720,6 +806,15 @@ export function makeHero(opts = {}) {
       + (holding ? 0.16 * e : 0);
     c.headZ.target = (phys.pose.headZ ?? phys.neutral.headZ)
       - 0.40 * c.upperZ.x + 0.02 * Math.sin(th) * gf;
+    // DADA: arch mundur saat dua lengan terangkat tinggi (counter-balance
+    // angkat tangan), condong menahan beban saat memegang, napas idle.
+    const raiseAvg = Math.min(1, Math.max(0,
+      ((-phys.armL.th - 0.9) + (-phys.armR.th - 0.9)) / 2.2));
+    c.chestX.target = (phys.pose.chestX ?? 0)
+      - 0.14 * raiseAvg
+      + (holding ? -0.10 * e - 0.04 : 0)
+      + (A > 0.005 ? 0.03 : 0.018 * Math.sin(phys.time * Math.PI * 2 / 3.4));
+    c.neckX.target = (phys.pose.neckX ?? 0) - 0.35 * (c.chestX.x - (phys.pose.chestX ?? 0));
 
     // root Y: bob pegas di 2x frekuensi langkah + penurunan jongkok/beban
     const bobAmp = (0.016 + 0.014 * Math.min(1, speed)) * (1 + 0.5 * eHold);
@@ -731,29 +826,60 @@ export function makeHero(opts = {}) {
     const driveBase = 6.5 * gf + (aF / L_ARM) * 0.85;
     for (const side of [0, 1]) {
       const arm = side === 0 ? phys.armL : phys.armR;
-      const poseKey = side === 0 ? 'shoulderLX' : 'shoulderRX';
-      const elbKey = side === 0 ? 'elbowLX' : 'elbowRX';
-      const shZKey = side === 0 ? 'shoulderLZ' : 'shoulderRZ';
+      const S = side === 0 ? 'L' : 'R';
+      const poseKey = 'shoulder' + S + 'X';
+      const elbKey = 'elbow' + S + 'X';
+      const shZKey = 'shoulder' + S + 'Z';
+      const sgn = side === 0 ? -1 : 1;
+      // tangan yang memegang: 'both' (keranjang) atau satu sisi (gelas)
+      const isHand = cy.hand === 'both' || cy.hand === S;
       let drive = 0;
-      if (holding) {
+      if (holding && isHand) {
         arm.eq = -0.98 + cy.sag.x + (A > 0.005 ? 0.04 * Math.sin(2 * th) * e : 0);
         arm.kEq = 22;
         c[elbKey].target = -0.45 - 0.28 * e;
-        c[shZKey].target = (side === 0 ? -1 : 1) * cy.spread;
-      } else if (reaching) {
+        c[shZKey].target = sgn * cy.spread;
+        // rantai genggam: bahu twist ke dalam, pronasi siku, pergelangan
+        // menyangga dari bawah, jari menekuk — tangan benar-benar memegang.
+        c['shoulder' + S + 'Y'].target = -sgn * 0.35;
+        c['elbow' + S + 'Y'].target = -sgn * 0.45;
+        c['wrist' + S + 'X'].target = -0.42;
+        c['wrist' + S + 'Z'].target = sgn * 0.15;
+        c['grip' + S].target = 1;
+      } else if (reaching && isHand) {
         arm.eq = -0.75; arm.kEq = 20;
         c[elbKey].target = -0.25;
-      } else if (phys.pose[poseKey] !== undefined) {
+        c['shoulder' + S + 'Y'].target = -sgn * 0.25;
+        c['wrist' + S + 'X'].target = -0.30;
+        c['grip' + S].target = 0.55;
+      } else if (phys.pose[poseKey] !== undefined && !(holding && !isHand && phys.pose[poseKey] === undefined)) {
         // Pose sukarela (menunjuk/melambai) harus menang melawan gravitasi
         // bandul (GRAV/L_ARM ≈ 18,5): kEq 16 membuat lengan angkat penuh
         // melorot ke horizontal. 60 = otot sukarela kuat, tetap berpegas.
         arm.eq = phys.pose[poseKey]; arm.kEq = 60;
         c[elbKey].target = phys.pose[elbKey] ?? phys.neutral[elbKey];
+        c['shoulder' + S + 'Y'].target = phys.pose['shoulder' + S + 'Y'] ?? 0;
+        c['elbow' + S + 'Y'].target = phys.pose['elbow' + S + 'Y'] ?? 0;
+        // pergelangan tertinggal alami bila pose tidak menyebutnya
+        c['wrist' + S + 'X'].target = phys.pose['wrist' + S + 'X'] ?? -0.22;
+        c['wrist' + S + 'Z'].target = phys.pose['wrist' + S + 'Z'] ?? sgn * 0.10;
+        c['grip' + S].target = phys.pose['grip' + S] ?? 0.15;
       } else {
         arm.kEq = 0; // bandul bebas: ter-entrain gait, berlawanan kaki se-sisi
         drive = driveBase * Math.sin(th + (side === 0 ? 0 : Math.PI));
         c[elbKey].target = (phys.pose[elbKey] ?? phys.neutral[elbKey]) - 0.30 * Math.max(0, arm.th);
+        c['shoulder' + S + 'Y'].target = phys.pose['shoulder' + S + 'Y'] ?? 0;
+        c['elbow' + S + 'Y'].target = phys.pose['elbow' + S + 'Y'] ?? 0;
+        c['wrist' + S + 'X'].target = phys.pose['wrist' + S + 'X'] ?? -0.18;
+        c['wrist' + S + 'Z'].target = phys.pose['wrist' + S + 'Z'] ?? 0;
+        c['grip' + S].target = phys.pose['grip' + S] ?? 0.1;
       }
+      // CLAVICLE elevasi otomatis mengikuti angkatan lengan (>~50° mulai
+      // naik, penuh di atas kepala) + napas halus; pose bisa menimpa.
+      const raise = Math.min(1, Math.max(0, (-arm.th - 0.85) / 1.1));
+      c['clavicle' + S + 'Z'].target = (phys.pose['clavicle' + S + 'Z'] ?? 0)
+        + sgn * 0.30 * raise + sgn * 0.012 * Math.sin(phys.time * Math.PI * 2 / 3.4);
+      c['clavicle' + S + 'Y'].target = phys.pose['clavicle' + S + 'Y'] ?? -sgn * 0.18 * raise;
       stepArm(arm, drive, dt);
     }
 
@@ -792,12 +918,28 @@ export function makeHero(opts = {}) {
   function writePhysics() {
     const P = parts, c = phys.ch, cy = phys.carry;
     P.upper.rotation.x = c.upperX.x; P.upper.rotation.z = c.upperZ.x;
+    P.upper.rotation.y = c.upperY.x;
+    P.chest.rotation.x = c.chestX.x; P.chest.rotation.z = c.chestZ.x;
+    P.chest.rotation.y = c.chestY.x;
+    P.neck.rotation.x = c.neckX.x; P.neck.rotation.z = c.neckZ.x;
+    P.neck.rotation.y = c.neckY.x;
     P.head.rotation.x = c.headX.x; P.head.rotation.z = c.headZ.x;
+    P.head.rotation.y = c.headY.x;
+    P.clavicleL.rotation.z = c.clavicleLZ.x; P.clavicleR.rotation.z = c.clavicleRZ.x;
+    P.clavicleL.rotation.y = c.clavicleLY.x; P.clavicleR.rotation.y = c.clavicleRY.x;
     P.shoulderL.rotation.x = phys.armL.th; P.shoulderR.rotation.x = phys.armR.th;
     P.shoulderL.rotation.z = c.shoulderLZ.x; P.shoulderR.rotation.z = c.shoulderRZ.x;
+    P.shoulderL.rotation.y = c.shoulderLY.x; P.shoulderR.rotation.y = c.shoulderRY.x;
     P.elbowL.rotation.x = c.elbowLX.x; P.elbowR.rotation.x = c.elbowRX.x;
+    P.elbowL.rotation.y = c.elbowLY.x; P.elbowR.rotation.y = c.elbowRY.x;
+    P.wristL.rotation.x = c.wristLX.x; P.wristR.rotation.x = c.wristRX.x;
+    P.wristL.rotation.z = c.wristLZ.x; P.wristR.rotation.z = c.wristRZ.x;
+    P.fingersL.rotation.x = -1.15 * c.gripL.x;
+    P.fingersR.rotation.x = -1.15 * c.gripR.x;
     P.hipL.rotation.x = c.hipLX.x; P.hipR.rotation.x = c.hipRX.x;
+    P.hipL.rotation.z = c.hipLZ.x; P.hipR.rotation.z = c.hipRZ.x;
     P.kneeL.rotation.x = c.kneeLX.x; P.kneeR.rotation.x = c.kneeRX.x;
+    P.ankleL.rotation.x = c.ankleLX.x; P.ankleR.rotation.x = c.ankleRX.x;
     root.position.x = phys.px; root.position.z = phys.pz;
     root.position.y = phys.baseY + phys.rootY.x + phys.jumpY;
     root.rotation.y = phys.rotY;
@@ -805,8 +947,9 @@ export function makeHero(opts = {}) {
     root.scale.set(sxz, s, sxz); // squash bervolume tetap, berpangkal di tapak
     if (cy.obj && cy.attached && cy.attachPos) {
       const b = cy.blend;
+      const gripX = cy.hand === 'L' ? -0.20 : cy.hand === 'R' ? 0.20 : 0;
       cy.obj.position.set(
-        cy.attachPos.x + (0 - cy.attachPos.x) * b,
+        cy.attachPos.x + (gripX - cy.attachPos.x) * b,
         cy.attachPos.y + (cy.grip.y - cy.attachPos.y) * b,
         cy.attachPos.z + (cy.grip.z - cy.attachPos.z) * b);
       cy.obj.rotation.set(
@@ -821,10 +964,16 @@ export function makeHero(opts = {}) {
 
   // ------------------------------------------------------------ API fisika -
   const POSE_MAP = {
-    upper: ['upperX', 'upperZ'], head: ['headX', 'headZ'],
-    shoulderL: ['shoulderLX', 'shoulderLZ'], shoulderR: ['shoulderRX', 'shoulderRZ'],
-    elbowL: ['elbowLX', null], elbowR: ['elbowRX', null],
-    hipL: ['hipLX', null], hipR: ['hipRX', null], kneeL: ['kneeLX', null], kneeR: ['kneeRX', null],
+    upper: ['upperX', 'upperY', 'upperZ'], chest: ['chestX', 'chestY', 'chestZ'],
+    neck: ['neckX', 'neckY', 'neckZ'], head: ['headX', 'headY', 'headZ'],
+    clavicleL: [null, 'clavicleLY', 'clavicleLZ'], clavicleR: [null, 'clavicleRY', 'clavicleRZ'],
+    shoulderL: ['shoulderLX', 'shoulderLY', 'shoulderLZ'],
+    shoulderR: ['shoulderRX', 'shoulderRY', 'shoulderRZ'],
+    elbowL: ['elbowLX', 'elbowLY', null], elbowR: ['elbowRX', 'elbowRY', null],
+    wristL: ['wristLX', null, 'wristLZ'], wristR: ['wristRX', null, 'wristRZ'],
+    hipL: ['hipLX', null, 'hipLZ'], hipR: ['hipRX', null, 'hipRZ'],
+    kneeL: ['kneeLX', null, null], kneeR: ['kneeRX', null, null],
+    ankleL: ['ankleLX', null, null], ankleR: ['ankleRX', null, null],
   };
   // setPose(pose, opts?) — target pose dikejar pegas teredam (overshoot +
   // settle), bukan lerp. Bentuk datar: { upperX: 0.3, kneeLX: 0.5, ... }
@@ -840,8 +989,9 @@ export function makeHero(opts = {}) {
     for (const [key, val] of Object.entries(pose)) {
       if (typeof val === 'number') put(key, val);
       else if (val && typeof val === 'object' && POSE_MAP[key]) {
-        const [cx, cz] = POSE_MAP[key];
+        const [cx, cy, cz] = POSE_MAP[key];
         if (typeof val.x === 'number' && cx) put(cx, val.x);
+        if (typeof val.y === 'number' && cy) put(cy, val.y);
         if (typeof val.z === 'number' && cz) put(cz, val.z);
       }
     }
@@ -868,11 +1018,12 @@ export function makeHero(opts = {}) {
   // objek diindukkan ke torso dan dibaur ke titik genggam, lalu postur
   // beban berlaku. Grup hero harus sudah anak scene. Kembali false bila
   // sedang sibuk membawa.
-  function pickUp(obj, massKg = 10) {
+  function pickUp(obj, massKg = 10, opts = {}) {
     enablePhysics();
     const cy = phys.carry;
     if (!obj || cy.phase !== 'none') return false;
     cy.obj = obj; cy.mass = Math.max(0, massKg); cy.attached = false;
+    cy.hand = (opts.hand === 'L' || opts.hand === 'R') ? opts.hand : 'both';
     cy.phase = 'crouch'; cy.t = 0;
     cy.dur = 0.32 + 0.30 * Math.min(1, cy.mass / 70);
     return true;
