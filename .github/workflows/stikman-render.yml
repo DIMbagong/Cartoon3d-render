@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender + Xvfb
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq blender xvfb > /tmp/apt.log 2>&1 || (tail -20 /tmp/apt.log; exit 1)
+          sudo apt-get install -y -qq blender xvfb python3-numpy > /tmp/apt.log 2>&1 || (tail -20 /tmp/apt.log; exit 1)
           blender --version | head -1
       - name: Render segment ${{ matrix.seg.name }} frames ${{ matrix.seg.frames }}
         env:
