@@ -1,0 +1,32 @@
+name: parallax-human
+# Uji parallax aset Nano Banana + stickman, render PIL matrix 4 segmen.
+# 360 frame 720x1280 30fps (12 dtk). Dispatch-only.
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seg:
+          - { name: s00, start: 0, end: 90 }
+          - { name: s01, start: 90, end: 180 }
+          - { name: s02, start: 180, end: 270 }
+          - { name: s03, start: 270, end: 360 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pillow
+        run: pip install --quiet pillow
+      - name: Render segment ${{ matrix.seg.name }}
+        run: |
+          mkdir -p parallax-human/frames
+          time python3 parallax-human/render.py ${{ matrix.seg.start }} ${{ matrix.seg.end }} parallax-human/frames
+          ls parallax-human/frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallax-human-seg-${{ matrix.seg.name }}
+          path: parallax-human/frames/*.jpg
+          if-no-files-found: error
