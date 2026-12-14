@@ -1,7 +1,7 @@
 name: stikman-render
 # Uji render Stikman-3D (kit stickman-advanced) via GitHub Actions:
-# scene 10 dtk yang sama dengan uji lokal, Blender headless EEVEE preview
-# 540x960 frame_step 2, matrix 3 segmen paralel. Dispatch-only.
+# scene kombinasi15s luar+dalam ruangan, Blender headless EEVEE preview
+# 540x960 frame_step 2, matrix 4 segmen paralel. Dispatch-only.
 on:
   workflow_dispatch:
 
@@ -13,9 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         seg:
-          - { name: s00, frames: "1-100" }
-          - { name: s01, frames: "101-200" }
-          - { name: s02, frames: "201-300" }
+          - { name: s00, frames: "1-114" }
+          - { name: s01, frames: "115-228" }
+          - { name: s02, frames: "229-342" }
+          - { name: s03, frames: "343-456" }
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender + Xvfb
