@@ -106,7 +106,7 @@ def render_frame(f):
     rot_paste(im, hand, cx - 100 - math.sin(math.radians(swing * 0.9)) * 95, sho_y + 198, 0)
     rot_paste(im, head, cx, sho_y - 82, math.sin(ph) * 3 * amp + (math.sin(t * 1.5) * 2 if not walk else 0))
     rot_paste(im, face_n if walk else face_h, cx, sho_y - 60, 0)
-    paste_mirror(im, fg, -300, dist * 1.6)
+    paste_mirror(im, fg, -300, dist * 1.6 + 1150)
     return im.convert("RGB")
 
 if __name__ == "__main__":
