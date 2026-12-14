@@ -254,11 +254,10 @@ export function buildScene() {
     [51.0, 358.6, 2.2, 7.1000000000000005, 359.8, 1.1, -0.3], [53.8, 361.6, 2.3, 7.1000000000000005, 360.4, 1.15, -0.5],
     [56.0, 360.8, 2.25, 6.9, 360.2, 1.15, -0.4], [58.6, 360.2, 2.2, 6.7, 360.0, 1.12, -0.2],
   ];
+  const WHIP = [0.88, 0, 0.12, 1]; // dwell di set, whip di tengah antar-set
+  const camTrack = (i) => CAMK.map(k => [16.8, 29.0, 48.15].includes(k[0]) ? [k[0], k[i], WHIP] : [k[0], k[i]]);
   const TRACKS = {
-    Cam: {
-      x: CAMK.map(k => [k[0], k[1]]), y: CAMK.map(k => [k[0], k[2]]), z: CAMK.map(k => [k[0], k[3]]),
-      tx: CAMK.map(k => [k[0], k[4]]), ty: CAMK.map(k => [k[0], k[5]]), tz: CAMK.map(k => [k[0], k[6]]),
-    },
+    Cam: { x: camTrack(1), y: camTrack(2), z: camTrack(3), tx: camTrack(4), ty: camTrack(5), tz: camTrack(6) },
     PlatGiant: {
       y: [[0, 4.3], [0.55, 3.0, IN], [0.8, 3.18, OUT], [1.05, 3.05], [16.4, 3.05], [17.2, 3.05]],
       rot: [[0, -0.14], [0.55, 0.05], [1.05, 0], [17.2, 0]],
