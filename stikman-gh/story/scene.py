@@ -91,7 +91,6 @@ for lx in (-6.5, 6.5):
     cyl(0.06, 3.6, V(lx, -2.9, 0), mat=M("#5a6a73", "paint"), name="streetlamp")
     box((0.9, 0.16, 0.12), V(lx + (0.4 if lx < 0 else -0.4), -2.9, 3.6), mat=M("#5a6a73", "paint"), name="lamp arm")
     ball(0.14, V(lx + (0.8 if lx < 0 else -0.8), -2.9, 3.52), mat=M("#ffe9a8", "paint"), name="lampbulb")
-bench(V(-5.6, 0.6, Z), rot=8)
 cyl(0.34, 0.85, V(5.4, 0.4, 0), mat=M("#37b24d", "paint"), name="trashbin")
 box((0.95, 0.55, 1.7), V(5.9, 5.55, 0), mat=M("#2456a6", "paint"), name="atm")
 text3d("ATM", V(5.9, 5.24, 1.45), size=0.34, mat=M("#ffffff", "paint"), name="atmtext")
@@ -172,13 +171,13 @@ cyl(0.3, 0.08, V(OX + 2.75, 2.3, 0.12), mat=M("#2e3a42", "paint"), name="lamp_ba
 cyl(0.045, 1.85, V(OX + 2.75, 2.3, 0.18), mat=M("#2e3a42", "paint"), name="lamp_pole")
 cyl(0.42, 0.55, V(OX + 2.75, 2.3, 1.95), mat=M("#f2c94c", "paint"), r2=0.28, name="lamp_shade")
 ball(0.16, V(OX + 2.75, 2.3, 2.05), mat=M("#ffe9a8", "paint"), name="lamp_bulb")
-light("POINT", (OX + 2.75, 2.0, 2.1), energy=55, color=(1.0, 0.78, 0.5), radius=0.25, reach=11, name="floorlamp_light")
+light("POINT", (OX + 2.75, 2.0, 2.1), energy=150, color=(1.0, 0.78, 0.5), radius=0.25, reach=11, name="floorlamp_light")
 # lampu gantung tengah
-cyl(0.03, 1.1, V(SX, 0.9, 3.6), mat=M("#2e3a42", "paint"), name="pendant_cord")
-cyl(0.5, 0.45, V(SX, 0.9, 3.2), mat=M("#e4572e", "paint"), r2=0.18, name="pendant_shade")
-ball(0.15, V(SX, 0.9, 3.28), mat=M("#ffe9a8", "paint"), name="pendant_bulb")
-light("POINT", (SX, 0.7, 3.1), energy=45, color=(1.0, 0.82, 0.58), radius=0.3, reach=12, name="pendant_light")
-light("POINT", (OX - 3.3, 2.6, 2.6), energy=35, color=(0.85, 0.92, 1.0), radius=0.4, reach=10, name="window_light")
+cyl(0.03, 0.85, V(SX, 1.7, 3.85), mat=M("#2e3a42", "paint"), name="pendant_cord")
+cyl(0.38, 0.38, V(SX, 1.7, 3.5), mat=M("#e4572e", "paint"), r2=0.15, name="pendant_shade")
+ball(0.13, V(SX, 1.7, 3.56), mat=M("#ffe9a8", "paint"), name="pendant_bulb")
+light("POINT", (SX, 1.4, 3.4), energy=130, color=(1.0, 0.82, 0.58), radius=0.3, reach=12, name="pendant_light")
+light("POINT", (OX - 3.3, 2.6, 2.6), energy=95, color=(0.85, 0.92, 1.0), radius=0.4, reach=10, name="window_light")
 # rak buku kanan belakang
 RX = OX + 4.35
 box((1.5, 0.4, 2.7), V(RX, 3.25, 0.12), mat=M("#8a5a34", "paint"), name="shelf_frame")
@@ -211,21 +210,25 @@ hero.expr(5.4, "happy")
 
 # hero yang sama di dalam ruangan (masuk dari pintu kiri, duduk di sofa)
 hero_in = char("voigt_v3", V(OX - 4.5, 1.9, Z), face=1, expr="happy", shadow=False)
-folk_in = char("crowd_03_v3", V(OX + 3.35, 2.35, Z), face=-1, expr="happy", shadow=False)
+folk_in = char("crowd_03_v3", V(OX + 1.5, 1.55, Z), face=-1, expr="happy", shadow=False)
 hero_in.walk(6.6, 9.6, V(SX - 0.55, 1.35, Z))
 hero_in.gesture(9.7, 11.0, "wave"); hero_in.expr(9.7, "grin")
 folk_in.gesture(8.6, 10.2, "wave"); folk_in.expr(8.6, "laugh")
-hero_in.move(11.1, 11.8, V(SX - 0.55, 1.95, 0.72))  # duduk di sofa
+hero_in.move(11.1, 11.8, V(SX - 0.55, 1.78, 0.88))  # duduk di sofa
 hero_in.tilt(11.1, 15.2, 7)
 hero_in.expr(12.0, "laugh"); hero_in.gesture(12.0, 14.6, "hold")
 hero_in.gag(12.6, 14.8, "heart")
 folk_in.expr(12.4, "happy"); folk_in.gesture(13.2, 14.8, "wave")
 
+LOOKS["komb_room"] = dict(LOOKS["story_room"], world=1.25,
+    zen=(0.42, 0.34, 0.26), hor=(0.48, 0.40, 0.32), gnd=(0.28, 0.22, 0.16),
+    char=(1.05, 1.0, 0.92), haze=(0.5, 0.42, 0.34))
+
 # ================= KAMERA =================
 c1 = Cam(0.0, 3.2, hero, size="full", height="chest", yaw=22, look="story_day", name="luar_hook").follow(hero).hook(0.9).arc(-10)
 c2 = Cam(3.2, 6.5, V(0.4, 2.2, 1.2), size="wide", height="chest", yaw=6, look="story_day", name="luar_wide", into="cut").arc(12)
-c3 = Cam(6.5, 10.8, hero_in, size="full", height="chest", yaw=14, dist=4.4, look="story_room", name="dalam_masuk", into="cut").follow(hero_in).arc(-12)
-c4 = Cam(10.8, 15.2, V(SX - 0.2, 1.7, 1.15), size="medium", height="chest", yaw=-8, dist=4.2, look="story_room", name="dalam_sofa", into="cut").push(0.45).arc(10)
+c3 = Cam(6.5, 10.8, hero_in, size="full", height="chest", yaw=14, dist=3.4, look="komb_room", name="dalam_masuk", into="cut").follow(hero_in).arc(-12)
+c4 = Cam(10.8, 15.2, V(SX - 0.2, 1.7, 1.15), size="medium", height="chest", yaw=-8, dist=3.4, look="komb_room", name="dalam_sofa", into="cut").push(0.45).arc(10)
 ink_outlines()
 
 bpy.context.scene.frame_step = 2  # preview 15 fps efektif, sama uji sebelumnya
