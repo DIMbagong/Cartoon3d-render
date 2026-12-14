@@ -1,0 +1,62 @@
+{
+ "fps": 30,
+ "frames": 300,
+ "edits": [
+  {
+   "edit": 103,
+   "frm": 0,
+   "to": 1,
+   "frames": 0,
+   "kind": "cut",
+   "t": 3.4
+  },
+  {
+   "edit": 205,
+   "frm": 1,
+   "to": 2,
+   "frames": 8,
+   "kind": "dissolve",
+   "t": 6.8
+  }
+ ],
+ "handles": [
+  201,
+  202,
+  203,
+  204,
+  205,
+  206,
+  207,
+  208
+ ],
+ "pass_": "main",
+ "shots": [
+  {
+   "i": 0,
+   "t0": 0.0,
+   "t1": 3.4,
+   "start": 1,
+   "look": "story_day",
+   "kind": "Cam",
+   "name": "hook"
+  },
+  {
+   "i": 1,
+   "t0": 3.4,
+   "t1": 6.8,
+   "start": 103,
+   "look": "story_day",
+   "kind": "Cam",
+   "name": "point"
+  },
+  {
+   "i": 2,
+   "t0": 6.8,
+   "t1": 10.0,
+   "start": 205,
+   "look": "story_gold",
+   "kind": "Cam",
+   "name": "wide"
+  }
+ ]
+}

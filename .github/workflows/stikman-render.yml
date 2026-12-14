@@ -1,0 +1,41 @@
+name: stikman-render
+# Uji render Stikman-3D (kit stickman-advanced) via GitHub Actions:
+# scene 10 dtk yang sama dengan uji lokal, Blender headless EEVEE preview
+# 540x960 frame_step 2, matrix 3 segmen paralel. Dispatch-only.
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seg:
+          - { name: a, frames: "1-100" }
+          - { name: b, frames: "101-200" }
+          - { name: c, frames: "201-300" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender + Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb > /tmp/apt.log 2>&1 || (tail -20 /tmp/apt.log; exit 1)
+          blender --version | head -1
+      - name: Render segment ${{ matrix.seg.name }} frames ${{ matrix.seg.frames }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          STUDIO_HDRI: "0"
+        run: |
+          set -o pipefail
+          mkdir -p stikman-gh/story/frames
+          time xvfb-run -a -s "-screen 0 1280x1024x24" blender -b --factory-startup \
+            --python stikman-gh/kit/render.py -- "$PWD/stikman-gh/story" \
+            --v3b --preview --frames ${{ matrix.seg.frames }} 2>&1 | tail -30
+          ls stikman-gh/story/frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stikman-seg-${{ matrix.seg.name }}
+          path: stikman-gh/story/frames/*.jpg
+          if-no-files-found: error
