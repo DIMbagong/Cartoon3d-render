@@ -48,6 +48,7 @@ function followLights() {
   lights.rim.target.updateMatrixWorld();
 }
 
+window.__app = { scene, camera, controls, renderer, lights };
 const world = buildScene();
 scene.add(world.group);
 
@@ -62,8 +63,6 @@ if (RECORD) {
   for (const el of document.querySelectorAll('.bar, .title, #loader')) el.style.display = 'none';
   window.__recordFrame = (t) => { if (world.recordFrame) world.recordFrame(t); };
 }
-window.__app = { scene, camera, controls, renderer, lights };
-
 let frames = 0;
 function frame() {
   const now = performance.now() / 1000;
@@ -71,7 +70,9 @@ function frame() {
   if (!RECORD) world.update(now);
   followLights();
   renderer.render(scene, camera);
-  if (++frames === 3) { document.getElementById('loader').classList.add('done'); window.__ready = true; }
+  if (window.__fxDraw) window.__fxDraw(camera, renderer);
+  frames++;
+  if (!window.__ready && frames >= 3 && (window.__fxReady || frames > 480)) { document.getElementById('loader').classList.add('done'); window.__ready = true; }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
