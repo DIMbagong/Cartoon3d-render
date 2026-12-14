@@ -1,115 +1,143 @@
-# Episode penuh stickman: "Bagaimana Jika Manusia Tidak Butuh Uang Sama Sekali?"
-# Seri Uang & Hidup #1 — kit stickman-advanced apa adanya, satu set alun-alun pasar.
-# Timing mengikuti narasi Narator Dalam V2 episode clay (10 baris, 56,97 dtk).
+# Scene uji 10 detik: setup MODERN gaya lukis tangan stickman yang sama.
+# Supermarket + jalan kota masa kini menggantikan pasar Eropa 1900.
 from studio import *
 
 use_painted(True)
 OPTS["toon"] = True
-OPTS["house_extras"] = True
+OPTS["house_extras"] = False
 use_v3_look(patch=0.1)
 ink_comp()
 haze(0.3, start=14, depth=130, falloff="LINEAR"); haze_reach(400)
 OPTS["paint_drawn"] = 0.5
-OPTS["win_dress"] = 2
 OPTS["head_warm"] = True
-OPTS["paint_cobble"] = "stones"
-OPTS["art_calm"] = {"brick": (0.62, 0.74), "cobble": (0.66, 0.85, 1.12)}
-OPTS["art_swap"] = {"coat_stand": ("coat_stand_b", 0.9), "drum": "drum_b", "dog": "dog_b"}
-OPTS["art_blob"] = 0.6
-use_art(sheets={"brick": ("brick_wall", 2.9), "cobble": ("cobble_ground", 1.7)}, round=2)
+use_art(round=2)
 
 Z = 0.06
 terrain(V(0, 0, -0.4), size=(120, 120), hills=0.4, seed=3)
-box((26, 16, 0.12), V(0, 0, 0), mat=M("#9a8d7d", "cobble"), name="plaza")
-house_row(V(-13, 7.5, 0), n=5, seed=6)
-house_row(V(-14.5, -6, 0), n=3, facing=90, seed=4)
-house_row(V(14.5, 2, 0), n=3, facing=-90, seed=9)
-skyline(V(0, 0, 0), n=16)
 clouds(V(0, 0, 0), n=8)
 
-# Pasar barter: lapak-lapak di latar, jauh dari jalur kamera (tanpa siluet foreground)
-art_card("crate_apples", V(-3.4, 2.6, Z), h=0.9, billboard=True)
-art_card("sack", V(3.5, 2.7, Z), h=0.9, billboard=True)
-lamp_post(V(-6.8, 4.4, Z)); lamp_post(V(6.8, 4.6, Z))
-barrel(V(-5.9, 2.9, Z)); barrel(V(5.8, 3.0, Z))
-crate(V(-4.1, 1.9, Z), rot=20); crate(V(4.2, 2.0, Z), rot=-15)
-pigeon(V(1.6, 0.9, Z), rot=40); pigeon(V(-1.7, 0.7, Z), rot=-70)
-art_scatter(("tuft_a", "weed"), V(0, 6.4, Z), size=(16, 1.2), n=14, h=(0.18, 0.34), seed=31)
+# --- tanah: trotoar terang + aspal + zebra cross ---
+box((30, 11, 0.12), V(0, 1.5, 0), mat=M("#cfc8b8", "paint"), name="sidewalk")
+box((30, 5.5, 0.10), V(0, -6.2, 0), mat=M("#4a4d55", "paint"), name="asphalt")
+box((30, 0.35, 0.22), V(0, -3.55, 0), mat=M("#e8e2d2", "paint"), name="curb")
+for i in range(7):  # zebra cross
+    box((0.62, 4.6, 0.03), V(-3.3 + i * 1.1, -6.2, 0.10), mat=M("#f4f1e6", "paint"), name="zebra")
+for i in range(9):  # garis putus-putus jalan
+    box((1.1, 0.16, 0.03), V(-11 + i * 2.7, -8.6, 0.10), mat=M("#f2c94c", "paint"), name="roadline")
+for i in range(11):  # nat ubin trotoar
+    box((0.05, 10.6, 0.02), V(-12.5 + i * 2.5, 1.5, 0.12), mat=M("#b3ab98", "paint"), name="tileline")
 
-# Papan angka payoff (teks besar di set, zona atas frame saat kamera dekat)
+def glass_panel(x, y, z, w, h, color="#9fd4e8"):
+    box((w, 0.08, h), V(x, y, z), mat=M(color, "paint"), name="glass")
+    box((w + 0.08, 0.05, 0.09), V(x, y - 0.03, z + h), mat=M("#2e3a42", "paint"), name="glassframe")
+    box((0.07, 0.05, h), V(x - w / 2, y - 0.03, z), mat=M("#2e3a42", "paint"), name="glassframe")
+    box((0.07, 0.05, h), V(x + w / 2, y - 0.03, z), mat=M("#2e3a42", "paint"), name="glassframe")
 
-hero = char("voigt_v3", V(-1.6, 0.2, Z), face=1, expr="happy", shadow=False)
-seller = char("shopkeeper", V(1.7, 1.9, Z), face=-1, expr="neutral", shadow=False)
-clerk = char("clerk", V(-3.6, 2.4, Z), face=1, expr="neutral", shadow=False)
-treas = char("treasurer", V(3.7, 2.5, Z), face=-1, expr="neutral", shadow=False)
-mayor = char("mayor", V(0.4, 3.9, Z), face=1, expr="neutral", shadow=False)
-folk = [char(f"crowd_0{i}_v3", V(x, y, Z), face=f, expr="happy", shadow=False)
-        for i, (x, y, f) in enumerate([(-5.4, 2.2, 1), (5.5, 2.3, -1), (-2.6, 3.8, 1),
-                                        (2.8, 4.0, -1), (-6.4, 3.4, 1), (6.5, 3.5, -1)], start=1)]
+# --- SUPERMARKET tengah ---
+box((11, 4.5, 5.2), V(0, 8.2, 0), mat=M("#f2ead8", "paint"), name="market")
+box((11.4, 4.9, 0.45), V(0, 8.2, 5.2), mat=M("#177e70", "paint"), name="parapet")
+box((11.05, 0.18, 1.15), V(0, 5.92, 3.95), mat=M("#15917b", "paint"), name="signband")
+text3d("SUPERMARKET", V(0, 5.78, 4.52), size=0.78, mat=M("#ffffff", "paint"), name="signtext")
+box((3.4, 0.14, 0.55), V(3.6, 5.9, 3.28), mat=M("#f2c94c", "paint"), name="openband")
+text3d("BUKA 24 JAM", V(3.6, 5.8, 3.56), size=0.34, mat=M("#24313a", "paint"), name="opentext")
+# etalase kaca + rak warna-warni di baliknya
+for gx in (-4.2, -2.5, 2.5, 4.2):
+    glass_panel(gx, 5.93, 0.55, 1.5, 2.7)
+    for r in range(3):
+        box((1.3, 0.06, 0.34), V(gx, 5.86, 0.85 + r * 0.78),
+            mat=M(["#e4572e", "#f2c94c", "#3f9d63"][r], "paint"), name="shelfgoods")
+# pintu otomatis tengah
+box((2.2, 0.12, 2.9), V(0, 5.93, 0.12), mat=M("#7fc4de", "paint"), name="autodoor")
+box((0.08, 0.06, 2.9), V(0, 5.86, 0.12), mat=M("#2e3a42", "paint"), name="doorseam")
+box((2.6, 0.7, 0.12), V(0, 5.6, 3.05), mat=M("#15917b", "paint"), name="canopy")
+# unit AC atap
+for ax in (-3.5, 0.5, 3.8):
+    box((1.3, 1.0, 0.7), V(ax, 8.6, 5.65), mat=M("#b9c2c9", "paint"), name="acunit")
 
-# --- Koreografi per baris narasi ---
-# L1 0-3.9 hook sarapan tanpa uang
-hero.gesture(0.2, 2.2, "hold"); hero.expr(2.4, "worried"); hero.gag(2.6, 3.8, "question")
-seller.gesture(1.0, 3.4, "wave")
-# L2 3.9-9.2 ditolak, maunya kayu
-hero.walk(3.9, 6.2, V(0.7, 0.9, Z)); hero.gesture(6.3, 8.0, "reach"); hero.expr(7.6, "shocked")
-seller.gesture(6.4, 8.6, "shrug"); seller.expr(6.4, "smug"); hero.gag(8.2, 9.2, "sweat")
-# L3 9.2-14.7 rantai tukar telur-ikan-kayu-nasi
-hero.walk(9.2, 11.4, V(-2.7, 1.5, Z)); clerk.gesture(10.6, 12.2, "point"); clerk.expr(10.6, "happy")
-hero.walk(11.6, 13.4, V(2.8, 1.6, Z)); treas.gesture(12.8, 14.2, "hold")
-hero.walk(13.5, 14.7, V(0.7, 0.9, Z)); hero.expr(14.2, "grin"); seller.expr(14.2, "happy")
-# L4 14.7-22.0 Jevons 4.950 kurs
-hero.expr(15.2, "shocked"); hero.gesture(15.2, 17.4, "point"); hero.gag(17.6, 19.4, "exclaim")
-mayor.gesture(17.8, 20.2, "raise"); mayor.expr(17.8, "determined")
-for i, f in enumerate(folk): f.gesture(19.0 + i * 0.3, 21.4, "shrug"); f.expr(19.2, "worried")
-hero.tilt(20.4, 21.9, -8)
-# L5 22.0-29.7 supermarket 450 juta kurs
-hero.walk(22.0, 24.6, V(-0.6, 0.4, Z)); hero.expr(24.8, "shocked"); hero.gesture(24.8, 27.0, "cover")
-for i, f in enumerate(folk): f.walk(22.4 + i * 0.25, 26.5, V(-4.5 + i * 1.8, 2.9, Z))
-seller.gesture(27.2, 29.4, "fist"); hero.gag(27.6, 29.4, "dizzy") if False else hero.expr(27.6, "worried")
-# L6 29.7-36.4 gaji 3 babi 44 ayam 5.000 kelapa
-hero.expr(30.0, "laugh"); hero.gesture(30.0, 32.2, "wave"); hero.bounce(32.4, 34.6, amp=0.06)
-for i, f in enumerate(folk): f.expr(30.4 + i * 0.2, "laugh"); f.gesture(31.0 + i * 0.3, 34.8, "wave")
-clerk.gesture(34.0, 36.2, "shrug"); hero.expr(35.2, "happy")
-# L7 36.4-42.2 Inca pajak tenaga
-for i, f in enumerate(folk): f.walk(36.6 + i * 0.2, 40.6, V(-4.8 + i * 1.9, 1.7, Z), phase=0)
-hero.walk(37.0, 40.2, V(0.2, 0.7, Z)); hero.expr(40.4, "happy"); mayor.gesture(40.0, 42.0, "salute")
-# L8 42.2-47.6 uang jembatan percaya
-hero.gesture(42.4, 44.8, "reach"); seller.gesture(42.6, 45.0, "reach")
-seller.expr(43.0, "happy"); hero.expr(43.0, "grin"); hero.gag(45.2, 47.2, "sparkle")
-for i, f in enumerate(folk): f.expr(44.0, "happy")
-# L9 47.6-52.3 pertanyaan diskusi
-hero.turn(47.6, 1); hero.gesture(47.8, 50.2, "point"); hero.expr(47.8, "determined")
-hero.gag(50.4, 52.2, "question")
-for i, f in enumerate(folk): f.gesture(49.0 + i * 0.25, 51.8, "shrug")
-# L10 52.3-57.0 godaan uang tak terbatas + poster penutup
-treas.gesture(52.6, 54.8, "raise"); treas.expr(52.6, "grin"); hero.expr(53.2, "shocked")
-hero.walk(54.2, 56.4, V(0.0, -0.4, Z)); hero.gesture(55.4, 56.9, "wave"); hero.expr(55.4, "happy")
-for i, f in enumerate(folk): f.gesture(54.6 + i * 0.2, 56.9, "wave"); f.expr(54.8, "happy")
+# --- menara kantor kiri ---
+box((5.5, 5, 11), V(-9.5, 8.5, 0), mat=M("#d9e2e8", "paint"), name="office")
+box((5.9, 5.4, 0.4), V(-9.5, 8.5, 11), mat=M("#33566b", "paint"), name="officeroof")
+for floor in range(4):
+    for col in range(3):
+        glass_panel(-11.2 + col * 1.7, 5.97, 1.1 + floor * 2.45, 1.25, 1.8,
+                    color="#8fc7e0" if (floor + col) % 2 else "#b7dfee")
+text3d("KANTOR", V(-9.5, 5.9, 10.35), size=0.5, mat=M("#33566b", "paint"), name="officetext")
 
-# --- Kamera film: shot 2-3,5 dtk, tidak pernah diam ---
-def C(t0, t1, at, size="full", yaw=14, look="story_day", into="cut", name="s"):
-    return Cam(t0, t1, at, size=size, height="chest", yaw=yaw, look=look, into=into, name=name)
+# --- kafe kanan ---
+box((6, 4.5, 4.2), V(9.3, 8.2, 0), mat=M("#f6e3c5", "paint"), name="cafe")
+box((6.4, 4.9, 0.4), V(9.3, 8.2, 4.2), mat=M("#8a4b2a", "paint"), name="caferoof")
+box((6.05, 0.18, 0.95), V(9.3, 5.92, 3.1), mat=M("#6b3a22", "paint"), name="cafeband")
+text3d("KOPI SENJA", V(9.3, 5.78, 3.58), size=0.55, mat=M("#ffe9c9", "paint"), name="cafetext")
+for gx in (7.6, 11.0):
+    glass_panel(gx, 5.93, 0.5, 1.7, 2.3, color="#c9e6ef")
+box((1.1, 0.12, 2.5), V(9.3, 5.93, 0.1), mat=M("#5a3a26", "paint"), name="cafedoor")
+for i in range(6):  # awning garis
+    box((0.95, 1.1, 0.07), V(6.9 + i * 0.97, 5.45, 2.78),
+        mat=M("#c0392b" if i % 2 else "#f7f0dd", "paint"), rot=(-18, 0, 0), name="awning")
 
-C(0.0, 3.9, hero, size="full", yaw=18, name="hook").follow(hero).hook(0.9).arc(-10)
-C(3.9, 6.6, hero, size="full", yaw=-14, name="walk1").follow(hero).arc(12)
-C(6.6, 9.2, seller, size="full", yaw=10, name="reject").push(0.5)
-C(9.2, 11.8, hero, size="full", yaw=20, name="chain1").follow(hero).arc(-12)
-C(11.8, 14.7, hero, size="full", yaw=-18, name="chain2").follow(hero).arc(12)
-C(14.7, 18.2, hero, size="full", yaw=6, name="kurs").follow(hero).push(0.6)
-C(18.2, 22.0, hero, size="full", yaw=-10, name="jevons").push(0.5).arc(10)
-C(22.0, 25.8, hero, size="full", yaw=-6, name="super").follow(hero).push(0.6)
-C(25.8, 29.7, hero, size="full", yaw=12, name="kewalahan").arc(-12)
-C(29.7, 33.2, hero, size="full", yaw=-14, name="gaji").follow(hero).arc(12)
-C(33.2, 36.4, V(0, 2.4, 1.2), size="wide", yaw=8, name="gaji2").push(0.5)
-C(36.4, 39.6, V(0, 2.2, 1.2), size="wide", yaw=-8, look="story_gold", name="inca").arc(12)
-C(39.6, 42.2, hero, size="full", yaw=14, look="story_gold", name="inca2").follow(hero).push(0.5)
-C(42.2, 45.2, hero, size="full", yaw=-10, look="story_gold", name="percaya").push(0.5)
-C(45.2, 47.6, V(0.6, 1.6, 1.2), size="full", yaw=10, look="story_gold", name="percaya2").arc(-10)
-C(47.6, 50.4, hero, size="full", yaw=8, look="story_gold", name="tanya").push(0.5)
-C(50.4, 52.3, V(0, 2.4, 1.2), size="wide", yaw=-8, look="story_gold", name="tanya2").arc(10)
-C(52.3, 54.6, treas, size="full", yaw=12, look="story_gold", name="godaan").push(0.5)
-C(54.6, 56.97, hero, size="full", yaw=0, look="story_gold", name="poster").follow(hero).pull(0.4)
+# gedung latar jauh
+for bx, bh, bc in ((-16, 14, "#b9cdd9"), (16.5, 12, "#cdbfae"), (-4, 16, "#a9c3d4"), (6, 15, "#c4d3da")):
+    box((5, 5, bh), V(bx, 17, 0), mat=M(bc, "paint"), name="tower")
 
+# --- properti jalan modern ---
+def cart(x, y, rot=0):
+    g = []
+    g.append(box((0.95, 0.6, 0.5), V(x, y, 0.42), mat=M("#c7d0d6", "paint"), rot=(0, 0, rot), name="cartbasket"))
+    g.append(box((0.8, 0.45, 0.3), V(x, y, 0.78), mat=M("#e4572e", "paint"), rot=(0, 0, rot), name="cartgoods"))
+    for dx, dy in ((-0.38, -0.22), (0.38, -0.22), (-0.38, 0.22), (0.38, 0.22)):
+        g.append(cyl(0.09, 0.06, V(x + dx, y + dy, 0.02), mat=M("#2e3a42", "paint"), axis="Y", name="cartwheel"))
+    return g
+
+cart(-3.4, 4.6); cart(-2.2, 4.9); cart(3.1, 4.7)
+# mobil parkir
+car = []
+car.append(box((3.4, 1.55, 0.62), V(7.6, -4.9, 0.28), mat=M("#2f7fc1", "paint"), bevel=0.16, name="carbody"))
+car.append(box((1.9, 1.4, 0.58), V(7.45, -4.9, 0.88), mat=M("#b7dfee", "paint"), bevel=0.14, name="carcabin"))
+for dx, dy in ((-1.15, -0.78), (1.15, -0.78), (-1.15, 0.78), (1.15, 0.78)):
+    car.append(cyl(0.34, 0.18, V(7.6 + dx, -4.9 + dy, 0.02), mat=M("#22262b", "paint"), axis="Y", name="carwheel"))
+    car.append(cyl(0.15, 0.2, V(7.6 + dx, -4.9 + dy, 0.18), mat=M("#d7dee3", "paint"), axis="Y", name="hubcap"))
+# lampu lalu lintas
+cyl(0.07, 3.4, V(-4.6, -3.1, 0), mat=M("#2e3a42", "paint"), name="tlpole")
+box((0.42, 0.3, 1.05), V(-4.6, -3.1, 2.55), mat=M("#22262b", "paint"), name="tlbox")
+ball(0.13, V(-4.6, -3.3, 3.32), mat=M("#e23b2e", "paint"), name="tlred")
+ball(0.13, V(-4.6, -3.3, 3.02), mat=M("#f2c94c", "paint"), name="tlyellow")
+ball(0.13, V(-4.6, -3.3, 2.72), mat=M("#37b24d", "paint"), name="tlgreen")
+# lampu jalan modern + pohon pot + bangku + tong sampah + ATM + papan promo
+for lx in (-6.5, 6.5):
+    cyl(0.06, 3.6, V(lx, -2.9, 0), mat=M("#5a6a73", "paint"), name="streetlamp")
+    box((0.9, 0.16, 0.12), V(lx + (0.4 if lx < 0 else -0.4), -2.9, 3.6), mat=M("#5a6a73", "paint"), name="lamp arm")
+    ball(0.14, V(lx + (0.8 if lx < 0 else -0.8), -2.9, 3.52), mat=M("#ffe9a8", "paint"), name="lampbulb")
+for tx in (-6.2, 6.2):
+    cyl(0.55, 0.6, V(tx, 3.4, 0), mat=M("#b56545", "paint"), name="planter")
+    tree(V(tx, 3.4, 0.5), kind="round", h=3.0, seed=int(abs(tx)))
+bench(V(-5.6, 0.6, Z), rot=8)
+cyl(0.34, 0.85, V(5.4, 0.4, 0), mat=M("#37b24d", "paint"), name="trashbin")
+box((0.95, 0.55, 1.7), V(5.9, 5.55, 0), mat=M("#2456a6", "paint"), name="atm")
+text3d("ATM", V(5.9, 5.24, 1.45), size=0.34, mat=M("#ffffff", "paint"), name="atmtext")
+box((1.7, 0.1, 2.3), V(-5.9, 5.2, 0.1), mat=M("#f2c94c", "paint"), name="promoboard")
+text3d("PROMO", V(-5.9, 5.1, 1.95), size=0.42, mat=M("#c0392b", "paint"), name="promotext")
+text3d("50%", V(-5.9, 5.1, 1.15), size=0.62, mat=M("#c0392b", "paint"), name="promotext2")
+for i, bc in enumerate(("#e4572e", "#3f9d63", "#f2c94c")):  # kantong belanja
+    box((0.42, 0.3, 0.55), V(1.7 + i * 0.55, 3.9, 0.12), mat=M(bc, "paint"), name="shopbag")
+
+# --- karakter stickman kit ---
+hero = char("voigt_v3", V(-2.8, -1.2, Z), face=1, expr="determined", shadow=False)
+mayor = char("mayor", V(2.4, 2.2, Z), face=-1, expr="neutral", shadow=False)
+folk1 = char("crowd_01_v3", V(-4.2, 2.6, Z), face=1, expr="happy", shadow=False)
+folk2 = char("crowd_02_v3", V(4.1, 3.4, Z), face=-1, expr="neutral", shadow=False)
+folk3 = char("crowd_03_v3", V(0.8, 4.2, Z), face=1, expr="happy", shadow=False)
+
+hero.walk(0.4, 4.6, V(0.2, 0.6, Z))
+hero.expr(4.8, "grin"); hero.gesture(4.8, 6.4, "point")
+mayor.expr(5.0, "shocked"); mayor.gesture(5.2, 6.8, "shrug")
+folk1.gesture(6.6, 8.2, "wave"); folk1.expr(6.6, "laugh")
+folk2.expr(7.0, "happy"); folk3.gesture(7.4, 9.0, "wave")
+hero.walk(7.2, 9.8, V(1.6, 2.6, Z))
+hero.expr(8.6, "happy")
+
+c1 = Cam(0.0, 3.4, hero, size="full", height="chest", yaw=22, look="story_day", name="hook").follow(hero).hook(0.9).arc(-10)
+c2 = Cam(3.4, 6.8, hero, size="full", height="chest", yaw=-6, dist=4.6, screen=(0.42, 0.5), look="story_day", name="point", into="cut").push(0.5)
+c3 = Cam(6.8, 10.0, V(0.4, 2.4, 1.2), size="wide", height="chest", yaw=8, look="story_gold", name="wide").arc(14)
 ink_outlines()
-bpy.context.scene.frame_step = 2  # preview 15 fps efektif, sama seperti uji terbukti
+
+bpy.context.scene.frame_step = 2  # preview 15 fps efektif, sama uji sebelumnya

@@ -13,24 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         seg:
-          - { name: s00, frames: "1-95" }
-          - { name: s01, frames: "96-190" }
-          - { name: s02, frames: "191-285" }
-          - { name: s03, frames: "286-380" }
-          - { name: s04, frames: "381-475" }
-          - { name: s05, frames: "476-570" }
-          - { name: s06, frames: "571-665" }
-          - { name: s07, frames: "666-760" }
-          - { name: s08, frames: "761-855" }
-          - { name: s09, frames: "856-950" }
-          - { name: s10, frames: "951-1045" }
-          - { name: s11, frames: "1046-1140" }
-          - { name: s12, frames: "1141-1235" }
-          - { name: s13, frames: "1236-1330" }
-          - { name: s14, frames: "1331-1425" }
-          - { name: s15, frames: "1426-1520" }
-          - { name: s16, frames: "1521-1615" }
-          - { name: s17, frames: "1616-1709" }
+          - { name: s00, frames: "1-100" }
+          - { name: s01, frames: "101-200" }
+          - { name: s02, frames: "201-300" }
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender + Xvfb
