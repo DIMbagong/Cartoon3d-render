@@ -1,24 +1,24 @@
-// Seri Waktu #1 "Sehari Cuma 12 Jam" — kit v5.1 clay diorama.
-// Langit terbelah matahari/bulan (concept art design/), jam raksasa berputar,
-// matahari turun selama hook. Theatre.js kamera+plat, Effekseer payoff.
-// Semua gerak deterministik fungsi t; recordFrame(tt)=applyFrame(tt+TOFF).
+// Seri Waktu #2 "Tidak Pernah Mengantuk" — Teknisi Ungu (GLB rig 56 joint,
+// gait riset terkunci) di set clay diorama kit v5.1. Theatre.js kamera+plat,
+// Effekseer payoff. Gerbang deaji 21:16: frame0 mute test + teknisi 45-60%,
+// SATU beat impact 22.28 (meter refleks runtuh). Deterministik fungsi t.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PALETTE, makeMat, roundedBox, contactShadow, makeLabelPlate, makeHero } from './kit.js';
 
 export function buildScene() {
-  const TOTAL = 60.1;
+  const TOTAL = 55.85;
+  const IMPACT_T = 22.28;
   const TOFF = parseFloat(new URLSearchParams(location.search).get('toff') || '0');
   const group = new THREE.Group();
   const gA = new THREE.Group(), gB = new THREE.Group(), gC = new THREE.Group(), gD = new THREE.Group();
   gB.position.x = 120; gC.position.x = 240; gD.position.x = 360;
   group.add(gA, gB, gC, gD);
-
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const ss = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   let seed = 20261217;
   const rng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-
   function box(p, w, h, d, x, y, z, c, kind = 'wood', r = 0.04) {
     const m = new THREE.Mesh(roundedBox(w, h, d, r, 3), makeMat(kind, c));
     m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m;
@@ -82,231 +82,394 @@ export function buildScene() {
     const sh = contactShadow(0.7, 0.3); sh.position.y = 0.005; h.group.add(sh);
     p.add(h.group); npcs.push(h); return h;
   }
+  function bedProp(p, x, z, ry = 0, blanket = '#4361EE') {
+    const bed = new THREE.Group(); bed.position.set(x, 0, z); bed.rotation.y = ry; p.add(bed);
+    box(bed, 2.3, 0.35, 1.25, 0, 0.35, 0, '#7B5438');
+    box(bed, 2.15, 0.28, 1.12, 0, 0.66, 0, blanket, 'cloth', 0.07);
+    box(bed, 0.55, 0.2, 0.8, -0.75, 0.86, 0, '#F4F1EA', 'cloth', 0.08);
+    box(bed, 1.1, 0.14, 1.15, 0.45, 0.84, 0, '#E9B44C', 'cloth', 0.06);
+    box(bed, 0.14, 1.05, 1.25, -1.18, 0.75, 0, '#8A5A33');
+    return bed;
+  }
+  function wallClock(p, x, y, z, R = 1.1) {
+    const g = new THREE.Group(); g.position.set(x, y, z); p.add(g);
+    const face = cyl(g, R, R, 0.2, 0, 0, 0, '#F4E8C8', 'toy'); face.rotation.x = Math.PI / 2;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.11, 12, 48), makeMat('toy', '#E07A3A'));
+    rim.castShadow = true; g.add(rim);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+      box(g, 0.08, 0.22, 0.05, Math.sin(a) * R * 0.82, Math.cos(a) * R * 0.82, 0.13, '#8A5A33', 'toy', 0.02).rotation.z = -a;
+    }
+    const hh = new THREE.Group(); hh.position.z = 0.16; g.add(hh);
+    box(hh, 0.12, R * 0.55, 0.05, 0, R * 0.22, 0, '#2B3A8F', 'toy', 0.02);
+    const mh = new THREE.Group(); mh.position.z = 0.2; g.add(mh);
+    box(mh, 0.08, R * 0.8, 0.05, 0, R * 0.32, 0, '#C0392B', 'toy', 0.02);
+    ball(g, 0.11, 0, 0, 0.22, '#E9B44C', 'metal');
+    return { g, hh, mh };
+  }
 
-  // ================= SET A: Rumah fajar terbelah =================
-  ground(gA, '#8FB573');
-  backdrop(gA, -3.75, '#F2A65A');            // kiri fajar oranye
-  backdrop(gA, 3.75, '#232C5E');             // kanan malam indigo
-  const sunA = ball(gA, 0.8, -2.65, 2.9, -4.55, '#FFB347');
-  sunA.material = new THREE.MeshStandardMaterial({ color: '#FFB347', emissive: '#F58A2E', emissiveIntensity: 0.75, roughness: 0.5 });
-  const moonA = ball(gA, 0.52, 2.95, 4.25, -4.55, '#F4E8C8');
-  ball(gA, 0.45, 3.25, 4.42, -4.42, '#232C5E', 'wall').castShadow = false; // sabit
-  for (let i = 0; i < 14; i++) ball(gA, 0.045 + rng() * 0.04, 0.6 + rng() * 5.6, 3.2 + rng() * 3.0, -4.9, '#FFF3C4', 'glass').castShadow = false;
-  cloud(gA, -3.4, 4.6, -4.4, '#F7C59F', 1.1); cloud(gA, 2.2, 3.6, -4.4, '#4A5AA8', 0.9); cloud(gA, -1.2, 5.3, -4.5, '#F7C59F', 0.8);
-  house(gA, -2.9, -2.6, 1.05); house(gA, 4.1, -3.1, 0.8, '#D9D2E8', '#4A5AA8');
-  tree(gA, -4.5, -1.2, 1.1); tree(gA, 4.6, -1.3, 0.95, '#5A7A8B');
-  lamp(gA, 3.3, 1.7);
-  // jam raksasa tengah-belakang
-  const clockA = new THREE.Group(); clockA.position.set(0.35, 3.05, -3.4); gA.add(clockA);
-  const face = cyl(clockA, 1.55, 1.55, 0.28, 0, 0, 0, '#F4E8C8', 'toy'); face.rotation.x = Math.PI / 2;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.14, 12, 48), makeMat('toy', '#C65A3A'));
-  rim.castShadow = true; clockA.add(rim);
+  // ================= SET A: Kamar 03.00 (frame 0 mute test) =================
+  ground(gA, '#7A6FA8');
+  const wallA1 = backdrop(gA, -3.75, '#3B3F7A'); const wallA2 = backdrop(gA, 3.75, '#2B2F66');
+  // jendela kiri: bulan + bintang, matahari terbit L2
+  const winA = new THREE.Group(); winA.position.set(-1.38, 3.05, -4.95); winA.scale.setScalar(0.88); gA.add(winA);
+  box(winA, 2.0, 2.6, 0.14, 0, 0, 0, '#141B4D', 'wall', 0.05).castShadow = false;
+  box(winA, 2.2, 0.16, 0.2, 0, 1.36, 0.05, '#8A5A33'); box(winA, 2.2, 0.16, 0.2, 0, -1.36, 0.05, '#8A5A33');
+  box(winA, 0.16, 2.85, 0.2, -1.06, 0, 0.05, '#8A5A33'); box(winA, 0.16, 2.85, 0.2, 1.06, 0, 0.05, '#8A5A33');
+  box(winA, 0.09, 2.6, 0.12, 0, 0, 0.06, '#8A5A33');
+  const moonA = ball(winA, 0.27, -0.52, 0.82, 0.1, '#F4E8C8');
+  ball(winA, 0.24, -0.36, 0.94, 0.16, '#141B4D', 'wall').castShadow = false;
+  for (let i = 0; i < 10; i++) ball(winA, 0.035 + rng() * 0.03, -0.85 + rng() * 1.7, -1.1 + rng() * 2.2, 0.1, '#FFF3C4', 'glass').castShadow = false;
+  const sunA = ball(winA, 0.3, 0.35, -1.58, 0.12, '#FFB347');
+  sunA.material = new THREE.MeshStandardMaterial({ color: '#FFB347', emissive: '#F58A2E', emissiveIntensity: 0.85, roughness: 0.5 });
+  const clockA = wallClock(gA, 0.98, 3.18, -4.6, 0.82);
+  plate(gA, '03.00', 0.98, 1.95, -4.35, 0.92, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'DINI HARI' });
+  bedProp(gA, -1.8, -1.75, 0.3);
+  plate(gA, 'RANJANG DIABAIKAN', -1.12, 1.6, -1.45, 1.02, { bg: '#F4F1EA', ink: '#2B3A8F' });
+  // meja kanan: lampu + hape menyala + mug
+  const deskA = new THREE.Group(); deskA.position.set(1.8, 0, -1.35); gA.add(deskA);
+  box(deskA, 1.7, 0.1, 1.0, 0, 0.82, 0, '#9A6335');
+  for (const [lx, lz] of [[-0.75, -0.4], [0.75, -0.4], [-0.75, 0.4], [0.75, 0.4]]) cyl(deskA, 0.05, 0.05, 0.82, lx, 0.41, lz, '#7B5438');
+  cyl(deskA, 0.16, 0.22, 0.1, -0.55, 0.92, -0.2, '#C65A3A', 'toy');
+  cyl(deskA, 0.04, 0.04, 0.5, -0.55, 1.2, -0.2, '#363B42', 'metal');
+  const shadeA = cyl(deskA, 0.2, 0.34, 0.36, -0.55, 1.58, -0.2, '#F5A623', 'toy');
+  shadeA.material = new THREE.MeshStandardMaterial({ color: '#F5A623', emissive: '#E07A3A', emissiveIntensity: 0.55, roughness: 0.6 });
+  const phoneA = box(deskA, 0.34, 0.05, 0.62, 0.35, 0.9, 0.1, '#22262E', 'toy', 0.02);
+  phoneA.rotation.y = -0.4;
+  const screenA = box(deskA, 0.28, 0.02, 0.54, 0.35, 0.935, 0.1, '#9AD1FF', 'glass', 0.01);
+  screenA.rotation.y = -0.4;
+  screenA.material = new THREE.MeshStandardMaterial({ color: '#9AD1FF', emissive: '#5AA8E8', emissiveIntensity: 0.9, roughness: 0.3 });
+  cyl(deskA, 0.1, 0.08, 0.18, 0.7, 0.96, -0.3, '#C65A3A', 'toy');
+  plate(gA, 'HAPE TERUS', 1.8, 2.2, -1.3, 1.1, { bg: '#E9B44C', ink: '#4A2E12' });
+  const rugA = cyl(gA, 1.65, 1.65, 0.06, 0, 0.075, 0.7, '#4A5AA8', 'cloth'); rugA.castShadow = false;
+  box(gA, 0.95, 0.44, 0.6, -1.08, 0.22, 1.95, '#D94F30', 'toy', 0.06); // toolbox
+  box(gA, 0.68, 0.13, 0.2, -1.08, 0.5, 1.95, '#8A2F1C', 'toy', 0.04);
+  tree(gA, -4.6, 0.6, 0.8, '#5A7A8B');
+  npc(gA, 4.3, 1.6, '#C98A5A', -0.7, 0.85);
+
+  // ================= SET B: Meter refleks =================
+  ground(gB, '#8FA88B');
+  backdrop(gB, -3.75, '#7FB2D9'); backdrop(gB, 3.75, '#5A8AC9');
+  cloud(gB, -3.0, 5.1, -4.4, '#F4F1EA', 1.0); cloud(gB, 3.2, 4.4, -4.4, '#EAF2FA', 0.85);
+  tree(gB, -4.5, -1.5, 0.95); tree(gB, 4.6, -2.6, 0.9);
+  lamp(gB, 3.9, 1.7);
+  const meter = new THREE.Group(); meter.position.set(0, 2.8, -3.3); gB.add(meter);
+  const mface = cyl(meter, 1.58, 1.58, 0.3, 0, 0, 0, '#F4E8C8', 'toy'); mface.rotation.x = Math.PI / 2;
+  const mrim = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.14, 12, 56), makeMat('toy', '#2B3A8F'));
+  mrim.castShadow = true; meter.add(mrim);
+  // busur zona: hijau kiri-atas (refleks penuh) -> kuning -> merah kanan-bawah
+  for (let i = 0; i < 13; i++) {
+    const a = Math.PI * 0.78 - i / 12 * Math.PI * 1.05;
+    const c = i < 5 ? '#2A9D8F' : (i < 9 ? '#E9B44C' : '#C0392B');
+    const seg = box(meter, 0.34, 0.2, 0.1, Math.cos(a) * 1.24, Math.sin(a) * 1.24, 0.18, c, 'toy', 0.04);
+    seg.rotation.z = a - Math.PI / 2;
+  }
+  const needle = new THREE.Group(); needle.position.z = 0.24; meter.add(needle);
+  box(needle, 0.11, 1.3, 0.06, 0, 0.48, 0, '#C0392B', 'toy', 0.02);
+  ball(meter, 0.17, 0, 0, 0.28, '#363B42', 'metal');
+  plate(gB, 'REFLEKS', 0, 4.62, -3.2, 1.4, { bg: '#2B3A8F', ink: '#F4F1EA' });
+  cyl(gB, 0.1, 0.14, 1.0, 0, 0.5, -3.35, '#7B5438');
+  const plat17 = plate(gB, '17 JAM', -1.58, 2.8, -2.6, 1.15, { bg: '#E9B44C', ink: '#4A2E12', title: 'MELEK' });
+  plat17.scale.setScalar(0.001);
+  const plat24 = plate(gB, '24 JAM', 1.58, 2.8, -2.6, 1.15, { bg: '#C0392B', ink: '#F4F1EA', title: 'MELEK' });
+  plat24.scale.setScalar(0.001);
+  const platLar = plate(gB, 'DILARANG MENYETIR!', 0, 1.32, -1.85, 2.25, { bg: '#C0392B', ink: '#F4F1EA' });
+  platLar.scale.setScalar(0.001);
+  // speed lines impact (hanya beat 22.28)
+  const speedLines = [];
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    const s = box(gB, 0.95, 0.07, 0.07, Math.cos(a) * 2.25, 2.8 + Math.sin(a) * 2.25, -2.9, '#FFFFFF', 'toy', 0.03);
+    s.rotation.z = a; s.castShadow = false; s.scale.setScalar(0.001); speedLines.push(s);
+  }
+  const impactRing = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 10, 48),
+    new THREE.MeshStandardMaterial({ color: '#C0392B', emissive: '#C0392B', emissiveIntensity: 0.7, roughness: 0.4 }));
+  impactRing.position.set(0, 2.8, -2.75); impactRing.scale.setScalar(0.001); gB.add(impactRing);
+  // lampu lalu lintas kiri
+  const tl = new THREE.Group(); tl.position.set(-2.65, 0, -0.9); gB.add(tl);
+  cyl(tl, 0.06, 0.09, 2.5, 0, 1.25, 0, '#363B42', 'metal');
+  box(tl, 0.52, 1.35, 0.42, 0, 3.05, 0, '#2B3036', 'metal', 0.06);
+  const tlR = ball(tl, 0.16, 0, 3.48, 0.22, '#C0392B', 'glass');
+  const tlY = ball(tl, 0.16, 0, 3.05, 0.22, '#E9B44C', 'glass');
+  const tlG = ball(tl, 0.16, 0, 2.62, 0.22, '#2A9D8F', 'glass');
+  for (const [lx, lz] of [[-2.2, 1.5], [2.3, 1.3], [3.4, -0.6]]) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.75, 20), makeMat('toy', '#E07A3A'));
+    cone.position.set(lx, 0.38, lz); cone.castShadow = true; gB.add(cone);
+    box(gB, 0.55, 0.08, 0.55, lx, 0.04, lz, '#C65A3A', 'toy', 0.02);
+  }
+  npc(gB, 4.1, 0.7, '#4A7C9B', -0.8); npc(gB, -4.2, 0.9, '#7E997A', 0.6);
+
+  // ================= SET C: Lab 1964 =================
+  ground(gC, '#B8A888');
+  backdrop(gC, -3.75, '#E8DCC0'); backdrop(gC, 3.75, '#D9C9A8');
+  box(gC, 15, 0.4, 0.3, 0, 5.6, -5.0, '#2A7F7F', 'wall', 0.05).castShadow = false;
+  // papan tulis tengah
+  const board = new THREE.Group(); board.position.set(-0.3, 2.8, -3.6); gC.add(board);
+  box(board, 3.05, 2.4, 0.16, 0, 0, 0, '#8A5A33', 'wood', 0.05);
+  box(board, 2.8, 2.12, 0.08, 0, 0, 0.06, '#2E5E4E', 'wall', 0.03);
+  const platCount = plate(gC, '100 99 98 ...', -0.3, 3.4, -3.42, 1.8, { bg: '#F4F1EA', ink: '#2E5E4E', title: 'HITUNG MUNDUR' });
+  const plat65 = plate(gC, 'BERHENTI DI 65', -0.3, 2.3, -3.42, 1.8, { bg: '#C0392B', ink: '#F4F1EA' });
+  plat65.scale.setScalar(0.001);
+  plate(gC, '1964', -2.05, 4.4, -3.9, 1.1, { bg: '#2B3A8F', ink: '#F4F1EA' });
+  const plat264 = plate(gC, '264 JAM', 1.62, 4.4, -3.9, 1.35, { bg: '#E9B44C', ink: '#4A2E12', title: 'MELEK' });
+  plat264.scale.setScalar(0.001);
+  const plat11 = plate(gC, '11 HARI', 1.62, 3.45, -3.9, 1.18, { bg: '#F4F1EA', ink: '#2B3A8F' });
+  plat11.scale.setScalar(0.001);
+  // kalender sobek kiri
+  const cal = new THREE.Group(); cal.position.set(-2.4, 2.65, -3.4); gC.add(cal);
+  box(cal, 1.15, 1.45, 0.1, 0, 0, 0, '#F4F1EA', 'cloth', 0.03);
+  box(cal, 1.15, 0.34, 0.12, 0, 0.58, 0.02, '#C0392B', 'toy', 0.03);
+  const calPage = box(cal, 1.05, 1.3, 0.04, 0.12, -0.1, 0.09, '#FFF8EC', 'cloth', 0.02);
+  // meja + kursi tengah-kiri
+  const deskC = new THREE.Group(); deskC.position.set(-1.95, 0, -1.35); gC.add(deskC);
+  box(deskC, 1.6, 0.1, 0.95, 0, 0.82, 0, '#9A6335');
+  for (const [lx, lz] of [[-0.7, -0.38], [0.7, -0.38], [-0.7, 0.38], [0.7, 0.38]]) cyl(deskC, 0.05, 0.05, 0.82, lx, 0.41, lz, '#7B5438');
+  box(deskC, 0.55, 0.12, 0.4, -0.3, 0.93, 0, '#4361EE', 'cloth', 0.02);
+  box(deskC, 0.5, 0.1, 0.36, 0.35, 0.92, 0.1, '#C65A3A', 'cloth', 0.02);
+  cyl(deskC, 0.09, 0.07, 0.16, 0.65, 0.95, -0.25, '#F4F1EA', 'toy');
+  bedProp(gC, 2.0, -1.4, -0.12, '#2A9D8F');
+  const platTidur = plate(gC, '14 JAM 46 MENIT', 1.72, 2.55, -1.55, 1.72, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'TIDUR SEKALI JALAN' });
+  platTidur.scale.setScalar(0.001);
+  const zzz = [];
+  for (let i = 0; i < 3; i++) {
+    const z = plate(gC, 'Z', 1.35 + i * 0.42, 1.55 + i * 0.42, -0.9, 0.42 + i * 0.14, { bg: '#7FB2D9', ink: '#F4F1EA' });
+    z.scale.setScalar(0.001); zzz.push(z);
+  }
+  lamp(gC, -4.1, 1.4); tree(gC, 4.6, -2.8, 0.85);
+  npc(gC, -3.6, 0.2, '#C98A5A', 0.7); npc(gC, 3.9, 0.6, '#4A7C9B', -0.6, 0.88);
+
+  // ================= SET D: Teras fajar =================
+  ground(gD, '#A8C686');
+  backdrop(gD, -3.75, '#F2A65A'); backdrop(gD, 3.75, '#7FB2D9');
+  const sunD = ball(gD, 0.85, -2.9, 3.9, -4.55, '#FFD166');
+  sunD.material = new THREE.MeshStandardMaterial({ color: '#FFD166', emissive: '#F5A623', emissiveIntensity: 0.8, roughness: 0.5 });
+  cloud(gD, -0.6, 5.2, -4.4, '#F7C59F', 1.0); cloud(gD, 3.0, 4.6, -4.4, '#F4F1EA', 0.85);
+  house(gD, -3.5, -3.0, 1.05); house(gD, 4.1, -3.2, 0.8, '#D9D2E8', '#4A5AA8');
+  tree(gD, -4.6, -1.2, 1.0); tree(gD, 4.6, -1.1, 0.9);
+  lamp(gD, -2.9, 1.6); lamp(gD, 3.2, 1.7);
+  box(gD, 3.8, 0.22, 2.3, 0, 0.11, -0.9, '#C9B896', 'floor', 0.05);
+  // alarm raksasa kanan = kantuk alarm tubuh
+  const alarmD = new THREE.Group(); alarmD.position.set(1.58, 0, -1.7); alarmD.scale.setScalar(0.88); gD.add(alarmD);
+  const ab = cyl(alarmD, 0.95, 0.95, 0.35, 0, 1.55, 0, '#C0392B', 'toy'); ab.rotation.x = Math.PI / 2;
+  const af = cyl(alarmD, 0.78, 0.78, 0.08, 0, 1.55, 0.19, '#F4E8C8', 'toy'); af.rotation.x = Math.PI / 2;
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * Math.PI * 2;
-    box(clockA, 0.09, 0.26, 0.06, Math.sin(a) * 1.28, Math.cos(a) * 1.28, 0.17, '#8A5A33', 'toy', 0.02).rotation.z = -a;
+    box(alarmD, 0.07, 0.18, 0.05, Math.sin(a) * 0.62, 1.55 + Math.cos(a) * 0.62, 0.25, '#8A5A33', 'toy', 0.02).rotation.z = -a;
   }
-  const hourHand = new THREE.Group(); hourHand.position.z = 0.2; clockA.add(hourHand);
-  box(hourHand, 0.13, 0.85, 0.05, 0, 0.34, 0, '#2B3A8F', 'toy', 0.02);
-  const minHand = new THREE.Group(); minHand.position.z = 0.24; clockA.add(minHand);
-  box(minHand, 0.09, 1.25, 0.05, 0, 0.5, 0, '#C0392B', 'toy', 0.02);
-  ball(clockA, 0.14, 0, 0, 0.26, '#E9B44C', 'metal');
-  cyl(gA, 0.09, 0.12, 1.6, 0.35, 0.8, -3.45, '#7B5438');
-  plate(gA, '12 JAM', 0.35, 1.18, -3.1, 1.05, { bg: '#2B3A8F', ink: '#F4F1EA' });
-  // meja sarapan kanan
-  const tableA = new THREE.Group(); tableA.position.set(1.8, 0, -0.55); gA.add(tableA);
-  box(tableA, 1.5, 0.09, 1.0, 0, 0.78, 0, '#7FA8C9', 'cloth', 0.03);
-  for (const [lx, lz] of [[-0.65, -0.4], [0.65, -0.4], [-0.65, 0.4], [0.65, 0.4]]) cyl(tableA, 0.045, 0.045, 0.78, lx, 0.39, lz, '#7B5438');
-  const plateFood = cyl(tableA, 0.34, 0.26, 0.07, -0.25, 0.87, 0, '#F4F1EA', 'toy');
-  ball(tableA, 0.2, -0.25, 0.98, 0, '#FFF8EC', 'cloth').scale.set(1, 0.62, 1); // nasi
-  ball(tableA, 0.11, 0.28, 0.9, 0.15, '#F5A623').scale.set(1, 0.45, 1);          // telur
-  cyl(tableA, 0.11, 0.09, 0.2, 0.45, 0.93, -0.25, '#C65A3A', 'toy');              // mug
-  plate(gA, 'SARAPAN', 1.8, 1.45, -0.5, 0.95, { bg: '#F4F1EA', ink: '#2B3A8F' });
-  // alarm depan-kiri
-  const alarm = new THREE.Group(); alarm.position.set(-1.4, 0, 1.0); gA.add(alarm);
-  const alarmBody = cyl(alarm, 0.42, 0.42, 0.18, 0, 0.48, 0, '#C0392B', 'toy'); alarmBody.rotation.x = Math.PI / 2;
-  const alarmFace = cyl(alarm, 0.34, 0.34, 0.05, 0, 0.48, 0.1, '#F4E8C8', 'toy'); alarmFace.rotation.x = Math.PI / 2;
-  ball(alarm, 0.13, -0.34, 0.92, 0, '#E9B44C', 'metal'); ball(alarm, 0.13, 0.34, 0.92, 0, '#E9B44C', 'metal');
-  box(alarm, 0.05, 0.26, 0.04, 0, 0.58, 0.14, '#2B3A8F', 'toy', 0.01);
-  cyl(alarm, 0.035, 0.035, 0.22, -0.25, 0.08, 0, '#363B42', 'metal').rotation.z = 0.3;
-  cyl(alarm, 0.035, 0.035, 0.22, 0.25, 0.08, 0, '#363B42', 'metal').rotation.z = -0.3;
-  npc(gA, -3.4, 0.6, '#C98A5A', 0.7);
-  const plat731 = plate(gA, '731x TERBIT', 1.9, 3.55, -3.2, 1.55, { bg: '#2B3A8F', ink: '#F4F1EA' });
-  plat731.scale.setScalar(0.001);
-
-  // ================= SET B: Bilah tidur =================
-  ground(gB, '#93B877');
-  backdrop(gB, -3.75, '#A8D8EA'); backdrop(gB, 3.75, '#232C5E');
-  ball(gB, 0.7, -3.2, 4.4, -4.55, '#FFD166').material =
-    new THREE.MeshStandardMaterial({ color: '#FFD166', emissive: '#F5A623', emissiveIntensity: 0.7, roughness: 0.5 });
-  ball(gB, 0.5, 3.5, 4.5, -4.55, '#F4E8C8');
-  ball(gB, 0.43, 3.8, 4.66, -4.42, '#232C5E', 'wall').castShadow = false;
-  cloud(gB, -2.0, 5.2, -4.4, '#F4F1EA', 0.9); cloud(gB, 2.0, 3.4, -4.4, '#4A5AA8', 0.8);
-  tree(gB, -4.5, -1.4, 1.0); tree(gB, 4.6, -1.2, 0.9, '#5A7A8B');
-  lamp(gB, -3.2, 1.7);
-  plate(gB, '6 JAM TERANG', -1.85, 3.15, -3.6, 1.35, { bg: '#E9B44C', ink: '#4A2E12' });
-  plate(gB, '6 JAM GELAP', 1.85, 3.15, -3.6, 1.35, { bg: '#2B3A8F', ink: '#F4F1EA' });
-  // ranjang kiri
-  const bed = new THREE.Group(); bed.position.set(-1.95, 0, -1.15); bed.rotation.y = 0.25; gB.add(bed);
-  box(bed, 2.3, 0.35, 1.25, 0, 0.35, 0, '#7B5438');
-  box(bed, 2.15, 0.28, 1.12, 0, 0.66, 0, '#7FA8C9', 'cloth', 0.07);
-  box(bed, 0.55, 0.2, 0.8, -0.75, 0.86, 0, '#F4F1EA', 'cloth', 0.08);
-  box(bed, 0.14, 1.05, 1.25, -1.18, 0.75, 0, '#8A5A33');
-  plate(gB, 'TIDUR 8 JAM', -1.6, 1.75, -1.05, 1.25, { bg: '#2B3A8F', ink: '#F4F1EA' });
-  // bilah 12 jam tengah-belakang: 8 biru + 4 emas
-  const barBlocks = [];
-  for (let i = 0; i < 12; i++) {
-    const b = box(gB, 0.34, 0.62, 0.34, -1.87 + i * 0.34, 2.15, -2.9, i < 8 ? '#4361EE' : '#E9B44C', 'toy', 0.05);
-    b.scale.setScalar(0.001); barBlocks.push(b);
-  }
-  plate(gB, 'SEHARI = 12 KOTAK', 0, 2.85, -2.85, 1.7, { bg: '#F4F1EA', ink: '#2B3A8F' });
-  // gedung kantor kanan
-  const office = new THREE.Group(); office.position.set(2.15, 0, -1.7); gB.add(office);
-  box(office, 1.7, 2.6, 1.4, 0, 1.3, 0, '#B8C4CE', 'wall', 0.05);
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++)
-    box(office, 0.34, 0.4, 0.06, -0.5 + c * 0.5, 0.65 + r * 0.55, 0.72, (r + c) % 2 ? '#FFE9A8' : '#7FA8C9', 'glass', 0.02);
-  plate(gB, 'KERJA 8 JAM', 1.9, 3.0, -1.55, 1.3, { bg: '#C0392B', ink: '#F4F1EA' });
-  const platMuat = plate(gB, 'TIDAK MUAT!', 0.45, 1.35, -1.9, 1.35, { bg: '#C0392B', ink: '#F4F1EA' });
-  platMuat.scale.setScalar(0.001);
-  npc(gB, 3.7, 0.7, '#4A7C9B', -0.8); npc(gB, -3.6, 0.9, '#7E997A', 0.6);
-
-  // ================= SET C: Globe khatulistiwa + timbangan =================
-  ground(gC, '#A9B184');
-  backdrop(gC, -3.75, '#7FB2D9'); backdrop(gC, 3.75, '#5A8AC9');
-  cloud(gC, -3.0, 5.0, -4.4, '#F4F1EA', 1.0); cloud(gC, 3.2, 4.2, -4.4, '#EAF2FA', 0.85);
-  tree(gC, -4.5, -1.5, 0.95); tree(gC, 4.6, -2.8, 0.9);
-  lamp(gC, 3.8, 1.8);
-  const globe = new THREE.Group(); globe.position.set(-0.85, 1.95, -2.3); gC.add(globe);
-  ball(globe, 1.3, 0, 0, 0, '#2A7FB8');
-  const landSpots = [[-0.7, 0.75, 1.05, 0.55], [0.55, 0.95, 0.95, 0.45], [0.15, -0.55, 1.25, 0.5], [-1.05, -0.25, 0.9, 0.42], [1.0, 0.1, 0.95, 0.4], [-0.25, 1.25, 0.6, 0.38]];
-  for (const [lx, ly, lz, lr] of landSpots) ball(globe, lr, lx, ly, lz, '#6FA86B', 'cloth').scale.set(1, 0.75, 0.45);
-  const equator = new THREE.Mesh(new THREE.TorusGeometry(1.37, 0.07, 10, 64), makeMat('metal', '#E9B44C'));
-  equator.rotation.x = Math.PI / 2 - 0.28; equator.castShadow = true; globe.add(equator);
-  cyl(gC, 0.08, 0.14, 0.75, -0.85, 0.37, -2.3, '#7B5438');
-  plate(gC, 'KHATULISTIWA', -0.85, 0.9, -1.55, 1.35, { bg: '#E9B44C', ink: '#4A2E12' });
-  const platSpeed = plate(gC, '3.350 KM/JAM', -0.85, 3.7, -2.5, 1.65, { bg: '#2B3A8F', ink: '#F4F1EA' });
-  // garis kecepatan
-  const speedLines = [];
-  for (let i = 0; i < 6; i++) {
-    const s = box(gC, 0.85, 0.07, 0.07, -3.4 + (i % 3) * 0.5, 1.3 + Math.floor(i / 3) * 1.5, -1.15, '#F4F1EA', 'toy', 0.03);
-    speedLines.push(s);
-  }
-  // timbangan kanan
-  const scaleG = new THREE.Group(); scaleG.position.set(1.95, 0, -1.35); gC.add(scaleG);
-  box(scaleG, 1.35, 0.22, 1.15, 0, 0.11, 0, '#5A6B72', 'metal', 0.06);
-  box(scaleG, 1.1, 0.1, 0.9, 0, 0.27, 0, '#8FA3AD', 'metal', 0.04);
-  box(scaleG, 0.85, 0.95, 0.18, 0, 0.85, -0.42, '#363B42', 'metal', 0.05);
-  const plat70 = plate(gC, '70 KG', 1.95, 1.62, -1.72, 1.1, { bg: '#F4F1EA', ink: '#363B42' });
-  const plat693 = plate(gC, '69,3 KG', 1.95, 1.62, -1.72, 1.25, { bg: '#2A9D8F', ink: '#F4F1EA' });
-  plat693.scale.setScalar(0.001);
-  plate(gC, 'TIMBANGAN', 1.95, 0.62, -0.72, 1.0, { bg: '#F4F1EA', ink: '#2B3A8F' });
-  npc(gC, 3.9, 0.5, '#C98A5A', -0.7); npc(gC, -3.7, 0.8, '#8A6BA8', 0.6);
-
-  // ================= SET D: Teras Bulan =================
-  ground(gD, '#A8A06E');
-  backdrop(gD, -3.75, '#F2A65A'); backdrop(gD, 3.75, '#2B3A8F');
-  const moonD = ball(gD, 0.85, 1.85, 3.75, -4.5, '#F4E8C8');
-  ball(gD, 0.2, 1.85, 4.22, -3.72, '#E3D3AC', 'cloth').scale.set(1, 1, 0.35);
-  ball(gD, 0.15, 2.45, 3.7, -3.7, '#E3D3AC', 'cloth').scale.set(1, 1, 0.35);
-  for (let i = 0; i < 12; i++) ball(gD, 0.04 + rng() * 0.035, 0.8 + rng() * 5.2, 3.4 + rng() * 2.8, -4.9, '#FFF3C4', 'glass').castShadow = false;
-  cloud(gD, -3.2, 4.7, -4.4, '#F7C59F', 1.0); cloud(gD, 0.6, 5.4, -4.5, '#8A9AD9', 0.8);
-  house(gD, -3.4, -3.0, 1.1, '#F0DFC4', '#B85A44'); house(gD, 4.0, -3.3, 0.85, '#D9D2E8', '#4A5AA8');
-  tree(gD, -4.5, -1.3, 1.05, '#7E997A'); tree(gD, 4.6, -1.2, 0.9, '#5A7A8B');
-  lamp(gD, -2.9, 1.5); lamp(gD, 3.1, 1.7);
-  box(gD, 3.6, 0.22, 2.2, 0, 0.11, -0.9, '#C9B896', 'floor', 0.05);
-  const plat187 = plate(gD, '18,7 JAM', -1.1, 2.5, -2.4, 1.35, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'SEHARI DULU' });
-  const plat382 = plate(gD, '3,82 CM/TAHUN', 0.85, 3.0, -2.9, 1.55, { bg: '#E9B44C', ink: '#4A2E12', title: 'BULAN MENJAUH' });
-  cyl(gD, 0.045, 0.06, 1.9, -1.1, 0.95, -2.45, '#7B5438');
-  cyl(gD, 0.045, 0.06, 2.4, 0.85, 1.2, -2.95, '#7B5438');
-  // mug kopi untuk pickUp + ranjang mini godaan
-  const mugD = new THREE.Group(); mugD.position.set(1.3, 0.22, -0.5); mugD.scale.setScalar(0.72); gD.add(mugD);
-  cyl(mugD, 0.17, 0.14, 0.3, 0, 0.15, 0, '#C65A3A', 'toy');
-  ball(mugD, 0.13, 0, 0.31, 0, '#5A3A2A', 'toy').scale.set(1, 0.3, 1);
-  const platTease = plate(gD, 'TIDAK MENGANTUK?', 0, 1.95, -2.2, 1.8, { bg: '#2B3A8F', ink: '#F4F1EA' });
+  box(alarmD, 0.09, 0.55, 0.05, 0, 1.78, 0.26, '#2B3A8F', 'toy', 0.02).rotation.z = -0.5;
+  box(alarmD, 0.07, 0.7, 0.05, 0.12, 1.72, 0.28, '#C0392B', 'toy', 0.02).rotation.z = 0.9;
+  ball(alarmD, 0.28, -0.78, 2.62, 0, '#E9B44C', 'metal'); ball(alarmD, 0.28, 0.78, 2.62, 0, '#E9B44C', 'metal');
+  cyl(alarmD, 0.05, 0.05, 0.7, -0.55, 0.35, 0, '#363B42', 'metal').rotation.z = 0.25;
+  cyl(alarmD, 0.05, 0.05, 0.7, 0.55, 0.35, 0, '#363B42', 'metal').rotation.z = -0.25;
+  plate(gD, 'KANTUK = ALARM', 1.58, 3.25, -1.65, 1.5, { bg: '#C0392B', ink: '#F4F1EA' });
+  const plat79 = plate(gD, '7-9 JAM', -1.28, 2.7, -2.5, 1.32, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'TIDUR DEWASA' });
+  cyl(gD, 0.045, 0.06, 2.0, -1.28, 1.0, -2.55, '#7B5438');
+  const platTease = plate(gD, 'SEHARI 48 JAM?', 0, 2.15, -2.3, 1.95, { bg: '#2B3A8F', ink: '#F4F1EA' });
   platTease.scale.setScalar(0.001);
-  npc(gD, -2.6, 0.5, '#7E997A', 0.6); npc(gD, 2.8, 0.7, '#C98A5A', -0.6);
+  npc(gD, -2.7, 0.6, '#7E997A', 0.6); npc(gD, 3.1, 0.8, '#C98A5A', -0.6);
 
-  // ================= HERO =================
-  const hero = makeHero({ shirt: PALETTE.heroShirt, skin: PALETTE.skin, hair: PALETTE.hair, pants: PALETTE.denim, blinkSeed: 7 });
-  const hsh = contactShadow(0.78, 0.35); hsh.position.y = 0.005; hero.group.add(hsh);
-  group.add(hero.group);
+  // ================= TEKNISI UNGU (GLB + gait riset) =================
+  const heroGroup = new THREE.Group(); group.add(heroGroup);
+  const heroShadow = contactShadow(0.62, 0.34); heroShadow.position.y = 0.01; group.add(heroShadow);
+  let bones = {}, rest = {}, heroReady = false;
+  window.__heroReady = false;
+  new GLTFLoader().load('technician.glb', (g) => {
+    const hero = g.scene;
+    hero.traverse((o) => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      if (o.isBone) { bones[o.name] = o; rest[o.name] = o.quaternion.clone(); }
+    });
+    heroGroup.add(hero); heroReady = true; window.__heroReady = true;
+    console.log('TECHNICIAN LOADED bones=' + Object.keys(bones).length);
+  }, undefined, (e) => { console.log('TECHNICIAN LOAD ERROR', String(e)); window.__heroReady = true; });
 
-  const ACTIONS = [
-    [-1.55, () => { hero.teleport(-0.1, 0, 1.5, 0.2); hero.setExpression('surprised');
-      hero.setPose({ shoulderR: { x: -1.3, z: -0.32 }, elbowR: { x: -0.35 }, shoulderL: { x: -0.45, z: 0.52 }, head: { x: -0.12, z: 0.07 } }); }],
-    [1.8, () => hero.setPose({ shoulderL: { x: -1.6, z: 0.34 }, elbowL: { x: -0.22 }, shoulderR: { x: -0.4, z: -0.55 }, head: { z: -0.07 } })],
-    [3.6, () => hero.hop(0.14)],
-    [5.6, () => { hero.setExpression('worried'); hero.walkTo({ x: 1.35, z: 0.55 }, { speed: 1.5 });
-      hero.setPose({ upper: { x: 0.18 }, shoulderR: { x: -0.6 }, shoulderL: { x: 0.3 } }); }],
-    [7.4, () => { hero.faceTo({ x: 2.15, z: -0.55 }); hero.setPose({ shoulderR: { x: -1.15, z: -0.25 }, elbowR: { x: -0.5 }, shoulderL: { x: -0.35, z: 0.45 } }); }],
-    [9.6, () => { hero.setExpression('surprised'); hero.walkTo({ x: 0.25, z: 1.3 }, { speed: 1.25 }); }],
-    [11.2, () => hero.setPose({ shoulderL: { x: -1.95, z: 0.38 }, elbowL: { x: -0.28 }, shoulderR: { x: -0.55, z: -0.6 }, head: { x: -0.14, z: 0.06 } })],
-    [13.2, () => hero.hop(0.13)],
-    [14.6, () => { hero.teleport(118.3, 0, 1.85, 0.45); hero.setExpression('normal');
-      hero.setPose({ shoulderR: { x: -1.05, z: -0.3 }, shoulderL: { x: -0.3, z: 0.42 } }); }],
-    [16.8, () => { hero.walkTo({ x: 119.6, z: 1.05 }, { speed: 0.95 }); }],
-    [19.2, () => hero.setPose({ shoulderL: { x: -1.5, z: 0.32 }, elbowL: { x: -0.25 }, shoulderR: { x: -0.35, z: -0.5 }, head: { z: -0.07 } })],
-    [20.4, () => { hero.setExpression('worried'); hero.walkTo({ x: 120.9, z: 1.3 }, { speed: 1.05 }); }],
-    [22.6, () => { hero.faceTo({ x: 120, z: -2.9 }); hero.setPose({ shoulderR: { x: -1.8, z: -0.2 }, elbowR: { x: -0.18 }, shoulderL: { x: -0.6, z: 0.48 }, head: { x: -0.12 } }); }],
-    [24.6, () => hero.setPose({ shoulderL: { x: -0.9, z: 0.85 }, shoulderR: { x: -0.75, z: -0.8 }, upper: { x: 0.1, z: -0.04 } })],
-    [26.05, () => { hero.teleport(238.2, 0, 1.85, 0.5); hero.setExpression('surprised');
-      hero.setPose({ shoulderR: { x: -1.25, z: -0.28 }, shoulderL: { x: -0.35, z: 0.45 } }); }],
-    [28.4, () => { hero.walkTo({ x: 239.3, z: 1.0 }, { speed: 0.95 }); }],
-    [30.8, () => { hero.faceTo({ x: 238.65, z: -2.3 }); hero.setPose({ shoulderL: { x: -1.7, z: 0.36 }, elbowL: { x: -0.3 }, shoulderR: { x: -0.45, z: -0.55 }, head: { x: -0.1 } }); }],
-    [33.7, () => { hero.setExpression('happy'); hero.walkTo({ x: 241.5, z: 0.35 }, { speed: 1.2 }); }],
-    [35.6, () => { hero.faceTo({ x: 242.35, z: -1.35 }); hero.setPose({ shoulderR: { x: -1.45, z: -0.22 }, elbowR: { x: -0.2 }, shoulderL: { x: -0.5, z: 0.48 } }); }],
-    [37.8, () => hero.hop(0.15)],
-    [39.8, () => { hero.teleport(358.9, 0, 1.6, 0.45); hero.setExpression('normal');
-      hero.setPose({ shoulderR: { x: -1.05, z: -0.28 }, shoulderL: { x: -0.4, z: 0.44 } }); }],
-    [42.2, () => hero.walkTo({ x: 360.4, z: 0.8 }, { speed: 0.9 })],
-    [45.0, () => { hero.faceTo({ x: 362.7, z: -4.5 }); hero.setPose({ shoulderL: { x: -1.85, z: 0.36 }, elbowL: { x: -0.3 }, shoulderR: { x: -0.5, z: -0.52 }, head: { x: -0.16 } }); }],
-    [48.2, () => { hero.setExpression('happy'); hero.setPose({ shoulderR: { x: -0.85, z: -0.7 }, shoulderL: { x: -0.6, z: 0.9 }, upper: { x: -0.04 } }); }],
-    [50.9, () => { hero.walkTo({ x: 361.15, z: 0.15 }, { speed: 1.0 }); }],
-    [52.3, () => { hero.pickUp(mugD, 0.3, { hand: 'R' }); }],
-    [53.2, () => hero.walkTo({ x: 360, z: 0.95 }, { speed: 0.85 })],
-    [54.6, () => { hero.faceTo({ x: 360, z: 9 }); hero.setPose({ shoulderL: { x: -1.6, z: 0.4 }, elbowL: { x: -0.35 }, head: { x: -0.06, z: 0.05 } }); }],
-    [57.2, () => hero.hop(0.12)],
-    [58.6, () => hero.setPose({ shoulderL: { x: -0.55, z: 0.45 }, head: { z: -0.05 } })],
+  const D2R = Math.PI / 180, FOOTYAW = 0.57;
+  const HIP_K = [[0, 28], [0.12, 22], [0.31, 4], [0.50, -12], [0.60, -10], [0.73, 14], [0.87, 27], [1, 28]];
+  const KNEE_K = [[0, 5], [0.12, 18], [0.31, 8], [0.50, 6], [0.60, 40], [0.73, 58], [0.87, 34], [1, 5]];
+  const FOOT_K = [[0, -12], [0.10, 0], [0.40, 0], [0.50, 16], [0.60, 34], [0.73, 14], [0.87, -2], [1, -12]];
+  const TOE_K = [[0, 0], [0.40, 0], [0.50, 24], [0.60, 42], [0.73, 8], [0.87, 0], [1, 0]];
+  function curve(p, keys) {
+    p = ((p % 1) + 1) % 1;
+    for (let i = 0; i < keys.length - 1; i++) {
+      const [a, va] = keys[i], [b, vb] = keys[i + 1];
+      if (p >= a && p <= b) { const u = (p - a) / (b - a), w = u * u * (3 - 2 * u); return (va + (vb - va) * w) * D2R; }
+    }
+    return keys[0][1] * D2R;
+  }
+  function rot(name, x = 0, y = 0, z = 0) {
+    const b = bones[name]; if (!b) return;
+    b.quaternion.copy(rest[name]); b.rotateX(x); b.rotateY(y); b.rotateZ(z);
+  }
+  function applyFists() {
+    for (const side of ['Left', 'Right']) {
+      const sgn = side === 'Left' ? 1 : -1;
+      for (const f of ['Index', 'Middle', 'Ring', 'Little']) {
+        rot(side + f + '1', 0, sgn * 1.35, 0); rot(side + f + '2', 0, sgn * 1.55, 0); rot(side + f + '3', 0, sgn * 1.05, 0);
+      }
+      rot(side + 'Thumb1', 0, sgn * 1.15, sgn * 0.9);
+      rot(side + 'Thumb2', 0, sgn * 0.95, 0); rot(side + 'Thumb3', 0, sgn * 0.75, 0);
+    }
+  }
+  // posisi/arah kunci [t,x,z,faceY]; lompat antar-set dt kecil jarak besar
+  const POSK = [
+    [0, 0, 0.7, 0], [4.3, 0, 0.7, 0], [6.4, 0.7, 0.25, 0.75], [9.9, 1.2, -0.05, 0.4],
+    [11.3, 1.2, -0.05, -0.55], [13.9, -1.0, 0.45, -0.85], [15.38, -1.0, 0.45, -0.35],
+    [15.45, 117.5, 0.95, 1.35], [19.8, 121.35, 0.7, 1.45], [21.4, 121.85, 0.65, 1.15],
+    [24.5, 122.0, 0.6, 0.45],
+    [24.57, 238.1, 0.8, 0.25], [30.9, 238.3, 0.75, 0.12], [33.6, 239.5, 0.8, 0.95],
+    [35.9, 240.9, 0.55, 1.35], [37.3, 242.05, -1.38, 1.57], [40.09, 242.05, -1.38, 1.57],
+    [40.16, 357.4, 0.95, 1.2], [43.6, 359.6, 0.75, 0.55], [47.6, 360, 0.82, 0.12],
+    [51.2, 360, 0.88, 0], [55.85, 360, 0.88, 0],
   ];
-  let simT = -1.6, firedIdx = 0;
-  function advanceSim(targetT) {
-    if (targetT < simT - 1e-6) {
-      simT = -1.6; firedIdx = 0;
-      mugD.position.set(1.3, 0.22, -0.5); mugD.scale.setScalar(0.72);
-      if (mugD.parent !== gD) gD.add(mugD);
+  function posAt(t) {
+    if (t <= POSK[0][0]) return POSK[0].slice(1);
+    for (let i = 0; i < POSK.length - 1; i++) {
+      const a = POSK[i], b = POSK[i + 1];
+      if (t >= a[0] && t <= b[0]) {
+        const u = ss(a[0], b[0], t);
+        let dy = b[3] - a[3];
+        while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+        return [lerp(a[1], b[1], u), lerp(a[2], b[2], u), a[3] + dy * u];
+      }
     }
-    const dt = 1 / 60;
-    while (simT < targetT - 1e-9) {
-      const next = Math.min(targetT, simT + dt);
-      while (firedIdx < ACTIONS.length && ACTIONS[firedIdx][0] <= next) { ACTIONS[firedIdx][1](); firedIdx++; }
-      hero.update(next);
-      simT = next;
+    return POSK[POSK.length - 1].slice(1);
+  }
+  // tabel jarak kumulatif (fase gait dari jarak, anti foot-slide)
+  const DTAB = 1 / 240, NTAB = Math.ceil(TOTAL / DTAB) + 2;
+  const cumDist = new Float32Array(NTAB);
+  {
+    let prev = posAt(0), acc = 0;
+    for (let i = 1; i < NTAB; i++) {
+      const p = posAt(i * DTAB);
+      const d = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      if (d < 3 * DTAB * 4) acc += d; // abaikan lompat antar-set
+      cumDist[i] = acc; prev = p;
     }
-    window.__heroPhysics = hero.physicsState();
+  }
+  function gaitAt(t) {
+    const i = clamp(Math.round(t / DTAB), 6, NTAB - 7);
+    const dist = cumDist[i];
+    const speed = (cumDist[i + 6] - cumDist[i - 6]) / (12 * DTAB);
+    return { phase: dist / 1.22, amp: clamp(speed / 1.07, 0, 1) };
+  }
+  // pose kunci: aLX/aLZ lengan kiri, aRX/aRZ kanan, eL/eR siku x, eLY/eRY twist
+  const POSE0 = { aLX: 0, aLZ: -1.24, aRX: 0, aRZ: 1.24, eL: -0.15, eR: -0.15, eLY: 0, eRY: 0, headX: 0, headZ: 0, spineX: 0.03, leanZ: 0 };
+  const PUMP = { aLX: -1.18, aLZ: -0.45, aRX: -1.18, aRZ: 0.45, eL: 0, eR: 0, eLY: -2.05, eRY: 2.05, headX: -0.1, headZ: 0.04, spineX: 0.02, leanZ: 0 };
+  const POSEK = [
+    [0, PUMP], [3.9, PUMP],
+    [4.6, { aRX: -1.55, aRZ: 0.95, eR: -0.1, aLX: -0.4, aLZ: -1.0, eL: -0.5, headZ: 0.08 }],
+    [7.0, { aRX: -1.2, aRZ: 1.05, eR: -0.7, aLX: -0.25, aLZ: -1.1, headX: 0.14 }],
+    [10.2, { aRX: -1.05, aRZ: 1.0, eR: -0.9, aLX: -0.3, aLZ: -1.05, headX: 0.18 }],
+    [11.6, { aLX: -1.5, aLZ: -0.85, eL: -0.15, aRX: -0.35, aRZ: 1.05, headX: -0.12, headZ: -0.06 }],
+    [14.6, { aLX: -1.7, aLZ: -0.75, eL: -0.2, aRX: -0.5, aRZ: 0.95, headX: -0.16 }],
+    [15.45, POSE0], [19.9, { headX: 0.22, spineX: 0.16, aLZ: -1.08, aRZ: 1.08 }],
+    [21.6, { headX: 0.34, spineX: 0.26, leanZ: 0.1, aLZ: -0.95, aRZ: 0.95, aLX: -0.3, aRX: -0.3 }],
+    [22.28, { headX: 0.42, spineX: 0.34, leanZ: 0.2, aLZ: -0.45, aRZ: 0.45, aLX: -0.9, aRX: -0.9, eL: -0.4, eR: -0.4 }],
+    [23.4, { headX: 0.38, spineX: 0.3, leanZ: 0.14, aLZ: -0.8, aRZ: 0.8, aLX: -0.4, aRX: -0.4 }],
+    [24.57, { aRX: -1.45, aRZ: 0.9, eR: -0.12, aLX: -0.3, aLZ: -1.08, headX: -0.06 }],
+    [30.9, { aRX: -1.3, aRZ: 0.95, eR: -0.3, headX: 0.2, spineX: 0.14 }],
+    [33.2, { headX: 0.48, spineX: 0.34, aLZ: -1.02, aRZ: 1.02, aLX: -0.25, aRX: -0.25, eL: -0.3, eR: -0.3 }],
+    [35.9, { headX: 0.4, spineX: 0.28, aLZ: -1.05, aRZ: 1.05 }],
+    [37.3, POSE0], [40.09, POSE0],
+    [40.16, { aLX: -1.4, aLZ: -0.85, eL: -0.2, aRX: -0.4, aRZ: 1.0, headX: -0.1 }],
+    [44.5, { aRX: -1.55, aRZ: 0.9, eR: -0.12, aLX: -0.35, aLZ: -1.0, headZ: 0.05 }],
+    [47.6, { aLX: -0.2, aLZ: -0.72, eL: -0.65, aRX: -0.3, aRZ: 1.08, headZ: 0.17, headX: 0.05 }],
+    [50.7, { aLX: -0.2, aLZ: -0.72, eL: -0.65, aRX: -0.3, aRZ: 1.08, headZ: 0.17, headX: 0.05 }],
+    [51.2, PUMP], [55.85, PUMP],
+  ];
+  function poseAt(t) {
+    const out = { ...POSE0 };
+    let a = POSEK[0], b = POSEK[POSEK.length - 1];
+    for (let i = 0; i < POSEK.length - 1; i++) {
+      if (t >= POSEK[i][0] && t <= POSEK[i + 1][0]) { a = POSEK[i]; b = POSEK[i + 1]; break; }
+    }
+    const u = a === b ? 0 : ss(a[0], b[0], t);
+    for (const k of Object.keys(POSE0)) {
+      const va = (k in a[1]) ? a[1][k] : POSE0[k];
+      const vb = (k in b[1]) ? b[1][k] : POSE0[k];
+      out[k] = lerp(va, vb, u);
+    }
+    return out;
+  }
+  function updateHero(t) {
+    if (!heroReady) return;
+    for (const n in bones) bones[n].quaternion.copy(rest[n]);
+    const [hx, hz, faceY] = posAt(t);
+    const { phase, amp } = gaitAt(t);
+    const pose = poseAt(t);
+    const lie = ss(36.7, 37.6, t) * (1 - ss(39.85, 40.09, t));
+    const a = Math.min(1, amp * 1.2) * (1 - lie);
+    let hy = 0;
+    // kaki: gait riset / stance
+    const leg = (side, p) => {
+      const hip = curve(p, HIP_K) * a, knee = curve(p, KNEE_K) * a + 0.05 * (1 - a);
+      rot(side + 'UpperLeg', -hip);
+      rot(side + 'LowerLeg', knee);
+      const pitch = curve(p, FOOT_K) * a;
+      const yaw = side === 'Left' ? -FOOTYAW : FOOTYAW;
+      rot(side + 'Foot', pitch - (-hip + knee), yaw, 0);
+      rot(side + 'Toes', curve(p, TOE_K) * a);
+      return [hip, knee];
+    };
+    const [hipL, kneeL] = leg('Left', phase), [hipR, kneeR] = leg('Right', phase + 0.5);
+    const reach = (h, k) => 0.44 * Math.cos(h) + 0.44 * Math.cos(h - k);
+    hy += (Math.max(reach(hipL, kneeL), reach(hipR, kneeR)) - 0.88) * 0.38 * a;
+    const cyc = Math.cos(2 * Math.PI * phase), syc = Math.sin(2 * Math.PI * phase);
+    const bounce = (t < 4.3 ? Math.abs(Math.sin(t * Math.PI * 1.7)) * 0.045 : 0)
+      + (t > 51.2 ? Math.abs(Math.sin((t - 51.2) * Math.PI * 1.5)) * 0.04 : 0);
+    const nod = (t > 31 && t < 35.7) ? Math.max(0, Math.sin((t - 31) * 2.6)) * 0.22 : 0;
+    const tap = (t > 25 && t < 30.9) ? Math.sin((t - 25) * 5.2) * 0.13 : 0;
+    const pumpOsc = (t < 4.3 || t > 51.2) ? Math.sin(t * Math.PI * 3.4) * 0.14 : 0;
+    rot('Hips', 0.07 * a + pose.spineX * 0.4, -0.10 * cyc * a, 0.065 * syc * a + pose.leanZ);
+    rot('Spine', 0.05 * a + pose.spineX * 0.6, 0.05 * cyc * a, -0.03 * syc * a);
+    rot('Chest', 0.02 * a + pose.spineX * 0.3, 0.06 * cyc * a, -0.035 * syc * a);
+    rot('Head', -0.06 * a + pose.headX + nod, -0.04 * cyc * a, 0.02 * syc * a + pose.headZ);
+    if (bones['Neck']) rot('Neck', pose.headX * 0.35, 0, pose.headZ * 0.4);
+    // lengan: ayun gait berlawanan kaki sesisi, blend ke pose
+    const arm = (side, hipOpp, px, pz, pe, pey, extra) => {
+      const flex = hipOpp * 0.72;
+      const b = bones[side + 'UpperArm']; if (!b) return;
+      b.quaternion.copy(rest[side + 'UpperArm']);
+      const zDown = side === 'Left' ? -1.24 : 1.24;
+      b.rotateZ(lerp(pz, zDown, a));
+      b.rotateX(lerp(px + extra, 0, a));
+      b.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -flex * a));
+      const elbGait = (24 + 16 * Math.max(0, flex / 0.35)) * D2R * a + 0.08;
+      const lb = bones[side + 'LowerArm']; if (!lb) return;
+      lb.quaternion.copy(rest[side + 'LowerArm']);
+      lb.rotateY(pey * (1 - a));
+      lb.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lerp(pe, -elbGait, a)));
+    };
+    arm('Left', hipR, pose.aLX, pose.aLZ, pose.eL, pose.eLY, pumpOsc);
+    arm('Right', hipL, pose.aRX, pose.aRZ, pose.eR, pose.eRY, -pumpOsc + tap);
+    applyFists();
+    const lieY = lerp(0, 0.98, lie);
+    heroGroup.position.set(hx, hy + bounce + lieY, hz + 0.028 * syc * a);
+    heroGroup.quaternion.setFromEuler(new THREE.Euler(0, faceY, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-lie * Math.PI / 2, 0, 0)));
+    heroShadow.position.set(hx, 0.01, hz);
+    heroShadow.material.opacity = 0.34 * (1 - lie * 0.5);
+    window.__heroState = { x: hx, z: hz, amp, phase, lie };
   }
 
   // ================= THEATRE.JS =================
-  const EASE = [0.42, 0, 0.58, 1], OUT = [0.16, 1, 0.3, 1], IN = [0.7, 0, 0.84, 0];
+  const EASE = [0.42, 0, 0.58, 1], OUT = [0.16, 1, 0.3, 1];
   const CAMK = [
-    [0.0, -2.4, 2.18, 6.75, 0.0, 1.23, -0.6], [2.6, -1.4, 1.98, 6.05, 0.2, 1.18, -0.7],
-    [5.6, 1.6, 2.03, 5.75, 0.7, 1.03, -0.7], [9.5, 2.4, 2.28, 6.25, 0.7, 1.38, -1.2],
-    [12.5, 0.2, 2.58, 7.05, 0.2, 1.78, -1.6], [14.55, -1.6, 2.68, 5.85, 0.2, 1.48, -1.0],
-    [14.72, -1.6, 2.68, 5.85, 0.2, 1.48, -1.0], [14.79, 117.2, 2.83, 7.15, 120.0, 1.43, -1.0],
-    [17.5, 118.2, 2.13, 5.95, 119.2, 1.18, -0.9], [20.5, 121.6, 2.18, 5.75, 120.6, 1.28, -1.0],
-    [23.5, 122.3, 2.38, 6.15, 120.9, 1.38, -1.1], [26.0, 119.0, 2.58, 5.95, 120.2, 1.33, -0.9],
-    [26.15, 119.0, 2.58, 5.95, 120.2, 1.33, -0.9], [26.22, 237.2, 2.83, 7.15, 240.0, 1.48, -1.1],
-    [29.0, 238.0, 2.18, 5.95, 239.0, 1.33, -1.0], [32.5, 241.4, 2.28, 5.75, 240.6, 1.28, -0.9],
-    [35.8, 242.5, 2.23, 5.65, 241.6, 1.23, -0.9], [39.75, 239.0, 2.58, 6.05, 240.2, 1.33, -0.8],
-    [39.92, 239.0, 2.58, 6.05, 240.2, 1.33, -0.8], [39.99, 357.2, 2.78, 7.05, 360.0, 1.48, -0.8],
-    [43.5, 358.6, 2.18, 5.95, 359.8, 1.23, -0.5], [47.5, 361.5, 2.28, 6.05, 360.5, 1.38, -0.8],
-    [51.5, 361.4, 2.18, 5.85, 360.3, 1.13, -0.4], [55.5, 360.7, 2.13, 5.75, 360.1, 1.08, -0.3],
-    [60.1, 360.1, 2.08, 5.55, 360.0, 1.03, -0.2],
+    [0.0, 0.65, 1.44, 4.85, -0.02, 1.08, 0.3], [4.3, 0.55, 1.46, 4.7, 0.02, 1.04, 0.2],
+    [10.4, 2.25, 1.72, 4.95, 0.85, 1.0, -0.35], [13.5, -0.35, 1.88, 5.65, -0.7, 1.28, -0.9],
+    [15.38, -1.0, 2.08, 6.05, -0.35, 1.38, -1.0], [15.45, 116.2, 2.32, 7.05, 120.0, 1.55, -1.4],
+    [18.5, 118.6, 1.88, 6.35, 120.1, 1.42, -1.7], [21.0, 122.35, 1.92, 6.15, 120.5, 1.55, -2.0],
+    [22.05, 122.3, 1.92, 6.1, 120.45, 1.6, -2.1], [IMPACT_T, 121.95, 1.82, 5.65, 120.55, 1.68, -2.25],
+    [22.75, 122.0, 1.98, 6.25, 120.45, 1.5, -1.85], [24.5, 118.8, 2.22, 6.65, 120.15, 1.4, -1.1],
+    [24.57, 236.4, 2.32, 7.05, 240.0, 1.55, -1.5], [28.5, 238.2, 1.88, 6.25, 239.25, 1.42, -1.85],
+    [33.0, 240.95, 1.92, 6.25, 240.15, 1.35, -1.5], [37.5, 242.45, 2.52, 5.55, 241.6, 0.95, -1.25],
+    [40.09, 238.9, 2.22, 6.65, 240.15, 1.38, -1.1], [40.16, 356.4, 2.3, 6.9, 360.0, 1.5, -1.1],
+     [44.5, 358.7, 1.8, 5.55, 359.65, 1.28, -0.8], [48.5, 360.95, 1.75, 5.6, 360.15, 1.15, -0.55],
+    [52.5, 360.55, 1.66, 5.05, 360.0, 1.06, -0.35], [55.85, 360.25, 1.62, 4.85, 360.0, 1.03, -0.25],
   ];
   const camTrack = (i) => CAMK.map(k => [k[0], k[i]]);
   const TRACKS = {
     Cam: { x: camTrack(1), y: camTrack(2), z: camTrack(3), tx: camTrack(4), ty: camTrack(5), tz: camTrack(6) },
-    Plat731: { s: [[9.5, 0.001], [12.8, 0.001], [13.4, 1.22, OUT], [14.1, 1], [14.95, 1]] },
-    PlatMuat: { s: [[20.2, 0.001], [24.3, 0.001], [24.9, 1.25, OUT], [25.6, 1], [26.4, 1]] },
-    PlatTease: { s: [[51.0, 0.001], [56.2, 0.001], [56.9, 1.18, OUT], [57.6, 1], [60.1, 1]] },
+    PlatTease: { s: [[51.2, 0.001], [53.7, 0.001], [54.35, 1.18, OUT], [55.0, 1], [55.85, 1]] },
   };
   function buildState(tracks) {
     const tracksByObject = {}; let n = 0;
@@ -327,7 +490,7 @@ export function buildScene() {
   let theatreObjs = null, theatreSheet = null;
   try {
     const th = window.__theatre;
-    const project = th.getProject('Waktu1', { state: buildState(TRACKS) });
+    const project = th.getProject('Waktu2', { state: buildState(TRACKS) });
     theatreSheet = project.sheet('Scene');
     theatreObjs = {};
     for (const [name, props] of Object.entries(TRACKS)) {
@@ -337,14 +500,12 @@ export function buildScene() {
     window.__theatreReady = true;
   } catch (e) { console.log('THEATRE FAIL', e && e.message); window.__theatreReady = false; }
 
-  // ================= EFFEKSEER =================
+  // ================= EFFEKSEER (impact terbesar, lain kecil) =================
   const FX_SCHEDULE = [
-    { t: 13.5, name: 'Simple_Ring_Shape1', x: 0.1, y: 2.2, z: 0.2, s: 0.55 },
-    { t: 13.8, name: 'Simple_Sprite_FixedYAxis', x: 0.1, y: 1.6, z: -0.1, s: 0.10 },
-    { t: 36.6, name: 'Simple_Ring_Shape1', x: 241.95, y: 1.9, z: -0.6, s: 0.42 },
-    { t: 36.9, name: 'Simple_Sprite_FixedYAxis', x: 241.95, y: 1.4, z: -0.9, s: 0.10 },
-    { t: 57.3, name: 'Simple_Ring_Shape1', x: 360, y: 1.5, z: -0.4, s: 0.6 },
-    { t: 57.65, name: 'Simple_Sprite_FixedYAxis', x: 360, y: 1.1, z: -0.7, s: 0.10 },
+    { t: IMPACT_T, name: 'Simple_Ring_Shape1', x: 120, y: 2.55, z: -2.4, s: 0.85 },
+    { t: IMPACT_T + 0.3, name: 'Simple_Sprite_FixedYAxis', x: 120, y: 1.9, z: -2.2, s: 0.16 },
+    { t: 54.15, name: 'Simple_Ring_Shape1', x: 360, y: 1.6, z: -0.5, s: 0.42 },
+    { t: 54.45, name: 'Simple_Sprite_FixedYAxis', x: 360, y: 1.2, z: -0.7, s: 0.08 },
   ];
   let fxCtx = null, fxEffects = {}, fxFired = 0, fxSimT = 0, fxLastT = -1;
   window.__fxReady = false;
@@ -398,7 +559,7 @@ export function buildScene() {
 
   // ================= PROPS / KARTU / KAMERA =================
   const cardEls = {};
-  for (const id of ['series', 'hook', 'sarapan', '731', 'enam', 'tidur', 'tanah', 'timbang', 'bulan', 'tanya', 'tease'])
+  for (const id of ['series', 'hook', 'sinyal', 'hape', '17', '24', '264', '65', 'tidur', 'alarm', 'tanya', 'tease'])
     cardEls[id] = document.getElementById('card-' + id);
   function setCard(el, t0, t1, t) {
     if (!el) return;
@@ -407,41 +568,58 @@ export function buildScene() {
     el.style.opacity = a.toFixed(3);
     el.style.transform = `scale(${lerp(0.92, 1, t0 <= 0 ? 1 : ss(t0, t0 + 0.18, t)).toFixed(4)})`;
   }
+  function popScale(t, t0, dur = 0.45, over = 0.22) {
+    const s = ss(t0, t0 + dur, t);
+    return Math.max(0.001, s * (1 + Math.sin(Math.min(1, s) * Math.PI) * over));
+  }
+  const tlMats = [tlR, tlY, tlG].map(m => m.material);
   function updateProps(t) {
     npcs.forEach((h, i) => h.update(t + i * 3));
-    // jarum jam: menit 1 putaran/5 dtk, jam 1 putaran/60 dtk (12 jam = 60 dtk layar)
-    minHand.rotation.z = -t * (Math.PI * 2 / 5);
-    hourHand.rotation.z = -t * (Math.PI * 2 / 60) - 0.5;
-    // matahari A turun selama hook lalu terbit lagi cepat (siklus 12 jam)
-    const cyc = (t % 12) / 12;
-    sunA.position.y = 2.9 - Math.sin(cyc * Math.PI) * 1.9 + ss(0, 5.3, t) * 0;
-    sunA.position.x = -2.65 + cyc * 1.4;
-    alarm.rotation.z = (t < 2.2) ? Math.sin(t * 40) * 0.05 : 0;
-    // bilah tidur pop berurutan L5
-    barBlocks.forEach((b, i) => {
-      const s = ss(20.4 + i * 0.32, 20.75 + i * 0.32, t);
-      b.scale.setScalar(Math.max(0.001, s * (1 + Math.sin(Math.min(1, s) * Math.PI) * 0.18)));
+    // jam A: mulai 03.00, L2 jarum berputar cepat ke pagi, matahari terbit
+    const spin = ss(10.43, 15.2, t);
+    clockA.mh.rotation.z = -spin * Math.PI * 2 * 3;
+    clockA.hh.rotation.z = -Math.PI / 2 - spin * Math.PI / 2;
+    sunA.position.y = -1.58 + spin * 2.05; sunA.visible = spin > 0.02;
+    moonA.position.y = 0.75 + spin * 0.9;
+    const dawn = new THREE.Color('#3B3F7A').lerp(new THREE.Color('#8A6FA8'), spin);
+    wallA1.material.color.copy(dawn);
+    screenA.material.emissiveIntensity = 0.75 + Math.sin(t * 6) * 0.25;
+    // meter B: jarum turun L3, RUNTUH di impact 22.28 + speed lines + ring
+    let needleA = lerp(0.9, 0.05, ss(16.2, 19.9, t));
+    const crash = ss(IMPACT_T, IMPACT_T + 0.27, t);
+    needleA = lerp(needleA, -2.0, crash);
+    if (t > IMPACT_T && t < IMPACT_T + 1.1) needleA += Math.sin((t - IMPACT_T) * 34) * 0.09 * Math.exp(-(t - IMPACT_T) * 3.2);
+    needle.rotation.z = needleA;
+    meter.position.x = (t > IMPACT_T && t < IMPACT_T + 0.6) ? Math.sin((t - IMPACT_T) * 55) * 0.05 * Math.exp(-(t - IMPACT_T) * 5) : 0;
+    plat17.scale.setScalar(popScale(t, 16.2));
+    plat24.scale.setScalar(popScale(t, 20.5));
+    platLar.scale.setScalar(popScale(t, IMPACT_T + 0.05, 0.4, 0.3));
+    const slWin = ss(IMPACT_T, IMPACT_T + 0.12, t) * (1 - ss(IMPACT_T + 0.55, IMPACT_T + 0.95, t));
+    speedLines.forEach((s, i) => s.scale.setScalar(Math.max(0.001, slWin * (0.8 + (i % 3) * 0.25))));
+    const ringS = ss(IMPACT_T, IMPACT_T + 0.5, t) * (1 - ss(IMPACT_T + 0.6, IMPACT_T + 1.0, t));
+    impactRing.scale.setScalar(Math.max(0.001, ringS * 2.6));
+    const tlState = t < 16.2 ? 2 : (t < IMPACT_T ? 1 : 0);
+    tlMats.forEach((m, i) => { m.emissive = new THREE.Color(i === tlState ? ['#C0392B', '#E9B44C', '#2A9D8F'][i] : '#000000'); m.emissiveIntensity = i === tlState ? 0.9 : 0; });
+    // lab C
+    plat264.scale.setScalar(popScale(t, 27.5));
+    plat11.scale.setScalar(popScale(t, 29.6));
+    calPage.rotation.z = -ss(25.2, 30.5, t) * 0.5;
+    calPage.position.x = 0.12 + ss(25.2, 30.5, t) * 0.25;
+    const swap65 = ss(33.9, 34.4, t);
+    platCount.scale.setScalar(Math.max(0.001, 1 - swap65 * 0.85));
+    plat65.scale.setScalar(popScale(t, 34.15, 0.45, 0.26));
+    platTidur.scale.setScalar(popScale(t, 37.4));
+    zzz.forEach((z, i) => {
+      const s = popScale(t, 37.9 + i * 0.55, 0.5, 0.15);
+      z.scale.setScalar(s);
+      z.position.y = 1.55 + i * 0.42 + Math.sin(t * 2 + i) * 0.04;
     });
-    // globe berputar 2x + cincin + garis kecepatan melesat
-    globe.rotation.y = t * 0.9;
-    equator.rotation.z = t * 0.35;
-    speedLines.forEach((s, i) => {
-      s.position.x = -3.6 + ((t * 2.6 + i * 0.83) % 2.4);
-      s.material.opacity = 1;
-    });
-    // timbangan swap 70 -> 69,3 di L7
-    const swap = ss(36.4, 36.9, t);
-    plat70.scale.setScalar(Math.max(0.001, 1 - swap));
-    plat693.scale.setScalar(Math.max(0.001, swap * (1 + Math.sin(swap * Math.PI) * 0.2)));
-    // Bulan D menjauh perlahan (3,82 cm/tahun divisualkan)
-    moonD.position.x = 1.85 + ss(40, 60, t) * 0.45;
-    moonD.position.y = 3.75 + ss(40, 60, t) * 0.25;
-    plat187.position.y = 2.5 + Math.sin(t * 2.2) * 0.03;
-    plat382.position.y = 3.0 + Math.sin(t * 2.2 + 1.1) * 0.03;
+    // teras D: alarm berdering L8
+    alarmD.rotation.z = (t > 40.2 && t < 47.4) ? Math.sin(t * 42) * 0.035 : 0;
+    plat79.position.y = 2.7 + Math.sin(t * 2.2) * 0.03;
+    sunD.position.y = 3.9 + ss(40.2, 55.85, t) * 0.35;
     if (theatreSheet && theatreObjs) {
       theatreSheet.sequence.position = clamp(t, 0, TOTAL - 0.001);
-      plat731.scale.setScalar(Math.max(0.001, theatreObjs.Plat731.value.s));
-      platMuat.scale.setScalar(Math.max(0.001, theatreObjs.PlatMuat.value.s));
       platTease.scale.setScalar(Math.max(0.001, theatreObjs.PlatTease.value.s));
       const c = theatreObjs.Cam.value;
       const app = window.__app;
@@ -455,21 +633,22 @@ export function buildScene() {
     fxStepTo(t);
   }
   function updateCards(t) {
-    setCard(cardEls.series, 0, 55.91, t);
-    setCard(cardEls.hook, 0, 5.57, t);
-    setCard(cardEls.sarapan, 5.57, 9.51, t);
-    setCard(cardEls['731'], 9.51, 14.71, t);
-    setCard(cardEls.enam, 14.71, 20.19, t);
-    setCard(cardEls.tidur, 20.19, 26.15, t);
-    setCard(cardEls.tanah, 26.15, 33.58, t);
-    setCard(cardEls.timbang, 33.58, 39.92, t);
-    setCard(cardEls.bulan, 39.92, 50.95, t);
-    setCard(cardEls.tanya, 50.95, 55.91, t);
-    setCard(cardEls.tease, 55.91, TOTAL, t);
+    setCard(cardEls.series, 0, 51.18, t);
+    setCard(cardEls.hook, 0, 4.3, t);
+    setCard(cardEls.sinyal, 4.3, 10.43, t);
+    setCard(cardEls.hape, 10.43, 15.45, t);
+    setCard(cardEls['17'], 15.45, 20.21, t);
+    setCard(cardEls['24'], 20.21, 24.57, t);
+    setCard(cardEls['264'], 24.57, 30.99, t);
+    setCard(cardEls['65'], 30.99, 35.76, t);
+    setCard(cardEls.tidur, 35.76, 40.19, t);
+    setCard(cardEls.alarm, 40.19, 47.57, t);
+    setCard(cardEls.tanya, 47.57, 51.18, t);
+    setCard(cardEls.tease, 51.18, TOTAL, t);
   }
   function applyFrame(rawT) {
     const t = clamp(rawT, 0, TOTAL);
-    advanceSim(t);
+    updateHero(t);
     updateProps(t);
     updateCards(t);
   }
@@ -479,6 +658,6 @@ export function buildScene() {
     if (startWall === null) startWall = now;
     applyFrame(((now - startWall) * 0.001) % TOTAL);
   }
-  window.__physicsReport = { rig: 'kit-v5.1-24pivot', theatre: !!theatreObjs, clockMinuteRevSec: 5, mugMassKg: 0.3, fxBeats: FX_SCHEDULE.map(s => s.t) };
+  window.__physicsReport = { rig: 'technician-56joint-gait-riset', theatre: !!theatreObjs, impactT: IMPACT_T, fxBeats: FX_SCHEDULE.map(s => s.t) };
   return { group, recordFrame, update };
 }

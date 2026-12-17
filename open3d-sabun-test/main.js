@@ -72,7 +72,7 @@ function frame() {
   renderer.render(scene, camera);
   if (window.__fxDraw) window.__fxDraw(camera, renderer);
   frames++;
-  if (!window.__ready && frames >= 3 && (window.__fxReady || frames > 480)) { document.getElementById('loader').classList.add('done'); window.__ready = true; }
+  if (!window.__ready && frames >= 3 && window.__heroReady && (window.__fxReady || frames > 900)) { document.getElementById('loader').classList.add('done'); window.__ready = true; }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Sehari Cuma 12 Jam · Seri Waktu #1</title>
+<title>Tidak Pernah Mengantuk · Seri Waktu #2</title>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <style>
 :root{--ink:#22312a;--series:#2b3a8f;--accent:#b3762a}
@@ -16,9 +16,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #loader.done{opacity:0;pointer-events:none}
 .ocard{position:fixed;z-index:5;opacity:0;pointer-events:none;background:rgba(255,255,255,.96);color:var(--ink);border-radius:16px;box-shadow:0 10px 34px rgba(20,35,50,.28);font-family:ui-sans-serif,system-ui,"Segoe UI",sans-serif;will-change:transform,opacity}
 #card-series{left:36px;top:20px;padding:9px 18px;border-radius:999px;background:var(--series);color:#fff;font-size:21px;font-weight:800;letter-spacing:.06em;opacity:1;border:2px solid #e9b44c}
-#card-hook{left:36px;right:120px;top:64px;padding:24px 26px}
-#card-hook .big{font-size:42px;font-weight:800;line-height:1.14}
-#card-hook .sub{margin-top:10px;font-size:21px;font-weight:600;color:var(--series)}
+#card-hook{left:36px;right:120px;top:64px;padding:22px 26px;background:#c0392b;color:#fff}
+#card-hook .big{font-size:40px;font-weight:900;line-height:1.14}
+#card-hook .sub{margin-top:8px;font-size:21px;font-weight:700;color:#ffe9a8}
 .mini{left:36px;top:64px;max-width:520px;padding:16px 20px;font-size:24px;font-weight:700;line-height:1.25}
 .mini small{display:block;margin-top:4px;font-size:18px;font-weight:500;color:#5a6b72}
 .bignum{font-size:34px;font-weight:800}
@@ -31,19 +31,20 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #card-tease .ep{font-size:19px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
 </style></head><body>
 <canvas id="gl" tabindex="0"></canvas>
-<div class="title">Sehari Cuma 12 Jam — Seri Waktu #1<small>kit v5.1 clay · Theatre.js · Effekseer</small></div>
+<div class="title">Tidak Pernah Mengantuk — Seri Waktu #2<small>teknisi ungu · clay diorama · Theatre.js · Effekseer</small></div>
 <nav class="bar"><button data-light="day">Day</button><button data-light="warm">Warm</button></nav>
-<div class="ocard" id="card-series">SERI WAKTU #1</div>
-<div class="ocard" id="card-hook"><div class="big">SEHARI CUMA 12 JAM?!</div><div class="sub">matahari terbenam dua kali sehari</div></div>
-<div class="ocard mini" id="card-sarapan"><span class="bignum">SARAPAN = LANGSUNG TIDUR?</span><small>baru bangun, sudah malam lagi</small></div>
-<div class="ocard mini" id="card-731"><span class="bignum">731× MATAHARI TERBIT</span><small>dalam satu tahun yang sama</small></div>
-<div class="ocard mini" id="card-enam"><span class="bignum">6 JAM TERANG · 6 JAM GELAP</span><small>Indonesia dekat khatulistiwa</small></div>
-<div class="ocard mini" id="card-tidur"><span class="bignum">MELEK CUMA 4 JAM!</span><small>tidur 8 jam, kerja 8 jam tidak muat</small></div>
-<div class="ocard mini" id="card-tanah"><span class="bignum">3.350 KM PER JAM</span><small>tanah khatulistiwa, sekarang 1.670</small></div>
-<div class="ocard mini" id="card-timbang"><span class="bignum">70 KG JADI 69,3 KG</span><small>timbangan 1 persen lebih ringan</small></div>
-<div class="ocard mini" id="card-bulan"><span class="bignum">DULU SEHARI 18,7 JAM</span><small>Bulan menjauh 3,82 cm per tahun</small></div>
-<div class="ocard" id="card-tanya"><div class="big">HARIMU CUMA 12 JAM...</div><div class="sub">hal pertama apa yang kamu korbankan?</div></div>
-<div class="ocard" id="card-tease"><div class="ep">EPISODE BERIKUTNYA</div><div class="big">TIDAK PERNAH MENGANTUK?</div><div class="sub">Seri Waktu #2</div></div>
+<div class="ocard" id="card-series">SERI WAKTU #2</div>
+<div class="ocard" id="card-hook"><div class="big">STOP! SKIP VIDEO INI!</div><div class="sub">kalau kalian mau melek terus tanpa ngantuk</div></div>
+<div class="ocard mini" id="card-sinyal"><span class="bignum">SINYAL NGANTUK HILANG!</span><small>tapi kebutuhan tidur tetap sama</small></div>
+<div class="ocard mini" id="card-hape"><span class="bignum">MAIN HAPE SAMPAI TERBIT</span><small>malam pertama terasa santai</small></div>
+<div class="ocard mini" id="card-17"><span class="bignum">MELEK 17 JAM</span><small>refleks anjlok parah</small></div>
+<div class="ocard mini" id="card-24"><span class="bignum">MELEK 24 JAM</span><small>setara dilarang menyetir</small></div>
+<div class="ocard mini" id="card-264"><span class="bignum">264 JAM · 11 HARI</span><small>Randy Gardner, 1964</small></div>
+<div class="ocard mini" id="card-65"><span class="bignum">HITUNG MUNDUR BERHENTI DI 65</span><small>dia lupa tugasnya sendiri</small></div>
+<div class="ocard mini" id="card-tidur"><span class="bignum">TIDUR 14 JAM 46 MENIT</span><small>sekali jalan, tanpa bangun</small></div>
+<div class="ocard mini" id="card-alarm"><span class="bignum">KANTUK = ALARM TUBUH</span><small>kebutuhan tetap 7 sampai 9 jam</small></div>
+<div class="ocard" id="card-tanya"><div class="big">SINYAL NGANTUKMU HILANG...</div><div class="sub">kamu bakal tidur jam berapa?</div></div>
+<div class="ocard" id="card-tease"><div class="ep">EPISODE BERIKUTNYA</div><div class="big">SEHARI JADI 48 JAM?</div><div class="sub">Seri Waktu #3</div></div>
 <div id="loader">Building the scene</div>
 <script src="./theatre-bundle.js"></script>
 <script src="./effekseer/effekseer.js"></script>
