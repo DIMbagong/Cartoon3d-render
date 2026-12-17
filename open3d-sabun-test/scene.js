@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PALETTE, makeMat, roundedBox, contactShadow, makeLabelPlate, makeHero } from './kit.js';
 
 export function buildScene() {
-  const TOTAL = 55.85;
+  const TOTAL = 47.20; const OLD_TOTAL = 55.85;
   const IMPACT_T = 22.28;
   const TOFF = parseFloat(new URLSearchParams(location.search).get('toff') || '0');
   const group = new THREE.Group();
@@ -54,7 +54,7 @@ export function buildScene() {
   function ground(p, c = '#A8C686') {
     const gnd = cyl(p, 6.4, 6.9, 0.5, 0, -0.26, -0.6, c, 'floor'); gnd.castShadow = false;
     box(p, 1.35, 0.07, 7.5, 0, 0.02, 0.9, '#E8D8AE', 'floor', 0.03).castShadow = false;
-    for (let i = 0; i < 26; i++) ball(p, 0.04 + rng() * 0.035, -4.6 + rng() * 9.2, 0.07, -3.4 + rng() * 6.4, ['#FF8FAB', '#FFD166', '#F4F1EA'][i % 3]);
+    for (let i = 0; i < 8; i++) ball(p, 0.035 + rng() * 0.035, -4.6 + rng() * 9.2, 0.07, -3.4 + rng() * 6.4, ['#FF8FAB', '#FFD166', '#F4F1EA'][i % 3]);
   }
   function lamp(p, x, z) {
     const g = new THREE.Group(); g.position.set(x, 0, z); p.add(g);
@@ -123,9 +123,9 @@ export function buildScene() {
   const sunA = ball(winA, 0.3, 0.35, -1.58, 0.12, '#FFB347');
   sunA.material = new THREE.MeshStandardMaterial({ color: '#FFB347', emissive: '#F58A2E', emissiveIntensity: 0.85, roughness: 0.5 });
   const clockA = wallClock(gA, 0.98, 3.18, -4.6, 0.82);
-  plate(gA, '03.00', 0.98, 1.95, -4.35, 0.92, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'DINI HARI' });
+  plate(gA, '03.00', 0.68, 1.95, -4.35, 0.92, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'DINI HARI' });
   bedProp(gA, -1.8, -1.75, 0.3);
-  plate(gA, 'RANJANG DIABAIKAN', -1.12, 1.6, -1.45, 1.02, { bg: '#F4F1EA', ink: '#2B3A8F' });
+  plate(gA, 'RANJANG DIABAIKAN', -0.72, 1.95, -1.45, 0.92, { bg: '#F4F1EA', ink: '#2B3A8F' });
   // meja kanan: lampu + hape menyala + mug
   const deskA = new THREE.Group(); deskA.position.set(1.8, 0, -1.35); gA.add(deskA);
   box(deskA, 1.7, 0.1, 1.0, 0, 0.82, 0, '#9A6335');
@@ -140,7 +140,7 @@ export function buildScene() {
   screenA.rotation.y = -0.4;
   screenA.material = new THREE.MeshStandardMaterial({ color: '#9AD1FF', emissive: '#5AA8E8', emissiveIntensity: 0.9, roughness: 0.3 });
   cyl(deskA, 0.1, 0.08, 0.18, 0.7, 0.96, -0.3, '#C65A3A', 'toy');
-  plate(gA, 'HAPE TERUS', 1.8, 2.2, -1.3, 1.1, { bg: '#E9B44C', ink: '#4A2E12' });
+  plate(gA, 'HAPE TERUS', 1.45, 2.25, -1.3, 0.92, { bg: '#E9B44C', ink: '#4A2E12' });
   const rugA = cyl(gA, 1.65, 1.65, 0.06, 0, 0.075, 0.7, '#4A5AA8', 'cloth'); rugA.castShadow = false;
   box(gA, 0.95, 0.44, 0.6, -1.08, 0.22, 1.95, '#D94F30', 'toy', 0.06); // toolbox
   box(gA, 0.68, 0.13, 0.2, -1.08, 0.5, 1.95, '#8A2F1C', 'toy', 0.04);
@@ -167,13 +167,13 @@ export function buildScene() {
   const needle = new THREE.Group(); needle.position.z = 0.24; meter.add(needle);
   box(needle, 0.11, 1.3, 0.06, 0, 0.48, 0, '#C0392B', 'toy', 0.02);
   ball(meter, 0.17, 0, 0, 0.28, '#363B42', 'metal');
-  plate(gB, 'REFLEKS', 0, 4.62, -3.2, 1.4, { bg: '#2B3A8F', ink: '#F4F1EA' });
+  plate(gB, 'REFLEKS', 0, 4.32, -3.2, 1.12, { bg: '#2B3A8F', ink: '#F4F1EA' });
   cyl(gB, 0.1, 0.14, 1.0, 0, 0.5, -3.35, '#7B5438');
-  const plat17 = plate(gB, '17 JAM', -1.58, 2.8, -2.6, 1.15, { bg: '#E9B44C', ink: '#4A2E12', title: 'MELEK' });
+  const plat17 = plate(gB, '17 JAM', -1.12, 2.15, -2.2, 0.92, { bg: '#E9B44C', ink: '#4A2E12', title: 'MELEK' });
   plat17.scale.setScalar(0.001);
-  const plat24 = plate(gB, '24 JAM', 1.58, 2.8, -2.6, 1.15, { bg: '#C0392B', ink: '#F4F1EA', title: 'MELEK' });
+  const plat24 = plate(gB, '24 JAM', 1.12, 2.15, -2.2, 0.92, { bg: '#C0392B', ink: '#F4F1EA', title: 'MELEK' });
   plat24.scale.setScalar(0.001);
-  const platLar = plate(gB, 'DILARANG MENYETIR!', 0, 1.32, -1.85, 2.25, { bg: '#C0392B', ink: '#F4F1EA' });
+  const platLar = plate(gB, 'DILARANG MENYETIR!', 0, 1.05, -1.2, 1.9, { bg: '#C0392B', ink: '#F4F1EA' });
   platLar.scale.setScalar(0.001);
   // speed lines impact (hanya beat 22.28)
   const speedLines = [];
@@ -207,19 +207,19 @@ export function buildScene() {
   const board = new THREE.Group(); board.position.set(-0.3, 2.8, -3.6); gC.add(board);
   box(board, 3.05, 2.4, 0.16, 0, 0, 0, '#8A5A33', 'wood', 0.05);
   box(board, 2.8, 2.12, 0.08, 0, 0, 0.06, '#2E5E4E', 'wall', 0.03);
-  const platCount = plate(gC, '100 99 98 ...', -0.3, 3.4, -3.42, 1.8, { bg: '#F4F1EA', ink: '#2E5E4E', title: 'HITUNG MUNDUR' });
-  const plat65 = plate(gC, 'BERHENTI DI 65', -0.3, 2.3, -3.42, 1.8, { bg: '#C0392B', ink: '#F4F1EA' });
+  const platCount = plate(gC, '100 99 98 ...', -0.15, 3.35, -3.42, 1.5, { bg: '#F4F1EA', ink: '#2E5E4E', title: 'HITUNG MUNDUR' });
+  const plat65 = plate(gC, 'BERHENTI DI 65', -0.15, 2.35, -3.42, 1.5, { bg: '#C0392B', ink: '#F4F1EA' });
   plat65.scale.setScalar(0.001);
-  plate(gC, '1964', -2.05, 4.4, -3.9, 1.1, { bg: '#2B3A8F', ink: '#F4F1EA' });
-  const plat264 = plate(gC, '264 JAM', 1.62, 4.4, -3.9, 1.35, { bg: '#E9B44C', ink: '#4A2E12', title: 'MELEK' });
+  plate(gC, '1964', -1.5, 4.18, -3.9, 0.95, { bg: '#2B3A8F', ink: '#F4F1EA' });
+  const plat264 = plate(gC, '264 JAM', 0.92, 3.98, -3.9, 1.08, { bg: '#E9B44C', ink: '#4A2E12', title: 'MELEK' });
   plat264.scale.setScalar(0.001);
-  const plat11 = plate(gC, '11 HARI', 1.62, 3.45, -3.9, 1.18, { bg: '#F4F1EA', ink: '#2B3A8F' });
+  const plat11 = plate(gC, '11 HARI', 0.92, 3.18, -3.9, 0.98, { bg: '#F4F1EA', ink: '#2B3A8F' });
   plat11.scale.setScalar(0.001);
   // kalender sobek kiri
-  const cal = new THREE.Group(); cal.position.set(-2.4, 2.65, -3.4); gC.add(cal);
+  const cal = new THREE.Group(); cal.position.set(-2.15, 2.65, -4.55); gC.add(cal);
   box(cal, 1.15, 1.45, 0.1, 0, 0, 0, '#F4F1EA', 'cloth', 0.03);
   box(cal, 1.15, 0.34, 0.12, 0, 0.58, 0.02, '#C0392B', 'toy', 0.03);
-  const calPage = box(cal, 1.05, 1.3, 0.04, 0.12, -0.1, 0.09, '#FFF8EC', 'cloth', 0.02);
+  const calPage = box(cal, 0.95, 1.05, 0.03, 0, -0.16, 0.07, '#FFF8EC', 'cloth', 0.02);
   // meja + kursi tengah-kiri
   const deskC = new THREE.Group(); deskC.position.set(-1.95, 0, -1.35); gC.add(deskC);
   box(deskC, 1.6, 0.1, 0.95, 0, 0.82, 0, '#9A6335');
@@ -228,7 +228,7 @@ export function buildScene() {
   box(deskC, 0.5, 0.1, 0.36, 0.35, 0.92, 0.1, '#C65A3A', 'cloth', 0.02);
   cyl(deskC, 0.09, 0.07, 0.16, 0.65, 0.95, -0.25, '#F4F1EA', 'toy');
   bedProp(gC, 2.0, -1.4, -0.12, '#2A9D8F');
-  const platTidur = plate(gC, '14 JAM 46 MENIT', 1.72, 2.55, -1.55, 1.72, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'TIDUR SEKALI JALAN' });
+  const platTidur = plate(gC, '14 JAM 46 MENIT', 1.35, 2.6, -1.55, 1.35, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'TIDUR SEKALI JALAN' });
   platTidur.scale.setScalar(0.001);
   const zzz = [];
   for (let i = 0; i < 3; i++) {
@@ -249,7 +249,7 @@ export function buildScene() {
   lamp(gD, -2.9, 1.6); lamp(gD, 3.2, 1.7);
   box(gD, 3.8, 0.22, 2.3, 0, 0.11, -0.9, '#C9B896', 'floor', 0.05);
   // alarm raksasa kanan = kantuk alarm tubuh
-  const alarmD = new THREE.Group(); alarmD.position.set(1.58, 0, -1.7); alarmD.scale.setScalar(0.88); gD.add(alarmD);
+  const alarmD = new THREE.Group(); alarmD.position.set(1.02, 0, -1.7); alarmD.scale.setScalar(0.8); gD.add(alarmD);
   const ab = cyl(alarmD, 0.95, 0.95, 0.35, 0, 1.55, 0, '#C0392B', 'toy'); ab.rotation.x = Math.PI / 2;
   const af = cyl(alarmD, 0.78, 0.78, 0.08, 0, 1.55, 0.19, '#F4E8C8', 'toy'); af.rotation.x = Math.PI / 2;
   for (let i = 0; i < 12; i++) {
@@ -261,9 +261,9 @@ export function buildScene() {
   ball(alarmD, 0.28, -0.78, 2.62, 0, '#E9B44C', 'metal'); ball(alarmD, 0.28, 0.78, 2.62, 0, '#E9B44C', 'metal');
   cyl(alarmD, 0.05, 0.05, 0.7, -0.55, 0.35, 0, '#363B42', 'metal').rotation.z = 0.25;
   cyl(alarmD, 0.05, 0.05, 0.7, 0.55, 0.35, 0, '#363B42', 'metal').rotation.z = -0.25;
-  plate(gD, 'KANTUK = ALARM', 1.58, 3.25, -1.65, 1.5, { bg: '#C0392B', ink: '#F4F1EA' });
-  const plat79 = plate(gD, '7-9 JAM', -1.28, 2.7, -2.5, 1.32, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'TIDUR DEWASA' });
-  cyl(gD, 0.045, 0.06, 2.0, -1.28, 1.0, -2.55, '#7B5438');
+  plate(gD, 'KANTUK = ALARM', 0.92, 3.02, -1.65, 1.25, { bg: '#C0392B', ink: '#F4F1EA' });
+  const plat79 = plate(gD, '7-9 JAM', -1.02, 2.7, -2.5, 1.08, { bg: '#2B3A8F', ink: '#F4F1EA', title: 'TIDUR DEWASA' });
+  cyl(gD, 0.045, 0.06, 2.0, -1.02, 1.0, -2.55, '#7B5438');
   const platTease = plate(gD, 'SEHARI 48 JAM?', 0, 2.15, -2.3, 1.95, { bg: '#2B3A8F', ink: '#F4F1EA' });
   platTease.scale.setScalar(0.001);
   npc(gD, -2.7, 0.6, '#7E997A', 0.6); npc(gD, 3.1, 0.8, '#C98A5A', -0.6);
@@ -312,13 +312,13 @@ export function buildScene() {
   }
   // posisi/arah kunci [t,x,z,faceY]; lompat antar-set dt kecil jarak besar
   const POSK = [
-    [0, 0, 0.7, 0], [4.3, 0, 0.7, 0], [6.4, 0.7, 0.25, 0.75], [9.9, 1.2, -0.05, 0.4],
+    [0, 0, 1.25, 0], [4.3, 0, 1.15, 0], [6.4, 0.7, 0.25, 0.75], [9.9, 1.2, -0.05, 0.4],
     [11.3, 1.2, -0.05, -0.55], [13.9, -1.0, 0.45, -0.85], [15.38, -1.0, 0.45, -0.35],
-    [15.45, 117.5, 0.95, 1.35], [19.8, 121.35, 0.7, 1.45], [21.4, 121.85, 0.65, 1.15],
-    [24.5, 122.0, 0.6, 0.45],
-    [24.57, 238.1, 0.8, 0.25], [30.9, 238.3, 0.75, 0.12], [33.6, 239.5, 0.8, 0.95],
+    [15.45, 118.7, 0.95, 0.95], [19.8, 120.9, 0.7, 0.85], [21.4, 121.2, 0.65, 0.55],
+    [24.5, 121.3, 0.6, 0.35],
+    [24.57, 238.6, 0.8, 0.35], [30.9, 238.8, 0.75, 0.28], [33.6, 239.6, 0.8, 0.55],
     [35.9, 240.9, 0.55, 1.35], [37.3, 242.05, -1.38, 1.57], [40.09, 242.05, -1.38, 1.57],
-    [40.16, 357.4, 0.95, 1.2], [43.6, 359.6, 0.75, 0.55], [47.6, 360, 0.82, 0.12],
+    [40.16, 358.2, 0.95, 0.85], [43.6, 359.6, 0.75, 0.4], [47.6, 360, 0.82, 0.12],
     [51.2, 360, 0.88, 0], [55.85, 360, 0.88, 0],
   ];
   function posAt(t) {
@@ -354,7 +354,7 @@ export function buildScene() {
   }
   // pose kunci: aLX/aLZ lengan kiri, aRX/aRZ kanan, eL/eR siku x, eLY/eRY twist
   const POSE0 = { aLX: 0, aLZ: -1.24, aRX: 0, aRZ: 1.24, eL: -0.15, eR: -0.15, eLY: 0, eRY: 0, headX: 0, headZ: 0, spineX: 0.03, leanZ: 0 };
-  const PUMP = { aLX: -1.18, aLZ: -0.45, aRX: -1.18, aRZ: 0.45, eL: 0, eR: 0, eLY: -2.05, eRY: 2.05, headX: -0.1, headZ: 0.04, spineX: 0.02, leanZ: 0 };
+  const PUMP = { aLX: -0.35, aLZ: -0.62, aRX: -1.85, aRZ: 0.35, eL: -1.15, eR: -0.1, eLY: -0.6, eRY: 2.05, headX: -0.1, headZ: 0.09, spineX: 0.02, leanZ: 0.05 };
   const POSEK = [
     [0, PUMP], [3.9, PUMP],
     [4.6, { aRX: -1.55, aRZ: 0.95, eR: -0.1, aLX: -0.4, aLZ: -1.0, eL: -0.5, headZ: 0.08 }],
@@ -364,11 +364,11 @@ export function buildScene() {
     [14.6, { aLX: -1.7, aLZ: -0.75, eL: -0.2, aRX: -0.5, aRZ: 0.95, headX: -0.16 }],
     [15.45, POSE0], [19.9, { headX: 0.22, spineX: 0.16, aLZ: -1.08, aRZ: 1.08 }],
     [21.6, { headX: 0.34, spineX: 0.26, leanZ: 0.1, aLZ: -0.95, aRZ: 0.95, aLX: -0.3, aRX: -0.3 }],
-    [22.28, { headX: 0.42, spineX: 0.34, leanZ: 0.2, aLZ: -0.45, aRZ: 0.45, aLX: -0.9, aRX: -0.9, eL: -0.4, eR: -0.4 }],
+    [22.28, { headX: 0.42, spineX: 0.34, leanZ: 0.22, aLZ: -0.35, aRZ: 1.05, aLX: -1.5, aRX: -0.25, eL: -0.2, eR: -0.7 }],
     [23.4, { headX: 0.38, spineX: 0.3, leanZ: 0.14, aLZ: -0.8, aRZ: 0.8, aLX: -0.4, aRX: -0.4 }],
     [24.57, { aRX: -1.45, aRZ: 0.9, eR: -0.12, aLX: -0.3, aLZ: -1.08, headX: -0.06 }],
     [30.9, { aRX: -1.3, aRZ: 0.95, eR: -0.3, headX: 0.2, spineX: 0.14 }],
-    [33.2, { headX: 0.48, spineX: 0.34, aLZ: -1.02, aRZ: 1.02, aLX: -0.25, aRX: -0.25, eL: -0.3, eR: -0.3 }],
+    [33.2, { headX: 0.48, headZ: 0.14, spineX: 0.34, leanZ: 0.1, aLZ: -1.15, aRZ: 0.7, aLX: -0.15, aRX: -0.85, eL: -0.15, eR: -1.0 }],
     [35.9, { headX: 0.4, spineX: 0.28, aLZ: -1.05, aRZ: 1.05 }],
     [37.3, POSE0], [40.09, POSE0],
     [40.16, { aLX: -1.4, aLZ: -0.85, eL: -0.2, aRX: -0.4, aRZ: 1.0, headX: -0.1 }],
@@ -454,17 +454,17 @@ export function buildScene() {
   // ================= THEATRE.JS =================
   const EASE = [0.42, 0, 0.58, 1], OUT = [0.16, 1, 0.3, 1];
   const CAMK = [
-    [0.0, 0.65, 1.44, 4.85, -0.02, 1.08, 0.3], [4.3, 0.55, 1.46, 4.7, 0.02, 1.04, 0.2],
-    [10.4, 2.25, 1.72, 4.95, 0.85, 1.0, -0.35], [13.5, -0.35, 1.88, 5.65, -0.7, 1.28, -0.9],
-    [15.38, -1.0, 2.08, 6.05, -0.35, 1.38, -1.0], [15.45, 116.2, 2.32, 7.05, 120.0, 1.55, -1.4],
-    [18.5, 118.6, 1.88, 6.35, 120.1, 1.42, -1.7], [21.0, 122.35, 1.92, 6.15, 120.5, 1.55, -2.0],
-    [22.05, 122.3, 1.92, 6.1, 120.45, 1.6, -2.1], [IMPACT_T, 121.95, 1.82, 5.65, 120.55, 1.68, -2.25],
-    [22.75, 122.0, 1.98, 6.25, 120.45, 1.5, -1.85], [24.5, 118.8, 2.22, 6.65, 120.15, 1.4, -1.1],
-    [24.57, 236.4, 2.32, 7.05, 240.0, 1.55, -1.5], [28.5, 238.2, 1.88, 6.25, 239.25, 1.42, -1.85],
-    [33.0, 240.95, 1.92, 6.25, 240.15, 1.35, -1.5], [37.5, 242.45, 2.52, 5.55, 241.6, 0.95, -1.25],
-    [40.09, 238.9, 2.22, 6.65, 240.15, 1.38, -1.1], [40.16, 356.4, 2.3, 6.9, 360.0, 1.5, -1.1],
-     [44.5, 358.7, 1.8, 5.55, 359.65, 1.28, -0.8], [48.5, 360.95, 1.75, 5.6, 360.15, 1.15, -0.55],
-    [52.5, 360.55, 1.66, 5.05, 360.0, 1.06, -0.35], [55.85, 360.25, 1.62, 4.85, 360.0, 1.03, -0.25],
+    [0, 0.65, 1.44, 4.55, -0.02, 1.2, 0.3], [4.3, 0.55, 1.46, 4.4, 0.02, 1.16, 0.2],
+    [10.4, 2.25, 1.72, 5.9, 0.85, 1.12, -0.35], [13.5, -0.35, 1.88, 6.6, -0.7, 1.4, -0.9],
+    [15.38, -1, 2.08, 7, -0.35, 1.5, -1], [15.45, 117.6, 2.32, 8.55, 120, 1.67, -1.4],
+    [18.5, 118.9, 1.95, 7.95, 120.1, 1.62, -1.7], [21, 121.9, 1.95, 7.75, 120.4, 1.67, -2],
+    [22.05, 121.85, 1.95, 6.75, 120.4, 1.6, -2.1], [IMPACT_T, 121.6, 1.85, 7.1, 120.4, 1.68, -2.25],
+    [22.75, 121.7, 1.98, 7.85, 120.4, 1.62, -1.85], [24.5, 119, 2.22, 8.15, 120.15, 1.52, -1.1],
+    [24.57, 237.4, 2.32, 8.55, 240, 1.67, -1.5], [28.5, 238.4, 1.95, 7.85, 239.4, 1.57, -1.85],
+    [33, 240.8, 1.95, 7.85, 240.1, 1.52, -1.5], [37.5, 242.2, 2.52, 7.05, 241.5, 1.07, -1.25],
+    [40.09, 238.9, 2.22, 7.6, 240.15, 1.5, -1.1], [40.16, 356.4, 2.3, 7.85, 360, 1.62, -1.1],
+     [44.5, 358.7, 1.8, 6.5, 359.65, 1.4, -0.8], [48.5, 360.95, 1.75, 6.55, 360.15, 1.27, -0.55],
+    [52.5, 360.55, 1.66, 6, 360, 1.18, -0.35], [55.85, 360.25, 1.62, 5.8, 360, 1.15, -0.25],
   ];
   const camTrack = (i) => CAMK.map(k => [k[0], k[i]]);
   const TRACKS = {
@@ -484,7 +484,7 @@ export function buildScene() {
       tracksByObject[obj] = { trackIdByPropPath, trackData };
     }
     return { sheetsById: { Scene: { staticOverrides: { byObject: {} },
-      sequence: { type: 'PositionalSequence', length: TOTAL, subUnitsPerUnit: 30, tracksByObject } } },
+      sequence: { type: 'PositionalSequence', length: OLD_TOTAL, subUnitsPerUnit: 30, tracksByObject } } },
       revisionHistory: [], definitionVersion: '0.4.0' };
   }
   let theatreObjs = null, theatreSheet = null;
@@ -603,8 +603,8 @@ export function buildScene() {
     // lab C
     plat264.scale.setScalar(popScale(t, 27.5));
     plat11.scale.setScalar(popScale(t, 29.6));
-    calPage.rotation.z = -ss(25.2, 30.5, t) * 0.5;
-    calPage.position.x = 0.12 + ss(25.2, 30.5, t) * 0.25;
+    calPage.rotation.z = -ss(25.2, 30.5, t) * 0.18;
+    calPage.position.x = ss(25.2, 30.5, t) * 0.08;
     const swap65 = ss(33.9, 34.4, t);
     platCount.scale.setScalar(Math.max(0.001, 1 - swap65 * 0.85));
     plat65.scale.setScalar(popScale(t, 34.15, 0.45, 0.26));
@@ -619,7 +619,7 @@ export function buildScene() {
     plat79.position.y = 2.7 + Math.sin(t * 2.2) * 0.03;
     sunD.position.y = 3.9 + ss(40.2, 55.85, t) * 0.35;
     if (theatreSheet && theatreObjs) {
-      theatreSheet.sequence.position = clamp(t, 0, TOTAL - 0.001);
+      theatreSheet.sequence.position = clamp(t, 0, OLD_TOTAL - 0.001);
       platTease.scale.setScalar(Math.max(0.001, theatreObjs.PlatTease.value.s));
       const c = theatreObjs.Cam.value;
       const app = window.__app;
@@ -644,10 +644,12 @@ export function buildScene() {
     setCard(cardEls.tidur, 35.76, 40.19, t);
     setCard(cardEls.alarm, 40.19, 47.57, t);
     setCard(cardEls.tanya, 47.57, 51.18, t);
-    setCard(cardEls.tease, 51.18, TOTAL, t);
+    setCard(cardEls.tease, 51.18, OLD_TOTAL, t);
   }
+  const WARP=[[0,0],[4.30,4.30],[9.63,10.43],[13.911,15.45],[17.803,20.21],[19.743,22.28],[21.833,24.57],[27.355,30.987],[31.105,35.757],[34.709,40.187],[40.004,47.573],[43.304,51.183],[47.20,55.85]];
+  function warp(t){ for(let i=0;i<WARP.length-1;i++){const a=WARP[i],b=WARP[i+1]; if(t>=a[0]&&t<=b[0]) return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);} return OLD_TOTAL; }
   function applyFrame(rawT) {
-    const t = clamp(rawT, 0, TOTAL);
+    const t = warp(clamp(rawT, 0, TOTAL));
     updateHero(t);
     updateProps(t);
     updateCards(t);
