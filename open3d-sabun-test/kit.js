@@ -993,11 +993,13 @@ export function loadTechnician(scene, url = 'technician.glb') {
         rot(side + f + '1', 0, s * 1.45, 0); rot(side + f + '2', 0, s * 1.6, 0); rot(side + f + '3', 0, s * 1.1, 0); }
       rot(side + 'Thumb1', -s * .55, s * 1.25, -s * 1.15);
       rot(side + 'Thumb2', 0, s * 1.05, 0); rot(side + 'Thumb3', 0, s * .85, 0); } }
-  // pose(name, t, bt): bt = detik sejak beat mulai. Kembalikan offset gerak badan.
-  api.pose = (pose, t, bt = 0) => {
-    if (!ready) return { bob: 0, jump: 0, lie: 0, squash: 1, zig: 0 };
+  // GERAK VARIATIF v4 (kritik deaji 2026-12-18 11:53 monoton):
+  // applyPose = satu pose; api.pose = blend transisi 0,38 dtk dari pose
+  // sebelumnya (deterministik, aman chunk toff) + idle hidup di applyPose.
+  const applyPose = (pose, t, bt = 0) => {
+    if (!ready) return { bob: 0, jump: 0, lie: 0, squash: 1, zig: 0, dy: 0, dx: 0 };
     for (const n in bones) bones[n].quaternion.copy(rest[n]);
-    const walkAmp = pose === 'walk' ? 1 : pose === 'run' ? 1.3 : pose === 'tired' ? .65 : pose === 'wobble' ? .8 : 0;
+    const walkAmp = pose === 'walk' || pose === 'carry' ? 1 : pose === 'run' ? 1.3 : pose === 'tired' ? .65 : pose === 'wobble' || pose === 'climb' ? .85 : 0;
     const phase = t / (pose === 'run' ? .68 : pose === 'tired' ? 1.5 : 1.14);
     const leg = (side, p) => { const hip = gaitCurve(p, GAIT.HIP) * walkAmp;
       const knee = gaitCurve(p, GAIT.KNEE) * walkAmp + .05 * (1 - walkAmp);
@@ -1018,7 +1020,10 @@ export function loadTechnician(scene, url = 'technician.glb') {
     if (pose === 'lift') { rot('LeftUpperLeg', -.35); rot('LeftLowerLeg', .55);
       rot('RightUpperLeg', .3); rot('RightLowerLeg', .5); }
     const bob = Math.abs(Math.sin(phase * Math.PI * 2)) * .035 * walkAmp;
-    const jump = pose === 'jump' ? Math.abs(Math.sin(bt * 3.4)) * .34
+    const jumpCyc = (bt * .9) % 1; // antisipasi jongkok -> lompat -> mendarat squash
+    const jump = pose === 'jump' ? (jumpCyc < .3 ? -ss(0, .3, jumpCyc) * .13
+        : Math.sin((jumpCyc - .3) / .7 * Math.PI) * .42)
+      : pose === 'surprised' ? Math.exp(-bt * 2.6) * Math.abs(Math.sin(bt * 9)) * .12
       : pose === 'run' ? Math.abs(Math.sin(phase * Math.PI * 2)) * .09 : 0;
     const wob = pose === 'wobble' ? Math.sin(t * 3.2) * .1 : 0;
     rot('Hips', pose === 'tired' ? .16 : .05 * walkAmp, -.1 * Math.cos(phase * Math.PI * 2) * walkAmp, wob);
@@ -1027,7 +1032,7 @@ export function loadTechnician(scene, url = 'technician.glb') {
       : pose === 'shake' || pose === 'tired' || pose === 'carry' ? .2
       : pose === 'surprised' ? -.16 : .04,
       pose === 'shake' ? Math.sin(t * 7) * .16 : pose === 'think' ? .18 : 0, wob * .6);
-    rot('Head', pose === 'nod' ? .45 + Math.sin(t * 4.5) * .28 : pose === 'faceplant' ? .7
+    rot('Head', pose === 'nod' ? .18 + Math.pow(Math.max(0, Math.sin(t * 2.9)), 3) * .62 : pose === 'faceplant' ? .7
       : pose === 'scroll' || pose === 'eat' ? .5 : pose === 'coffee' ? .38
       : pose === 'surprised' ? -.34 : pose === 'think' ? .3
       : pose === 'impact' || pose === 'shake' || pose === 'tired' ? .32 : -.05,
@@ -1039,60 +1044,85 @@ export function loadTechnician(scene, url = 'technician.glb') {
       lb.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pe)); };
     const osc = Math.sin(t * Math.PI * 3.2) * .16;
     if (pose === 'smash') { arm('Left', -.15, -1.38, -.85, -.5); arm('Right', -2.5 + Math.sin(Math.min(bt * 5, Math.PI)) * .9, .15, -.1, 2.0); }
-    else if (pose === 'drink') { arm('Left', -.3, -1.2, -.6, -.5); arm('Right', -1.15, .55, -2.15, 1.5); }
-    else if (pose === 'stretch') { arm('Left', -2.35, -.45, -.2, -.5); arm('Right', -2.35, .45, -.2, 2.0); }
+    else if (pose === 'drink') { const gulp = Math.pow(Math.max(0, Math.sin(bt * 2.6)), 2) * .35; arm('Left', -.3, -1.2, -.6, -.5); arm('Right', -1.15 - gulp, .55, -2.15 - gulp*.5, 1.5); if (bones.Head) bones.Head.rotateX(-gulp * .55); }
+    else if (pose === 'stretch') { const up = ss(0, .7, bt) * (1 - ss(1.5, 2.1, bt) * .45); arm('Left', lerp(-.4, -2.5, up), -1.0, -.2, -.5); arm('Right', lerp(-.4, -2.5, up), 1.0, -.2, 2.0); if (bones.Spine) bones.Spine.rotateX(-.14 * up); }
     else if (pose === 'buried' || pose === 'faceplant') { arm('Left', -.9, -1.5, -.3); arm('Right', -.9, 1.5, -.3); }
     else if (pose === 'nod') { arm('Left', -.85, -.8, -1.2, -.6); arm('Right', -.85, .8, -1.2, 1.4); }
     else if (pose === 'pump' || pose === 'jump') { arm('Left', -.15, -1.38, -.85, -.5); arm('Right', -1.95 + osc, .22, -.12, 2.0); }
-    else if (pose === 'impact') { arm('Left', -.2, -1.35, -.8, -.4); arm('Right', -1.55, .1, -.08, 1.9); }
+    else if (pose === 'impact') { const rec = Math.exp(-bt * 3.2) * Math.sin(bt * 14) * .3; arm('Left', -.2 - rec, -1.35, -.8, -.4); arm('Right', -1.55 - rec, .1, -.08, 1.9); }
     else if (pose === 'coffee') { arm('Left', -.85, -.7, -1.5, -.7); arm('Right', -.65, .95, -1.15, 1.2); }
-    else if (pose === 'point') { arm('Left', -.15, -1.38, -.85, -.5); arm('Right', -1.45, .35, -.1, 1.85); }
+    else if (pose === 'point') { const jab = Math.max(0, Math.sin(bt * 6.5)) * .38; arm('Left', -.15 + Math.sin(t*2.6)*.06, -1.38, -.85, -.5); arm('Right', -1.45 - jab, .35, -.1 - jab*.4, 1.85); }
     else if (pose === 'wave') { arm('Left', -.15, -1.38, -.85, -.5); arm('Right', -2.25 + Math.sin(t * 7) * .35, .3, -.15, 2.0); }
-    else if (pose === 'shake') { arm('Left', -1.5, -.55, -1.9, -.6); arm('Right', -1.5, .55, -1.9, 1.4); }
+    else if (pose === 'wobble') { const fl = Math.sin(t * 6.8) * .55; arm('Left', -1.15 + fl, -1.25, -.4, -.5); arm('Right', -1.15 - fl, 1.25, -.4, 1.5); }
+    else if (pose === 'shake') { const sh = Math.sin(t * 13) * .14; arm('Left', -1.5 + sh, -.55, -1.9, -.6); arm('Right', -1.5 - sh, .55, -1.9, 1.4); }
     else if (pose === 'lie' || pose === 'fall') { arm('Left', -.2, -1.05, -.3); arm('Right', -.2, 1.05, -.3); }
     else if (pose === 'run') { arm('Left', -hipR * 1.15, -1.05, -1.25);
       arm('Right', -hipL * 1.15, 1.05, -1.25); }
-    else if (pose === 'crouch') { arm('Left', -1.1, -.5, -.9, -.5); arm('Right', -1.1, .5, -.9, 1.5); }
-    else if (pose === 'carry') { arm('Left', -1.05, -.45, -1.6, -.7); arm('Right', -1.05, .45, -1.6, 1.3); }
-    else if (pose === 'push') { arm('Left', -1.45, -.4, -.12, -.4); arm('Right', -1.45, .4, -.12, 1.6); }
+    else if (pose === 'crouch') { const tr = Math.sin(t * 22) * .035; arm('Left', -1.55 + tr, -1.0, -2.05, -.6); arm('Right', -1.55 - tr, 1.0, -2.05, 1.4); }
+    else if (pose === 'carry') { const sw = Math.sin(phase * Math.PI * 2) * .09; arm('Left', -1.05 + sw, -1.12, -1.6, -.7); arm('Right', -1.05 - sw, 1.12, -1.6, 1.3); }
+    else if (pose === 'push') { const strain = Math.sin(bt * 5.2) * .13 + Math.sin(t * 24) * .02; arm('Left', -1.45 - strain, -1.02, -.12, -.4); arm('Right', -1.45 - strain, 1.02, -.12, 1.6); if (bones.Spine) bones.Spine.rotateX(strain * .5); }
     else if (pose === 'think') { arm('Left', -.25, -1.25, -1.7, -.6);
       arm('Right', -.7, .5, -2.4, 1.55); }
-    else if (pose === 'surprised') { arm('Left', -2.45, -.35, -.25, -.5);
-      arm('Right', -2.45, .35, -.25, 2.0); }
+    else if (pose === 'surprised') { arm('Left', -2.45, -.95, -.25, -.5);
+      arm('Right', -2.45, .95, -.25, 2.0); }
     else if (pose === 'bow') { arm('Left', .25, -1.3, -.15); arm('Right', .25, 1.3, -.15); }
     else if (pose === 'eat') { arm('Left', -1.0, -.45, -1.9, -.7);
       arm('Right', -1.0 + Math.sin(t * 3.6) * .22, .45, -2.2, 1.5); }
     else if (pose === 'scroll') { arm('Left', -1.0, -.45, -1.75, -.7);
       arm('Right', -1.05, .45, -1.9 + Math.sin(t * 5) * .1, 1.35); }
     else if (pose === 'lift') { const up = ss(.1, .55, bt);
-      arm('Left', lerp(-.5, -2.45, up), -.3, -.15, -.5);
-      arm('Right', lerp(-.5, -2.45, up), .3, -.15, 2.0); }
-    else if (pose === 'sit') { arm('Left', -.55, -.85, -.75, -.5); arm('Right', -.55, .85, -.75, 1.5); }
+      arm('Left', lerp(-.5, -2.45, up), -1.0, -.15, -.5);
+      arm('Right', lerp(-.5, -2.45, up), 1.0, -.15, 2.0); }
+    else if (pose === 'sit') { const groove = Math.sin(t * 3.1) * .16; arm('Left', -.55 + groove, -1.18, -.95, -.5); arm('Right', -.55 - groove, 1.18, -.95, 1.5); if (bones.Head) bones.Head.rotateZ(Math.sin(t * 3.1) * .12); }
     else if (pose === 'swim') { arm('Left', -2.2+Math.sin(t*4.2)*.75, -.35, -.25, -.5);
       arm('Right', -2.2-Math.sin(t*4.2)*.75, .35, -.25, 2.0); }
     else if (pose === 'climb') { arm('Left', -2.45, -.3, -.35, -.5);
       arm('Right', -1.55+Math.sin(t*3.4)*.35, .45, -.9, 1.6); }
     else if (pose === 'dance') { arm('Left', -2.1+Math.sin(t*5)*.55, -.5, -.45, -.5);
       arm('Right', -1.35-Math.sin(t*5)*.55, .65, -.8, 1.7); }
-    else if (pose === 'kneel') { arm('Left', -1.25, -.42, -1.95, -.75);
+    else if (pose === 'kneel') { const sob = Math.sin(t * 3.4) * .07; arm('Left', -1.25 + sob, -.42, -1.95, -.75);
       arm('Right', -1.25, .42, -1.95, 1.25); }
     else { arm('Left', -hipR * .75, -1.18, -.5); arm('Right', -hipL * .75, 1.18, -.5); }
+    // --- idle hidup + secondary motion (semua pose, fase beda per sendi) ---
+    const breathe = Math.sin(t * 2.1) * .028, sway = Math.sin(t * 1.35) * .035;
+    const idleAmp = walkAmp > 0 ? .35 : 1;
+    if (bones.Spine) bones.Spine.rotateX(breathe * idleAmp);
+    if (bones.Head) { bones.Head.rotateY(Math.sin(t * .83) * .09 * idleAmp);
+      bones.Head.rotateZ(Math.sin(t * 1.13 + 1) * .045 * idleAmp); }
+    if (bones.Hips) bones.Hips.rotateZ(sway * idleAmp);
+    // lengan secondary lag: osilasi kecil berlawanan fase (follow-through)
+    if (bones.LeftUpperArm) bones.LeftUpperArm.rotateX(Math.sin(t * 2.6) * .05 * idleAmp);
+    if (bones.RightUpperArm) bones.RightUpperArm.rotateX(Math.sin(t * 2.6 + Math.PI) * .05 * idleAmp);
     applyFists();
     const lie = pose === 'lie' ? ss(0, .8, bt) : pose === 'fall' ? ss(0, .45, bt) : 0;
-    const dy = pose === 'crouch' ? -.42 : pose === 'sit' ? -.34 : pose === 'kneel' ? -.48
+    const dy = pose === 'crouch' ? -.42 : pose === 'sit' ? -.34 : pose === 'kneel' ? -.34
       : pose === 'swim' ? -.55 : pose === 'dance' ? Math.abs(Math.sin(t*5))*.12
       : pose === 'fall' ? -.55 * ss(0, .45, bt) : 0;
-    const zig = pose === 'wobble' ? Math.sin(t * 2.4) * .35 : 0;
+    const zig = pose === 'wobble' ? Math.sin(t * 2.4) * .22 : 0;
     const squash = pose === 'faceplant' || pose === 'fall'
       ? 1 - .16 * Math.sin(Math.min(bt * 6, Math.PI))
       : pose === 'smash' ? 1 - .08 * Math.sin(Math.min(bt * 5, Math.PI)) : 1;
-    return { bob, jump, lie, squash, zig, dy };
+    const trav = { walk: .62, run: .85, tired: .42, wobble: .35, carry: .55, climb: .3 }[pose] || 0;
+    const dx = trav ? lerp(-trav, trav, ss(0, 2.6, bt)) : 0;
+    const bounce = pose === 'fall' ? Math.exp(-Math.max(0, bt - .45) * 3.4) * Math.abs(Math.sin(Math.max(0, bt - .45) * 11)) * .09 : 0;
+    const breathDy = pose === 'lie' ? Math.sin(t * 1.7) * .022 : pose === 'kneel' ? Math.sin(t * 3.4) * .018 : 0;
+    return { bob, jump: jump + bounce, lie, squash, zig, dy: dy + breathDy, dx };
+  };
+  api.pose = (pose, t, bt = 0, prevPose = null) => {
+    if (!ready) return { bob: 0, jump: 0, lie: 0, squash: 1, zig: 0, dy: 0, dx: 0 };
+    if (!prevPose || prevPose === pose || bt >= .38) return applyPose(pose, t, bt);
+    const w = ss(0, .38, bt);
+    applyPose(prevPose, t, bt + 1.2);
+    const from = {}; for (const n in bones) from[n] = bones[n].quaternion.clone();
+    const offB = applyPose(pose, t, bt);
+    for (const n in bones) bones[n].quaternion.slerpQuaternions(from[n], bones[n].quaternion, w);
+    return offB;
   };
   // place: posisi + skala + rebah; off dari pose()
   api.place = (x, y, faceY, scale, off = {}) => {
-    const { bob = 0, jump = 0, lie = 0, squash = 1, zig = 0, dy = 0 } = off;
+    const { bob = 0, jump = 0, lie = 0, squash = 1, zig = 0, dy = 0, dx = 0 } = off;
     group.scale.set(scale / Math.sqrt(squash), scale * squash, scale);
-    group.position.set(x + zig, bob + jump + lie * .78 + dy + y, .35);
+    group.position.set(x + zig + dx, bob + jump + lie * .78 + dy + y, .35);
     group.quaternion.setFromEuler(new THREE.Euler(0, faceY, 0))
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -lie * Math.PI / 2)));
   };
