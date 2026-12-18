@@ -64,7 +64,10 @@ function newSet(){const g=new THREE.Group();scene.add(g);sets.push(g);return g}
 // 5 impact highway + steering wheel + speed lines
 {const g=newSet();box(g,10,.06,4.5,0,.03,-1.4,'#26262E');
  for(let i=0;i<5;i++)box(g,.25,.07,1.1,0,.07,-3.4+i*1.2,'#FFE600');
- const wheel=tor(g,.95,.13,1.15,1.95,-2.2,'#14102a');box(g,1.75,.16,.1,1.15,1.95,-2.2,'#14102a');const sp=box(g,.16,.9,.1,1.15,1.55,-2.2,'#14102a');
+ const wheel=tor(g,.58,.1,.2,1.72,-1.55,'#14102a');box(g,1.08,.13,.09,.2,1.72,-1.55,'#14102a');box(g,.13,.56,.09,.2,1.44,-1.55,'#14102a');
+ const hub=cyl(g,.17,.17,.14,.2,1.72,-1.5,'#FFE600',.35);hub.rotation.x=Math.PI/2;
+ const diag1=box(g,.1,.52,.08,-.02,1.52,-1.55,'#14102a');diag1.rotation.z=.65;const diag2=box(g,.1,.52,.08,.42,1.52,-1.55,'#14102a');diag2.rotation.z=-.65;
+ box(g,.15,.7,.15,.2,.92,-1.62,'#3A3A4A');
  const car=box(g,2.4,.65,1.1,-2.4,.55,-2.6,'#FF2E63');box(g,1.3,.55,1,-2.4,1.1,-2.6,'#7dd7ff',.4);
  cyl(g,.34,.34,.22,-3.2,.34,-2,'#14102a').rotation.x=Math.PI/2;cyl(g,.34,.34,.22,-1.6,.34,-2,'#14102a').rotation.x=Math.PI/2;
  sph(g,.2,-1.25,.62,-2,'#FFE94D',.9);}
@@ -75,7 +78,13 @@ for(let i=0;i<36;i++){const a=i/36*Math.PI*2;const l=box(lines,.045,1.2,.03,Math
  const cols=['#FF2E63','#00B4D8','#FFE600','#9BE15D','#FF8FB5'];
  for(let s=0;s<3;s++){box(g,6.8,.12,.7,0,.75+s*1.35,-3.1,'#7A4A21');
   for(let i=0;i<11;i++)box(g,.42,1.05,.55,-3+i*.6,1.32+s*1.35,-3.1,cols[(i+s)%5])}}
-const cards=[];for(let i=0;i<9;i++){const c=box(scene,.62,.8,.04,-2.6+i*.62,4.6,-1.7,'#ffffff',.15);cards.push(c);c.visible=false}
+const cards=[];
+for(let i=0;i<9;i++){const c=new THREE.Group();
+ box(c,.4,.5,.035,0,0,0,'#ffffff',.12);               // lembar kalender kecil
+ box(c,.4,.11,.045,0,.195,.004,'#FF2E63',.3);          // kepala merah kalender
+ for(let r=0;r<3;r++)for(let col=0;col<4;col++)          // titik tanggal
+  box(c,.05,.05,.045,-.13+col*.09,.06-r*.11,.006,(r*4+col===i)?'#FF2E63':'#8A93B8',.25);
+ c.position.set(-2.6+i*.62,4.6,-1.7);scene.add(c);cards.push(c);c.visible=false}
 // 7 office desk
 {const g=newSet();box(g,7.5,5,.15,0,2.5,-3.6,'#FFF3C4');box(g,2.2,1.6,.1,-2.2,3,-3.45,'#BFE9FF',.3);
  box(g,3,.16,1.4,.9,.95,-1.9,'#B07D4F');box(g,.16,.95,1.2,-.1,.48,-1.9,'#8A5A33');box(g,.16,.95,1.2,3.1,.48,-1.9,'#8A5A33');
@@ -162,9 +171,9 @@ const BEATS=[
  [11.8,'KOPI LAGI!','matahari terbit, belum tidur',-.45,.15,'drink','#23214F','#3A3566',.15,1.75,2.45,'#FFB703',2,1.12,1.6,0],
  [13.91,'MELEK 17 JAM','refleks anjlok parah',-.25,.75,'wobble','#FFE1B0','#3E3E52',.9,1.25,3.3,'#FF7A00',3,1,1.2,0],
  [15.9,'REFLEKS\nANJLOK!','jarum masuk zona merah',-.75,.2,'shake','#FFE1B0','#3E3E52',-.15,1.8,2.6,'#FF2E63',3,1.05,1.6,0],
- [17.8,'MELEK 24 JAM!','tangan tergelincir dari setir',-.5,.1,'impact','#FF5A5A','#26262E',.25,1.7,2.35,'#14102a',4,1.12,1.6,0],
- [19.8,'SETARA DILARANG\nMENYETIR!','kepala mengangguk sendiri',-.55,.05,'nod','#FF5A5A','#26262E',-.2,1.8,2.5,'#14102a',4,1.1,1.65,0],
- [21.83,'264 JAM','kalender menimbun badannya',-.35,.35,'buried','#D8C7FF','#6B4FA1',.1,1.7,3.1,'#7A4FD0',5,1,1.25,-.55],
+ [17.8,'MELEK 24 JAM!','',-.45,.1,'impact','#FF5A5A','#26262E',-.05,1.68,3.45,'#14102a',4,1.05,1.5,0],
+ [19.8,'SETARA DILARANG\nMENYETIR!','',-.45,.05,'nod','#FF5A5A','#26262E',-.05,1.72,3.45,'#14102a',4,1.05,1.52,0],
+ [21.83,'264 JAM','',-.35,.35,'buried','#D8C7FF','#6B4FA1',.1,1.7,3.35,'#7A4FD0',5,1,1.3,-.28],
  [24.6,'11 HARI PENUH!','Randy Gardner, 1964',-.4,.15,'jump','#D8C7FF','#6B4FA1',.5,1.5,3.8,'#7A4FD0',5,1,1.3,0],
  [27.35,'BERHENTI\nDI 65','lupa tugas hitung mundurnya',-.6,.1,'shake','#FFF3C4','#D9B380',-.1,1.85,2.45,'#FFB703',6,1.12,1.65,0],
  [29.4,'65... 65... 65','otaknya macet di angka itu',-.5,.3,'faceplant','#FFF3C4','#D9B380',.7,1.35,2.9,'#FFB703',6,1,1.05,-.15],
@@ -179,15 +188,19 @@ const bigEl=document.getElementById('big'),subEl=document.getElementById('sub');
 function beatAt(t){let b=BEATS[0],i=0;BEATS.forEach((x,j)=>{if(t>=x[0]){b=x;i=j}});return[b,i]}
 function update(t){
  const[beat,bi]=beatAt(t),bt=t-beat[0];
- bigEl.innerText=beat[1];subEl.innerText=beat[2];
- bigEl.style.textShadow=`5px 5px 0 ${beat[12]},-2px -2px 0 #14102a,2px -2px 0 #14102a,-2px 2px 0 #14102a`;
+ bigEl.innerText=beat[1];subEl.innerText='';subEl.style.display='none'; // pill catatan aksi storyboard DIHAPUS dari render (acc deaji 2026-12-18 09:45)
+ bigEl.style.textShadow=`5px 5px 0 ${beat[11]},-2px -2px 0 #14102a,2px -2px 0 #14102a,-2px 2px 0 #14102a`;
  const pop=1+.18*Math.exp(-bt*7);bigEl.style.transform=`scale(${pop}) rotate(${-1.5*Math.exp(-bt*5)}deg)`;bigEl.style.transformOrigin='left top';
  scene.background.set(beat[6]);floor.material=mat(beat[7]);
  sets.forEach((g,i)=>g.visible=i===beat[12]);
  clouds.forEach((cl,i)=>{cl.visible=[1,8,9,10].includes(beat[12]);cl.position.x=-5+i*2+Math.sin(t*.15+i)*.4});
  points.visible=[1,8,9].includes(beat[12]);points.rotation.y=t*.04;points.position.y=-((t*.35)%1.2);
  lines.visible=bi===8||bi===9;lines.rotation.z=t*.18;lines.scale.setScalar(1+.12*Math.sin(t*22));
- cards.forEach((c,i)=>{c.visible=bi===10||bi===11;const lt=ss(21.9+i*.28,23.4+i*.28,t);c.position.set(-1.05+(i%3)*.62,lerp(4.8,.72+Math.floor(i/3)*.34,lt),.62);c.rotation.z=lt*(i%2?.5:-.4)});
+ cards.forEach((c,i)=>{c.visible=bi===10||bi===11;const lt=ss(21.9+i*.16,22.85+i*.16,t);
+  // mendarat sebagai tumpukan di KIRI/KANAN kaki teknisi (x hero -.35), tidak menutup badan
+  const side=i%2?1:-1,col=Math.floor(i/2)%2,row=Math.floor(i/4);
+  const tx=-.35+side*(.78+col*.42),ty=.34+row*.3;
+  c.position.set(lerp(tx+(side*.5),tx,lt),lerp(4.6,ty,lt),-1.0);c.rotation.z=lt*(i%2?.28:-.22)});
  sweats.forEach((d,i)=>{const on=bi===6||bi===7||bi===8;d.visible=on;
   if(on){const a=t*5+i*2.1;d.position.set(beat[3]+Math.sin(a)*.36,2+Math.cos(a*1.3)*.18,.8);d.rotation.z=Math.sin(a)*.5}});
  batt.visible=bi===3||bi===15;const bl=bi===15?4:Math.max(1,4-Math.floor(bt*1.4));
