@@ -106,6 +106,26 @@ const cards=[];for(let i=0;i<9;i++){const c=box(scene,.62,.8,.04,-2.6+i*.62,4.6,
  cyl(g,1.7,1.7,.06,0,.03,-.8,'#FF8FB5');}
 const sweats=[];for(let i=0;i<3;i++){const d=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,12),basic('#4DC9FF'));d.rotation.x=Math.PI;scene.add(d);sweats.push(d)}
 
+
+// ECU props: battery bars, passing car, gauge needle, signal X
+const batt=new THREE.Group();scene.add(batt);
+box(batt,1.5,.62,.12,0,0,0,'#14102a');box(batt,.16,.34,.12,.84,0,0,'#14102a');
+const battBars=[];for(let i=0;i<4;i++)battBars.push(box(batt,.3,.42,.14,-.52+i*.35,0,.02,'#00E676',.6));
+batt.position.set(.45,2.3,-1.2);batt.visible=false;
+const carPass=new THREE.Group();scene.add(carPass);
+box(carPass,2.6,.7,1.1,0,.55,0,'#FF2E63');box(carPass,1.4,.6,1,0,1.15,0,'#7dd7ff',.4);
+cyl(carPass,.36,.36,.24,-.85,.36,.55,'#14102a').rotation.x=Math.PI/2;cyl(carPass,.36,.36,.24,.85,.36,.55,'#14102a').rotation.x=Math.PI/2;
+sph(carPass,.22,1.35,.62,.4,'#FFE94D',.9);carPass.visible=false;
+const gauge=new THREE.Group();scene.add(gauge);
+tor(gauge,.85,.13,0,0,0,'#14102a');cyl(gauge,.76,.76,.09,0,0,-.03,'#ffffff').rotation.x=Math.PI/2;
+for(let i=0;i<7;i++){const a=Math.PI*(.85-i*.28);box(gauge,.09,.3,.05,Math.cos(a)*.58,Math.sin(a)*.58,.04,i<2?'#00E676':i<5?'#FFB703':'#FF2E63',.5).rotation.z=a-Math.PI/2}
+const needle=box(gauge,.09,.68,.05,0,0,.07,'#FF2E63',.4);needle.geometry.translate(0,.26,0);
+gauge.position.set(.75,2.15,-1.5);gauge.visible=false;
+const sigX=new THREE.Group();scene.add(sigX);
+for(let i=0;i<3;i++)tor(sigX,.28+i*.26,.045,0,0,0,'#00B4D8',.6);
+const x1=box(sigX,1.5,.16,.06,0,0,.1,'#FF2E63',.6);x1.rotation.z=.7;const x2=box(sigX,1.5,.16,.06,0,0,.1,'#FF2E63',.6);x2.rotation.z=-.7;
+sigX.position.set(.72,2.62,-1.3);sigX.scale.setScalar(.8);sigX.visible=false;
+
 // technician (same approved model/fist/gait)
 const heroGroup=new THREE.Group();scene.add(heroGroup);
 let bones={},rest={},ready=false;window.__ready=false;
@@ -132,19 +152,28 @@ const FOOT=[[0,-12],[.1,0],[.4,0],[.5,16],[.6,34],[.73,14],[.87,-2],[1,-12]];
 function curve(p,k){p=((p%1)+1)%1;for(let i=0;i<k.length-1;i++){const[a,va]=k[i],[b,vb]=k[i+1];
  if(p>=a&&p<=b){const u=(p-a)/(b-a),w=u*u*(3-2*u);return(va+(vb-va)*w)*D2R}}return k[0][1]*D2R}
 
-// beats: t,big,sub,heroX,faceY,pose,bg,floor,camX,camY,camZ,shadow
+// SHOTS pendekatan A: ECU/eskalasi/interaksi. t,big,sub,heroX,faceY,pose,bg,floor,camX,camY,camZ,shadow,set,heroScale,lookY,heroY
 const BEATS=[
- [0,'STOP! SKIP\nVIDEO INI!','melek terus tanpa ngantuk · 03.00',-.35,.15,'pump','#FFD9A0','#C98A5A',-.5,1.05,4.1,'#FF2E63'],
- [4.3,'SINYAL NGANTUK\nHILANG!','kebutuhan tidur tetap sama',-.8,1.05,'walk','#BFE9FF','#7AC74F',1.6,1.7,4.8,'#00B4D8'],
- [9.63,'MAIN HAPE\nSAMPAI TERBIT','warung kopi semalaman',-.7,.35,'coffee','#23214F','#3A3566',-1.7,2.3,4.4,'#7A4FD0'],
- [13.91,'MELEK 17 JAM','refleks anjlok parah',-.6,.75,'wobble','#FFE1B0','#3E3E52',1.8,1.35,4.6,'#FF7A00'],
- [17.8,'MELEK 24 JAM!','setara dilarang menyetir',-.55,.1,'impact','#FF5A5A','#26262E',-.4,1.25,3.9,'#14102a'],
- [21.83,'264 JAM','11 hari penuh · 1964',-.7,.8,'tired','#D8C7FF','#6B4FA1',2,2,5.1,'#7A4FD0'],
- [27.35,'BERHENTI\nDI 65','lupa tugasnya sendiri',-.75,.2,'shake','#FFF3C4','#D9B380',-1.2,2.15,4.3,'#FFB703'],
- [31.1,'TIDUR 14 JAM\n46 MENIT','sekali jalan',-1.15,.15,'lie','#16295C','#24365E',.6,1.6,5.6,'#3D5AFE'],
- [34.71,'KANTUK = ALARM','kebutuhan tetap 7-9 jam',-.3,.1,'jump','#FFC7D9','#C0392B',-.6,.95,4.3,'#FF8FB5'],
- [40,'KAMU TIDUR\nJAM BERAPA?','tulis di komentar',0,0,'point','#C8F2C8','#58C24A',.7,1.6,3.5,'#2FA84F'],
- [43.3,'SEHARI JADI\n48 JAM?','episode berikutnya',-.25,0,'wave','#FFE600','#58C24A',0,1.9,5.2,'#FF2E63'],
+ [0,'STOP! SKIP\nVIDEO INI!','melek terus tanpa ngantuk',.15,.1,'smash','#FFD9A0','#C98A5A',.35,1.55,2.15,'#FF2E63',0,1.15,1.55,0],
+ [2.2,'03.00!','alarm dihantam, tetap melek',-.25,.05,'pump','#FFD9A0','#C98A5A',-.15,1.7,2.5,'#FF2E63',0,1.1,1.65,0],
+ [4.3,'SINYAL NGANTUK\nHILANG!','kebutuhan tidur tetap sama',-.55,.25,'shake','#BFE9FF','#7AC74F',-.2,1.85,2.7,'#00B4D8',1,1.05,1.7,0],
+ [6.5,'BATERAI TUBUH\nTETAP TURUN','sinyalnya saja yang mati',-.75,1.05,'walk','#BFE9FF','#7AC74F',1.5,1.45,3.4,'#00B4D8',1,1,1.25,0],
+ [9.63,'MAIN HAPE\nSAMPAI TERBIT','malam pertama santai saja',-.7,.3,'coffee','#23214F','#3A3566',-1.35,1.9,2.9,'#7A4FD0',2,1,1.55,0],
+ [11.8,'KOPI LAGI!','matahari terbit, belum tidur',-.45,.15,'drink','#23214F','#3A3566',.15,1.75,2.45,'#FFB703',2,1.12,1.6,0],
+ [13.91,'MELEK 17 JAM','refleks anjlok parah',-.25,.75,'wobble','#FFE1B0','#3E3E52',.9,1.25,3.3,'#FF7A00',3,1,1.2,0],
+ [15.9,'REFLEKS\nANJLOK!','jarum masuk zona merah',-.75,.2,'shake','#FFE1B0','#3E3E52',-.15,1.8,2.6,'#FF2E63',3,1.05,1.6,0],
+ [17.8,'MELEK 24 JAM!','tangan tergelincir dari setir',-.5,.1,'impact','#FF5A5A','#26262E',.25,1.7,2.35,'#14102a',4,1.12,1.6,0],
+ [19.8,'SETARA DILARANG\nMENYETIR!','kepala mengangguk sendiri',-.55,.05,'nod','#FF5A5A','#26262E',-.2,1.8,2.5,'#14102a',4,1.1,1.65,0],
+ [21.83,'264 JAM','kalender menimbun badannya',-.35,.35,'buried','#D8C7FF','#6B4FA1',.1,1.7,3.1,'#7A4FD0',5,1,1.25,-.55],
+ [24.6,'11 HARI PENUH!','Randy Gardner, 1964',-.4,.15,'jump','#D8C7FF','#6B4FA1',.5,1.5,3.8,'#7A4FD0',5,1,1.3,0],
+ [27.35,'BERHENTI\nDI 65','lupa tugas hitung mundurnya',-.6,.1,'shake','#FFF3C4','#D9B380',-.1,1.85,2.45,'#FFB703',6,1.12,1.65,0],
+ [29.4,'65... 65... 65','otaknya macet di angka itu',-.5,.3,'faceplant','#FFF3C4','#D9B380',.7,1.35,2.9,'#FFB703',6,1,1.05,-.15],
+  [31.1,'TIDUR 14 JAM\n46 MENIT','sekali jalan, tanpa bangun',-1.35,.15,'lie','#16295C','#24365E',.35,1.45,3.6,'#3D5AFE',7,1.05,1.0,0],
+ [34.71,'KANTUK = ALARM','baterai tubuh penuh lagi',-.35,.05,'stretch','#FFC7D9','#C0392B',-.1,1.75,2.6,'#FF8FB5',8,1.1,1.6,0],
+ [37.2,'7-9 JAM','kebutuhan dewasa tetap segitu',-.3,.1,'jump','#FFC7D9','#C0392B',-.7,1.15,4.6,'#FF8FB5',8,1,1.35,0],
+ [40,'KAMU TIDUR\nJAM BERAPA?','tulis di komentar',0,0,'point','#C8F2C8','#58C24A',.35,1.75,2.55,'#2FA84F',9,1.15,1.65,0],
+ [43.3,'SEHARI JADI\n48 JAM?','episode berikutnya',-.3,.55,'walk','#FFE600','#58C24A',1.2,1.5,3.9,'#FF2E63',10,1,1.3,0],
+ [45.6,'48 JAM?','alarm berikutnya menunggu',.15,.1,'smash','#FFD9A0','#C98A5A',.35,1.55,2.15,'#FF2E63',0,1.15,1.55,0],
 ];
 const bigEl=document.getElementById('big'),subEl=document.getElementById('sub');
 function beatAt(t){let b=BEATS[0],i=0;BEATS.forEach((x,j)=>{if(t>=x[0]){b=x;i=j}});return[b,i]}
@@ -154,13 +183,18 @@ function update(t){
  bigEl.style.textShadow=`5px 5px 0 ${beat[12]},-2px -2px 0 #14102a,2px -2px 0 #14102a,-2px 2px 0 #14102a`;
  const pop=1+.18*Math.exp(-bt*7);bigEl.style.transform=`scale(${pop}) rotate(${-1.5*Math.exp(-bt*5)}deg)`;bigEl.style.transformOrigin='left top';
  scene.background.set(beat[6]);floor.material=mat(beat[7]);
- sets.forEach((g,i)=>g.visible=i===bi);
- clouds.forEach((cl,i)=>{cl.visible=[1,8,9,10].includes(bi);cl.position.x=-5+i*2+Math.sin(t*.15+i)*.4});
- points.visible=[1,8,9].includes(bi);points.rotation.y=t*.04;points.position.y=-((t*.35)%1.2);
- lines.visible=bi===4;lines.rotation.z=t*.18;lines.scale.setScalar(1+.12*Math.sin(t*22));
- cards.forEach((c,i)=>{c.visible=bi===5;const lt=ss(21.9+i*.45,24.6+i*.45,t);c.position.y=lerp(4.8,.5,lt);c.rotation.z=lt*(i%2?.5:-.4)});
- sweats.forEach((d,i)=>{const on=bi===3||bi===4;d.visible=on;
+ sets.forEach((g,i)=>g.visible=i===beat[12]);
+ clouds.forEach((cl,i)=>{cl.visible=[1,8,9,10].includes(beat[12]);cl.position.x=-5+i*2+Math.sin(t*.15+i)*.4});
+ points.visible=[1,8,9].includes(beat[12]);points.rotation.y=t*.04;points.position.y=-((t*.35)%1.2);
+ lines.visible=bi===8||bi===9;lines.rotation.z=t*.18;lines.scale.setScalar(1+.12*Math.sin(t*22));
+ cards.forEach((c,i)=>{c.visible=bi===10||bi===11;const lt=ss(21.9+i*.28,23.4+i*.28,t);c.position.set(-1.05+(i%3)*.62,lerp(4.8,.72+Math.floor(i/3)*.34,lt),.62);c.rotation.z=lt*(i%2?.5:-.4)});
+ sweats.forEach((d,i)=>{const on=bi===6||bi===7||bi===8;d.visible=on;
   if(on){const a=t*5+i*2.1;d.position.set(beat[3]+Math.sin(a)*.36,2+Math.cos(a*1.3)*.18,.8);d.rotation.z=Math.sin(a)*.5}});
+ batt.visible=bi===3||bi===15;const bl=bi===15?4:Math.max(1,4-Math.floor(bt*1.4));
+ battBars.forEach((b,i)=>{b.visible=i<bl;b.material=mat(bi===15?'#00E676':i<2?'#FF2E63':'#FFB703',.6)});
+ sigX.visible=bi===2;sigX.rotation.z=Math.sin(t*6)*.06;
+ gauge.visible=bi===7;needle.rotation.z=lerp(2.2,-2.2,ss(15.9,17.4,t));
+ carPass.visible=bi===6;if(bi===6){const cp=ss(14.6,15.7,t);carPass.position.set(lerp(-4.5,4.5,cp),0,.9);carPass.rotation.y=0}
  if(!ready)return;
  for(const n in bones)bones[n].quaternion.copy(rest[n]);
  const pose=beat[5];
@@ -174,14 +208,19 @@ function update(t){
  const jump=pose==='jump'?Math.abs(Math.sin(bt*3.4))*.34:0;
  const wob=pose==='wobble'?Math.sin(t*3.2)*.1:0;
  rot('Hips',pose==='tired'?.16:.05*walkAmp,-.1*Math.cos(phase*Math.PI*2)*walkAmp,wob);
- rot('Spine',pose==='impact'?.22:pose==='shake'||pose==='tired'?.2:.04,pose==='shake'?Math.sin(t*7)*.16:0,wob*.6);
- rot('Head',pose==='coffee'?.38:pose==='impact'||pose==='shake'||pose==='tired'?.32:-.05,pose==='shake'?Math.sin(t*7)*.3:0,wob);
+ rot('Spine',pose==='faceplant'?.75:pose==='buried'?.35:pose==='impact'?.22:pose==='shake'||pose==='tired'?.2:.04,pose==='shake'?Math.sin(t*7)*.16:0,wob*.6);
+ rot('Head',pose==='nod'?.45+Math.sin(t*4.5)*.28:pose==='faceplant'?.7:pose==='coffee'?.38:pose==='impact'||pose==='shake'||pose==='tired'?.32:-.05,pose==='shake'?Math.sin(t*7)*.3:0,wob);
  const arm=(side,px,pz,pe,py=0)=>{const b=bones[side+'UpperArm'];if(!b)return;
   b.quaternion.copy(rest[side+'UpperArm']);b.rotateZ(pz);b.rotateX(px);
   const lb=bones[side+'LowerArm'];lb.quaternion.copy(rest[side+'LowerArm']);lb.rotateY(py);
   lb.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pe))};
  const osc=Math.sin(t*Math.PI*3.2)*.16;
- if(pose==='pump'||pose==='jump'){arm('Left',-.15,-1.38,-.85,-.5);arm('Right',-1.95+osc,.22,-.12,2.0)}
+ if(pose==='smash'){arm('Left',-.15,-1.38,-.85,-.5);arm('Right',-2.5+Math.sin(Math.min(bt*5,Math.PI))*.9,.15,-.1,2.0)}
+ else if(pose==='drink'){arm('Left',-.3,-1.2,-.6,-.5);arm('Right',-1.15,.55,-2.15,1.5)}
+ else if(pose==='stretch'){arm('Left',-2.35,-.45,-.2,-.5);arm('Right',-2.35,.45,-.2,2.0)}
+ else if(pose==='buried'||pose==='faceplant'){arm('Left',-.9,-1.5,-.3);arm('Right',-.9,1.5,-.3)}
+ else if(pose==='nod'){arm('Left',-.85,-.8,-1.2,-.6);arm('Right',-.85,.8,-1.2,1.4)}
+ else if(pose==='pump'||pose==='jump'){arm('Left',-.15,-1.38,-.85,-.5);arm('Right',-1.95+osc,.22,-.12,2.0)}
  else if(pose==='impact'){arm('Left',-.2,-1.35,-.8,-.4);arm('Right',-1.55,.1,-.08,1.9)}
  else if(pose==='coffee'){arm('Left',-.85,-.7,-1.5,-.7);arm('Right',-.65,.95,-1.15,1.2)}
  else if(pose==='point'){arm('Left',-.15,-1.38,-.85,-.5);arm('Right',-1.45,.35,-.1,1.85)}
@@ -192,14 +231,16 @@ function update(t){
  applyFists();
  const lie=pose==='lie'?ss(31.1,31.9,t)*(1-ss(33.9,34.7,t)):0;
  const zig=pose==='wobble'?Math.sin(t*2.4)*.35:0;
- heroGroup.position.set(beat[3]+zig,bob+jump+lie*.78,.35);
+ const squash=pose==='faceplant'?1-.16*Math.sin(Math.min(bt*6,Math.PI)):pose==='smash'?1-.08*Math.sin(Math.min(bt*5,Math.PI)):1;
+ heroGroup.scale.set(beat[13]/Math.sqrt(squash),beat[13]*squash,beat[13]);
+ heroGroup.position.set(beat[3]+zig,bob+jump+lie*.78+beat[15],.35);
  heroGroup.quaternion.setFromEuler(new THREE.Euler(0,beat[4],0))
   .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,-lie*Math.PI/2)));
  const push=1-.09*ss(beat[0],beat[0]+3,t);
- const shake=bi===4&&bt<.45?Math.sin(t*90)*.05:0;
+ const shake=(bi===8&&bt<.6)||(bi===0&&bt<.35)?Math.sin(t*90)*.05:0;
  camera.position.set(beat[8]+Math.sin(t*.3)*.18+shake,beat[9],beat[10]*push);
- camera.lookAt(beat[3]*.25,1.18,.1);
- camera.rotation.z+=pose==='wobble'?.05:bi===6?-.04:0;
+ camera.lookAt(beat[3]*.35,beat[14],.1);
+ camera.rotation.z+=pose==='wobble'?.06:bi===12?-.05:0;
 }
 const TOFF=parseFloat(new URLSearchParams(location.search).get('toff')||'0');
 window.__recordFrame=t=>{update(t+TOFF);renderer.render(scene,camera)};
