@@ -1,89 +1,96 @@
-// Seri Waktu #2 REMAKE TOPIK — dunia interior malam / ruang kontrol tubuh.
-// Anti-template: nol alarm/warung/zebra/setir/kalender/atap/sakura/gerbang.
-// Timing + audio + subtitle lama persis (47,20 dtk).
+// Seri Waktu #3 REMAKE TOPIK — dunia eksterior hari panjang / matahari lambat.
+// Anti-template: nol set/properti sama dengan W2 remake, nol alarm/warung/
+// zebra/setir/kalender/faceplant kantor/sakura. Timing+audio+subs lama persis.
 import * as K from './kit.js';
 window.__record = new URLSearchParams(location.search).has('record');
 const style = document.createElement('style'); style.textContent = K.ANIME_CSS; document.head.appendChild(style);
 const stage = K.createStage(document.getElementById('gl'));
 const sets = K.buildSets(stage.scene);
 const hero = K.loadTechnician(stage.scene, './technician.glb');
-const lines = K.makeSpeedLines(); lines.scale.setScalar(.55); lines.position.set(-.3,-.55,.4); stage.scene.add(lines);
+const lines = K.makeSpeedLines(); lines.scale.setScalar(.55); lines.position.set(-.2,-.55,.4); stage.scene.add(lines);
+const sweat = K.makeSweatDrops(); sweat.drops.forEach(d => stage.scene.add(d));
 const P = {};
 const put = (key, obj, x, y, z, s = 1) => { obj.position.set(x, y, z);
   obj.scale.setScalar(s); obj.visible = false; stage.scene.add(obj); P[key] = obj; return obj; };
-put('cable', K.makeSignalCable(), .2, 1.86, -1.0, .58);
-put('eye', K.makeEye(), .28, 2.26, -1.3, .46);
-put('signal', K.makeSignalX(), .34, 2.24, -1.3, .4);
-put('brain', K.makeBrain(), .27, 2.12, -1.2, .46);
-put('gauge', K.makeGauge(), .27, 1.98, -1.35, .48);
-put('phone', K.makePhone(), .36, 1.82, -1.1, .56);
-put('exclaim', K.makeExclaim(), .62, 2.55, -.8, .6);
-put('heart', K.makeHeart(), .58, 1.22, -.95, .44);
-put('dizzy', K.makeDizzyStars(), -.34, 2.24, .55, .48);
-put('book', K.makeBook('#7A4FD0'), .16, 1.72, -1.05, .56);
-put('chart', K.makeChart(), .3, 2.02, -1.3, .56);
-put('question', K.makeQuestionMarks(), .28, 2.1, -.9, .44);
-put('zzz', K.makeZzz(), -.15, 1.95, .3, .72);
-put('bolt', K.makeLightning(), .64, 2.48, -.95, .48);
-put('burst', K.makeImpactBurst('#FFE600'), -.25, 1.15, -1.6, 1.5);
-// Overlay tint malam: set kit terang ditint indigo/teal/merah agar dunia
-// interior malam terbaca (backdrop di belakang z=-2.95, hero/properti di depan).
-const tint = K.box(stage.scene, 11, 6.5, .02, 0, 2.4, -2.95, '#1b1748');
-tint.material = K.basic('#1b1748'); tint.material.transparent = true;
-tint.material.opacity = .52; tint.material.depthWrite = false;
-tint.castShadow = tint.receiveShadow = false;
-const TINTS = { deepNight: ['#141038', .62], night: ['#1b1748', .58],
-  dream: ['#2a1a5e', .55], danger: ['#5e1020', .52] };
+put('sun', K.makeSunDisc(.42), .38, 2.35, -1.8, 1);
+put('umbrella', K.makeUmbrella('#FF2E63'), .52, 1.55, -1.5, .72);
+put('stopwatch', K.makeStopwatch(), .36, 2.05, -1.2, .62);
+put('backpack', K.makeBackpack('#FF7A00'), .6, 1.28, -1.25, .5);
+put('globe', K.makeGlobe(), .38, 2.0, -1.2, .68);
+put('bag', K.makeShoppingBag(), .42, 1.7, -1.05, .66);
+put('confetti', K.makeConfetti(), 0, 0, 0);
+put('planet', K.makePlanet('#A626FF'), .28, 2.18, -1.3, .54);
+put('rocket', K.makeRocket(), .56, 1.4, -1.2, .47);
+put('dumbbell', K.makeDumbbell(), .38, 1.95, -1.15, .78);
+put('arrow', K.makeArrowUp('#FF7A00'), .6, 2.4, -1.0, .54);
+put('bottle', K.makeBottle('#FFB703'), .38, 1.85, -1.05, .66);
+put('shadow', K.makeLongShadow(), -.55, .04, .55, 1);
+put('bus', K.makeBus('#00B4D8'), .62, 1.0, -1.55, .56);
+put('moon', K.makeMoon(), .42, 2.4, -1.6, .85);
+put('wind', K.makeWindLines(), 0, 0, 0);
+put('sparkles', K.makeSparkles(), 0, 0, 0);
+put('burst', K.makeImpactBurst('#FF7A00'), -.15, 1.35, -1.6, 1.45);
 const bigEl = document.getElementById('big');
 // [start,set,pose,shot,heroX,faceY,big,shadow,props,mood]
 const BEATS = [
- [0,'clinic','point','cu',-.12,.18,'STOP! SKIP\nVIDEO INI!','#FF2E63','cable,eye,bolt','deepNight'],
- [2.2,'workshop','point','cu',-.48,.12,'MELEK TERUS\nTANPA NGANTUK!','#00B4D8','signal,cable','night'],
- [4.3,'clinic','shake','ecu',-.34,.15,'SINYAL NGANTUK\nHILANG!','#FF2E63','brain,signal','deepNight'],
- [6.5,'library','walk','medium',-.55,.55,'KEBUTUHAN TIDUR\nTETAP SAMA!','#00B4D8','gauge','dream'],
- [9.63,'livingRoom','think','medium',-.5,.18,'MALAM PERTAMA\nSANTAI AJA','#7A4FD0','phone','night'],
- [11.8,'livingRoom','tired','cu',-.5,.1,'SAMPAI MATAHARI\nTERBIT LAGI','#FFB703','eye','night'],
- [13.91,'office','wobble','medium',-.38,.35,'MELEK\n17 JAM','#FF7A00','gauge','deepNight'],
- [15.9,'office','shake','ecu',-.34,.15,'REFLEKS\nANJLOK!','#FF2E63','gauge,heart','danger'],
- [17.8,'clinic','fall','wide',-1.0,.2,'MELEK 24 JAM!\nREFLEKS RUNTUH','#14102a','gauge,lines,burst','danger'],
- [19.8,'station','nod','cu',-.5,.08,'SETARA DILARANG\nMENYETIR!','#FF2E63','eye,dizzy','deepNight'],
- [21.83,'classroom','point','medium',-.55,.2,'1964\nRANDY GARDNER','#7A4FD0','book,brain','dream'],
- [24.6,'classroom','jump','medium',-.5,.12,'264 JAM\n11 HARI!','#FF2E63','chart','dream'],
- [27.35,'library','think','ecu',-.34,.2,'HITUNG MUNDUR\nLUPA...','#00B4D8','brain,question','dream'],
- [29.4,'library','shake','cu',-.5,.15,'BERHENTI\nDI 65','#FFB703','brain,dizzy','night'],
- [31.1,'bedroomNight','lie','wide',-1.1,.15,'TIDUR 14 JAM\n46 MENIT','#3D5AFE','zzz','deepNight'],
- [34.71,'workshop','point','cu',-.3,.18,'KANTUK = SINYAL\nTUBUH','#00E676','cable','night'],
- [37.2,'clinic','jump','cu',-.5,.08,'DEWASA TETAP\n7-9 JAM','#00E676','gauge','dream'],
- [40,'station','point','cu',-.25,.05,'KAMU TIDUR\nJAM BERAPA?','#00B4D8','question','deepNight'],
- [43.3,'workshop','walk','medium',-.55,.55,'SEHARI JADI\n48 JAM?','#FFB703','cable,bolt','night'],
- [45.6,'clinic','point','cu',-.12,.18,'48 JAM?','#FF2E63','cable,eye,bolt','deepNight'],
+ [0,'beach','jump','cu',-.3,.1,'STOP! SKIP\nVIDEO INI!','#FF2E63','sun,umbrella','beach'],
+ [1.8,'beach','dance','cu',-.42,.08,'HARI\nDOBEL!','#FFB703','sun,umbrella','dusk'],
+ [3.35,'city','walk','medium',-.55,.55,'SEHARI\n48 JAM','#FF7A00','stopwatch,backpack','city'],
+ [5.25,'farm','point','cu',-.45,.1,'BADANMU\nTETAP 24','#2FA84F','globe,sun','farm'],
+ [7.68,'mountain','walk','wide',-.6,.7,'TERBIT\nJAM 6','#FFB703','sun,shadow','mountain'],
+ [11.18,'market','walk','medium',-.5,.2,'DUA SHIFT','#FF7A00','bag,confetti','market'],
+ [14.03,'space','shake','ecu',-.34,.15,'SIRKADIAN\n24,2 JAM','#7A4FD0','planet,rocket','space'],
+ [16.95,'city','wobble','medium',-.35,.35,'JAM KE-30\nLANGIT TERANG','#FF7A00','sun,shadow','dusk'],
+ [18.85,'beach','nod','cu',-.34,.08,'MATA MAKSA\nMEREM!','#FFB703','umbrella,sun','beach'],
+ [21.04,'gym','point','medium',-.5,.12,'ADENOSIN\nMENUMPUK','#FF2E63','dumbbell,arrow','gym'],
+ [23.95,'market','drink','ecu',-.34,.12,'KOPI MENUTUPI\nSINYAL','#FFB703','bottle,wind','market'],
+ [26.85,'farm','lie','wide',-1.1,.15,'TIDUR\nDEWASA','#2FA84F','backpack,sun','farm'],
+ [29.55,'mountain','jump','cu',-.42,.08,'7-9 JAM','#FF8FB5','sun','mountain'],
+ [31.08,'gym','impact','medium',-.5,.12,'MELEK\n40 JAM!','#14102a','dumbbell,lines,burst','gym'],
+ [33.75,'gym','fall','wide',-1.0,.2,'REFLEKS\nHANCUR','#FF2E63','dumbbell','gym'],
+ [35.35,'city','run','medium',-.6,.65,'TIDUR 2x\nTERPOTONG','#00B4D8','backpack,bus','city'],
+ [38.55,'space','jump','wide',-.45,.1,'MALAM 24 JAM\nGELAP','#3D5AFE','moon','space'],
+ [41.95,'mountain','tired','cu',-.45,.15,'CAPEKNYA\nDOBEL!','#FF7A00','sun','dusk'],
+ [45.4,'beach','point','cu',-.2,.05,'PILIH YANG\nMANA?','#00B4D8','umbrella,sparkles','beach'],
+ [48.65,'beach','jump','cu',-.3,.1,'WAKTU BERHENTI\n10 MENIT?','#FF2E63','sun,umbrella','beach'],
 ];
-const TOTAL = 47.2;
+const TOTAL = 52.3;
 window.__ready = false; hero.onReady = () => { window.__ready = true; };
 function update(t) {
   let bi = 0; BEATS.forEach((b, i) => { if (t >= b[0]) bi = i; });
   const [start, setId, pose, shot, heroX, faceY, big, shadow, prop, mood] = BEATS[bi];
   const bt = t - start;
   const def = sets.show(stage, setId);
-  stage.setMood(mood); // palet indigo-teal-merah mengunci dunia malam
-  const [tc, to] = TINTS[mood] || TINTS.night;
-  tint.material.color.set(tc); tint.material.opacity = to;
-  stage.updateAmbient(t, { clouds: false, sakura: false });
-  K.setBigText(bigEl, big, shadow, bt);
+  stage.setMood(mood);
+  stage.updateAmbient(t, { clouds: !!def.clouds, sakura: false });
+  let label = big, labelBt = bt;
+  if (bi === 4 && bt > 1.7) { label = 'TERBENAM\nBESOKNYA'; labelBt = bt - 1.6; }
+  if (bi === 5 && bt > 1.4) { label = 'MAIN LEBIH\nLAMA'; labelBt = bt - 1.3; }
+  K.setBigText(bigEl, label, shadow, labelBt);
   const on = new Set((prop || '').split(',').filter(Boolean));
   for (const [k, o] of Object.entries(P)) { o.visible = on.has(k);
     if (o.visible && o.userData.update) o.userData.update(t); }
-  lines.visible = on.has('lines'); lines.position.y = pose === 'fall' ? -1.35 : -.55;
-  if (lines.visible) lines.userData.update(t);
-  if (P.cable.visible) P.cable.userData.setGap(bi === 15 ? Math.max(0, 1 - bt * 1.4) : 1);
-  if (P.signal.visible) P.signal.rotation.z = Math.sin(t * 6) * .06;
-  if (P.gauge.visible) {
-    const target = bi === 16 ? 2.1 : bi === 8 ? -2.15 : bi === 7 ? -1.7 : bi === 6 ? -1.1 : -.4;
-    P.gauge.userData.needle.rotation.z = K.lerp(1.6, target, K.ss(0, 1.6, bt));
+  lines.visible = on.has('lines'); if (lines.visible) lines.userData.update(t);
+  if (P.sun.visible) {
+    // matahari nyaris tidak bergerak: geser sangat lambat antar-beat
+    const u = bi === 4 ? K.ss(0, 3.4, bt) * .18 : bi === 7 ? .55 : bi === 17 ? .8 : .3;
+    P.sun.position.set(K.lerp(.05, .55, u), 2.25 + Math.sin(u * Math.PI) * .35, -1.8);
   }
-  if (P.phone.visible) P.phone.rotation.z = Math.sin(t * 2.2) * .07;
-  if (P.brain.visible) P.brain.position.y = 2.12 + Math.sin(t * 2.6) * .06;
-  if (P.eye.visible) P.eye.position.y = 2.26 + Math.sin(t * 1.9) * .045;
+  if (P.stopwatch.visible) P.stopwatch.userData.hand.rotation.z = -bt * 3.2;
+  if (P.shadow.visible) P.shadow.userData.setStretch(bi === 7 ? .95 : .45 + bt * .12);
+  if (P.dumbbell.visible) {
+    if (bi === 13) { const drop = K.ss(.15, .6, bt);
+      P.dumbbell.position.set(.38, K.lerp(2.15, .45, drop * drop), -1.0);
+      P.dumbbell.rotation.z = drop * 1.2; }
+    else if (bi === 14) { P.dumbbell.position.set(.55, .42, -1.0);
+      P.dumbbell.rotation.z = 1.2 + Math.sin(t * 3) * .06; }
+    else { P.dumbbell.position.set(.38, 1.95 + Math.sin(t * 2.4) * .07, -1.15);
+      P.dumbbell.rotation.z = Math.sin(t * 2.4) * .1; }
+  }
+  if (P.bus.visible) P.bus.position.x = .62 + Math.sin(t * 1.6) * .14;
+  if (P.backpack.visible) { if (bi === 11) P.backpack.position.set(.62, .42, -1.0);
+    else P.backpack.position.set(.6, 1.28, -1.25); }
+  sweat.update(t, heroX, pose === 'wobble' || pose === 'impact' || pose === 'tired');
   const off = hero.pose(pose, t, bt);
   const s = K.SHOTS[shot];
   hero.place(heroX, pose === 'fall' ? -.12 : 0, faceY, s.heroScale, off);
