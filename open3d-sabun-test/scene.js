@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 window.__record=new URLSearchParams(location.search).has('record');
-const TOTAL=47.2, D2R=Math.PI/180;
+const TOTAL=48.7, D2R=Math.PI/180;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const ss=(a,b,t)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x)};
 const canvas=document.getElementById('gl');
@@ -51,8 +51,8 @@ for(let i=0;i<36;i++){const a=i/36*Math.PI*2;const l=box(.045,1.15,.03,Math.cos(
 const bars=[];
 for(let i=0;i<7;i++){const b=box(.3,.2,.16,-1.65+i*.55,.12,-1.95,'#00E676',.4,.5);bars.push(b);}
 // phone slab
-const phone=box(1.05,2.1,.1,1.85,1.55,-1.4,'#0d1b3e',.25,.25); phone.rotation.z=-.12;
-const phoneGlow=box(.88,1.85,.04,1.85,1.55,-1.32,'#7dd7ff',.2,.85); phoneGlow.rotation.z=-.12;
+const phone=box(.95,1.9,.1,1.55,1.5,-1.4,'#0d1b3e',.25,.25); phone.rotation.z=-.12;
+const phoneGlow=box(.78,1.65,.04,1.55,1.5,-1.32,'#7dd7ff',.2,.85); phoneGlow.rotation.z=-.12;
 // bed panel
 const bed=new THREE.Group(); bed.position.set(-.55,.0,-.9); bed.rotation.y=.35; scene.add(bed);
 const bb=new THREE.Mesh(new THREE.BoxGeometry(2.3,.35,1.2),mat('#7A4FD0')); bb.position.y=.35; bb.castShadow=bb.receiveShadow=true; bed.add(bb);
@@ -119,17 +119,18 @@ function curve(p,k){p=((p%1)+1)%1;for(let i=0;i<k.length-1;i++){const[a,va]=k[i]
 
 // beats: [t0,big,sub,heroX,faceY,pose]
 const BEATS=[
- [0,'STOP! SKIP\nVIDEO INI!','kalau kalian mau melek terus tanpa ngantuk',0,0,'pump'],
- [4.3,'SINYAL NGANTUK\nHILANG!','kebutuhan tidur tetap sama',-.7,.8,'walk'],
- [9.63,'MAIN HAPE\nSAMPAI TERBIT','malam pertama terasa santai',.75,.45,'phone'],
- [13.91,'MELEK 17 JAM','refleks anjlok parah',-.5,.7,'wobble'],
- [17.8,'MELEK 24 JAM!','setara dilarang menyetir',0,0,'impact'],
- [21.83,'264 JAM','11 hari penuh · 1964',-.65,.75,'walk'],
- [27.35,'BERHENTI\nDI 65','dia lupa tugasnya sendiri',.55,.2,'shake'],
- [31.1,'TIDUR 14 JAM\n46 MENIT','sekali jalan',-.55,.35,'lie'],
- [34.71,'KANTUK = ALARM','kebutuhan tetap 7-9 jam',0,0,'pump'],
- [40,'KAMU TIDUR\nJAM BERAPA?','tulis di komentar',0,0,'point'],
- [43.3,'SEHARI JADI\n48 JAM?','episode berikutnya',0,0,'pump'],
+ [0,'STOP! SKIP\nVIDEO INI!','kalau kalian mau sehari jadi dua hari',0,0,'pump'],
+ [3.92,'SEHARI\n48 JAM!','Bumi berputar dua kali lebih lambat',-.7,.8,'walk'],
+ [8.75,'SIANG 24 JAM\nMALAM 24 JAM','tanpa jeda',-.5,.7,'wobble'],
+ [12.83,'16 JAM\nSISA TERANG','buat main hape',.3,.35,'phone'],
+ [16.74,'JAM TUBUH\n24,2 JAM','tetap berdetak segitu',.55,.2,'shake'],
+ [20.84,'MAKSA TIDUR\nSIANG BOLONG!','seperti tengah malam',0,0,'impact'],
+ [24.84,'SETAHUN CUMA\n182 HARI','kalender ikut kacau',-.65,.75,'walk'],
+ [28.69,'ULANG TAHUN\n2× LEBIH JARANG','umurmu tetap sama',.55,.2,'shake'],
+ [32.85,'SIANG PANAS\nMALAM DINGIN','tak selesai-selesai',-.55,.35,'lie'],
+ [37.38,'CUMA +1,7 MS\nTIAP 100 TAHUN','untungnya pelan banget',0,0,'pump'],
+ [41.73,'48 JAM\nATAU 24 JAM?','tulis di komentar',0,0,'point'],
+ [45.29,'SEMINGGU\nCUMA 3 HARI?','episode berikutnya',0,0,'pump'],
 ];
 const bigEl=document.getElementById('big'),subEl=document.getElementById('sub');
 function beatAt(t){let b=BEATS[0];for(const x of BEATS)if(t>=x[0])b=x;return b}
@@ -144,18 +145,18 @@ function update(t){
  hourH.rotation.z=-spin*.12; minH.rotation.z=-spin;
  clock.rotation.z=Math.sin(t*.7)*.03;
  cring.material.emissiveIntensity=.45+.35*Math.sin(t*4);
- lines.visible=(t>17.7&&t<21.8)||bt<.35;
+ lines.visible=(t>20.7&&t<24.8)||bt<.35;
  lines.rotation.z=t*.15; lines.scale.setScalar(1+.12*Math.sin(t*22));
- phone.visible=phoneGlow.visible=t>8.5&&t<14.5;
- bed.visible=t>29.5&&t<36;
- cards.forEach((c,i)=>{const lt=ss(21.8+i*.45,24.5+i*.45,t);c.position.y=lerp(4.8,.55,lt);
-  c.rotation.z=lt*(i%2? .5:-.4);c.visible=t>21.5&&t<28;});
- bars.forEach((b,i)=>{b.visible=t>13.5&&t<22.2;const drop=ss(13.9,21.5,t);const h=Math.max(.12,1.5-drop*(.25+i*.19));
+ phone.visible=phoneGlow.visible=t>12.5&&t<17;
+ bed.visible=t>32.5&&t<37.6;
+ cards.forEach((c,i)=>{const lt=ss(24.8+i*.45,27.5+i*.45,t);c.position.y=lerp(4.8,.55,lt);
+  c.rotation.z=lt*(i%2? .5:-.4);c.visible=t>24.5&&t<29;});
+ bars.forEach((b,i)=>{b.visible=t>16.5&&t<25;const drop=ss(16.7,24.4,t);const h=Math.max(.12,1.5-drop*(.25+i*.19));
   b.scale.y=h/.2;b.position.y=h/2;b.material=mat(drop>.55&&i>3?'#FF2E63':'#00E676',.4,.55);});
  points.rotation.y=t*.03; points.position.y=-((t*.35)%1.2);
  clouds.forEach((cl,i)=>{cl.position.x=-5+i*1.7+Math.sin(t*.12+i)*.35;});
  sunRing.rotation.z=t*.2;
- sweats.forEach((d,i)=>{const on=t>13.9&&t<21.8;d.visible=on;
+ sweats.forEach((d,i)=>{const on=t>16.7&&t<24.8;d.visible=on;
   if(on){const a=t*5+i*2.1;d.position.set(beat[3]+Math.sin(a)*.34,1.95+Math.cos(a*1.3)*.18,.75);d.rotation.z=Math.sin(a)*.5;}});
  if(!ready)return;
  for(const n in bones)bones[n].quaternion.copy(rest[n]);
@@ -178,24 +179,24 @@ function update(t){
   const lb=bones[side+'LowerArm'];lb.quaternion.copy(rest[side+'LowerArm']);lb.rotateY(py);
   lb.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pe));};
  const pumpOsc=Math.sin(t*Math.PI*3.2)*.16;
- if(pose==='pump'){arm('Left',-.55,-.38,-1.05,-.5);arm('Right',-1.9+pumpOsc,.22,-.12,2.0);}
- else if(pose==='impact'){arm('Left',-.7,-.3,-.85,-.4);arm('Right',-1.55,.1,-.08,1.9);}
+ if(pose==='pump'){arm('Left',-.35,-1.05,-1.25,-.5);arm('Right',-2.65+pumpOsc,.15,-.35,2.0);}
+ else if(pose==='impact'){arm('Left',-.45,-1.0,-1.1,-.4);arm('Right',-2.35,.08,-.25,1.9);}
  else if(pose==='phone'){arm('Left',-.7,-.85,-1.35,-.7);arm('Right',-.8,.85,-1.4,1.2);}
- else if(pose==='point'){arm('Left',-.5,-.4,-.95,-.5);arm('Right',-1.45,.35,-.1,1.85);}
+ else if(pose==='point'){arm('Left',-.35,-1.05,-1.2,-.5);arm('Right',-2.2,.25,-.2,1.85);}
  else if(pose==='lie'){arm('Left',-.2,-1.05,-.3);arm('Right',-.2,1.05,-.3);}
  else{ // walk/wobble/shake: swing opposite legs
   arm('Left',-hipR*.7,-1.18,-.45);arm('Right',-hipL*.7,1.18,-.45);}
  applyFists();
- const lie=pose==='lie'?ss(31.1,31.9,t)*(1-ss(34,34.7,t)):0;
+ const lie=pose==='lie'?ss(32.85,33.6,t)*(1-ss(36.8,37.4,t)):0;
  const hx=lerp(heroGroup.position.x||0,beat[3],.12);
  heroGroup.position.set(beat[3],bob+lie*.72,.35);
  heroGroup.quaternion.setFromEuler(new THREE.Euler(0,beat[4],0))
   .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-lie*Math.PI/2,0,0)));
  // camera: manga cuts + push
- const cuts=[[0,1.35,3.9],[4.3,1.5,4.4],[9.63,1.35,3.7],[13.91,1.6,4.6],[17.8,1.4,3.7],[21.83,1.7,5],[27.35,1.45,3.8],[31.1,1.9,5.2],[34.71,1.45,4.0],[40,1.55,3.5],[43.3,1.6,4.6]];
+ const cuts=[[0,1.35,3.9],[3.92,1.5,4.4],[8.75,1.6,4.6],[12.83,1.35,3.7],[16.74,1.45,3.8],[20.84,1.4,3.7],[24.84,1.7,5],[28.69,1.45,3.8],[32.85,1.7,4.3],[37.38,1.45,4.0],[41.73,1.55,3.5],[45.29,1.6,4.6]];
  let cam=cuts[0];for(const c of cuts)if(t>=c[0])cam=c;
  const push=1-.1*ss(beat[0],beat[0]+3,t);
- const shake=(t>17.8&&t<18.25)?Math.sin(t*90)*.05:0;
+ const shake=(t>20.84&&t<21.3)?Math.sin(t*90)*.05:0;
  camera.position.set(Math.sin(t*.35)*.35+shake,cam[1]+.25,cam[2]*push);
  camera.lookAt(beat[3]*.55,1.15,.2);
  camera.rotation.z+=pose==='wobble'?.045:0;
