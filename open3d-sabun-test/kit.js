@@ -110,10 +110,12 @@ export function createStage(canvas) {
 export function makeSpeedLines() { // 集中線 impact frame, satu beat per episode
   const g = new THREE.Group();
   for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2;
-    const l = box(g, .045, 1.2, .03, Math.cos(a) * 3.2, 2.5 + Math.sin(a) * 2.7, -2.4, '#ffffff', .6);
+    const l = box(g, .09, 1.5, .03, Math.cos(a) * 3.2, 2.5 + Math.sin(a) * 2.7, -2.4, '#ffffff', .6);
     l.rotation.z = a + Math.PI / 2; }
   g.visible = false;
-  g.userData.update = t => { g.rotation.z = t * .18; g.scale.setScalar(1 + .12 * Math.sin(t * 22)); };
+  g.userData.baseScale = null;
+  g.userData.update = t => { if (g.userData.baseScale === null) g.userData.baseScale = g.scale.x;
+    g.rotation.z = t * .18; g.scale.setScalar(g.userData.baseScale * (1 + .12 * Math.sin(t * 22))); };
   return g; }
 export function makeSweatDrops(n = 3) { // keringat anime saat goyah/panik
   const drops = [];
@@ -243,8 +245,10 @@ export function makeImpactBurst(color = PALETTE.yellow) { // ledakan bintang imp
   const g = new THREE.Group();
   const outer = new THREE.Mesh(starGeo(1.05, 9), basic(color)); g.add(outer);
   const inner = new THREE.Mesh(starGeo(.68, 9), basic('#ffffff')); inner.position.z = .04; g.add(inner);
-  g.userData.update = t => { g.rotation.z = Math.sin(t * 9) * .07;
-    g.scale.setScalar(1 + .07 * Math.sin(t * 18)); };
+  g.userData.baseScale = null;
+  g.userData.update = t => { if (g.userData.baseScale === null) g.userData.baseScale = g.scale.x;
+    g.rotation.z = Math.sin(t * 9) * .07;
+    g.scale.setScalar(g.userData.baseScale * (1 + .07 * Math.sin(t * 18))); };
   return g; }
 export function makeZzz() { // Zzz tidur melayang membesar
   const g = new THREE.Group(), zs = [];
@@ -359,7 +363,9 @@ export function makeHeart() { // jantung stylized berdenyut (userData.update)
   sph(g, .34, -.24, .22, 0, PALETTE.pink, .35); sph(g, .34, .24, .22, 0, PALETTE.pink, .35);
   cone(g, .46, .72, 0, -.28, 0, PALETTE.pink, .35).rotation.x = Math.PI;
   cyl(g, .1, .13, .34, .18, .62, 0, '#FF5A7A'); cyl(g, .08, .1, .3, -.2, .6, 0, PALETTE.cyan);
-  g.userData.update = t => { const b = 1 + .09 * Math.pow(Math.abs(Math.sin(t * 4.6)), 3);
+  g.userData.baseScale = null;
+  g.userData.update = t => { if (g.userData.baseScale === null) g.userData.baseScale = g.scale.x;
+    const b = g.userData.baseScale * (1 + .09 * Math.pow(Math.abs(Math.sin(t * 4.6)), 3));
     g.scale.setScalar(b); };
   return g; }
 export function makeBrain() { const g = new THREE.Group(), rnd = seeded(83);
@@ -619,13 +625,52 @@ export function makeQuestionMarks() { const g=new THREE.Group();
   g.userData.baseY=null; g.userData.update=t=>{if(g.userData.baseY===null)g.userData.baseY=g.position.y; g.position.y=g.userData.baseY+Math.sin(t*3)*.08;}; return g; }
 export function makeExclaim() { const g=new THREE.Group();
   cyl(g,.13,.09,.78,0,.28,0,PALETTE.pink,.75); sph(g,.14,0,-.38,0,PALETTE.pink,.75);
-  g.userData.update=t=>{const s=1+Math.max(0,Math.sin(t*6))*.14; g.scale.set(s,s,1);}; return g; }
+  g.userData.baseScale=null; g.userData.update=t=>{if(g.userData.baseScale===null)g.userData.baseScale=g.scale.x;
+    const s=g.userData.baseScale*(1+Math.max(0,Math.sin(t*6))*.14); g.scale.set(s,s,g.userData.baseScale);}; return g; }
 export function makeArrowUp(color='#2FA84F') { const g=new THREE.Group();
   box(g,.34,.85,.14,0,-.2,0,color,.45); cone(g,.48,.62,0,.55,0,color,.45).scale.z=.35;
-  g.userData.update=t=>{g.position.y=Math.sin(t*3.5)*.1;}; return g; }
+  g.userData.baseY=null; g.userData.update=t=>{if(g.userData.baseY===null)g.userData.baseY=g.position.y;
+    g.position.y=g.userData.baseY+Math.sin(t*3.5)*.1;}; return g; }
 export function makeGlowRing(color=PALETTE.yellow) { const g=new THREE.Group();
   const r=tor(g,.72,.07,0,0,0,color,.85); r.rotation.x=Math.PI/2;
-  g.userData.update=t=>{const s=1+Math.sin(t*4)*.12; g.scale.set(s,1,s);}; return g; }
+  g.userData.baseScale=null; g.userData.update=t=>{if(g.userData.baseScale===null)g.userData.baseScale=g.scale.x;
+    const s=g.userData.baseScale*(1+Math.sin(t*4)*.12); g.scale.set(s,g.userData.baseScale,s);}; return g; }
+// Kabel sinyal tubuh putus (metafora kantuk, remake anti-template 2026-12-18):
+// dua ujung kabel terpisah, serabut tembaga, percikan di celah. userData.setGap(0..1)
+// 1=putus total, 0=tersambung; update(t) percikan deterministik.
+export function makeSignalCable() { const g=new THREE.Group();
+  const seg=(x,y,len,rz,c='#14102a')=>{const m=cyl(g,.075,.075,len,x,y,0,c); m.rotation.z=rz; return m;};
+  const left=new THREE.Group(), right=new THREE.Group(); g.add(left,right);
+  const lseg=(x,y,len,rz,c)=>{const m=cyl(left,.075,.075,len,x,y,0,c||'#14102a'); m.rotation.z=rz;};
+  const rseg=(x,y,len,rz,c)=>{const m=cyl(right,.075,.075,len,x,y,0,c||'#00B4D8'); m.rotation.z=rz;};
+  lseg(-.85,.28,1.15,1.25); lseg(-.38,.02,.55,1.75);
+  rseg(.85,.34,1.15,-1.25); rseg(.38,.1,.55,-1.8);
+  box(left,.34,.3,.24,-1.38,.48,0,PALETTE.pink); box(right,.34,.3,.24,1.38,.54,0,PALETTE.cyan,.4);
+  for(let i=0;i<4;i++){const a=-.5+i*.33;
+    const s1=cyl(left,.018,.018,.34,-.12+Math.sin(a)*.1,-.16+Math.cos(a)*.05,.05,'#FFB703',.7); s1.rotation.z=1.4+a;
+    const s2=cyl(right,.018,.018,.34,.12-Math.sin(a)*.1,-.02+Math.cos(a)*.05,.05,'#FFB703',.7); s2.rotation.z=-1.4-a;}
+  const spark=new THREE.Group(); g.add(spark);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+    const m=box(spark,.045,.24,.04,Math.cos(a)*.16,-.08+Math.sin(a)*.16,.12,PALETTE.yellow,.95);
+    m.rotation.z=a-Math.PI/2;}
+  sph(spark,.11,0,-.08,.12,'#ffffff',.95);
+  g.userData.setGap=u=>{left.position.x=-.34*u; right.position.x=.34*u;
+    left.rotation.z=-.14*u; right.rotation.z=.14*u; spark.visible=u>.25;};
+  g.userData.setGap(1);
+  g.userData.update=t=>{const f=.75+.45*Math.abs(Math.sin(t*17));
+    spark.scale.setScalar(f); spark.rotation.z=Math.sin(t*23)*.35;};
+  return g; }
+// Bayangan memanjang hari lambat: elips gelap di lantai, setStretch(0..1).
+export function makeLongShadow() { const g=new THREE.Group();
+  const m=new THREE.Mesh(new THREE.CircleGeometry(.55,32),
+    new THREE.MeshBasicMaterial({color:'#14102a',transparent:true,opacity:.38}));
+  m.rotation.x=-Math.PI/2; m.scale.set(2.6,1,1); g.add(m);
+  const head=new THREE.Mesh(new THREE.CircleGeometry(.3,24),
+    new THREE.MeshBasicMaterial({color:'#14102a',transparent:true,opacity:.38}));
+  head.rotation.x=-Math.PI/2; head.position.set(1.35,.01,0); g.add(head);
+  g.userData.setStretch=u=>{m.scale.set(1.2+2.6*u,1,1); m.position.x=.65*u;
+    head.position.x=.65+1.3*u;};
+  g.userData.setStretch(.5); return g; }
 // Set general
 function setClinic() { const g=new THREE.Group();
   box(g,7.5,5,.15,0,2.5,-3.6,'#BFE9FF');
