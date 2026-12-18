@@ -1,8 +1,1 @@
-{"chunks":[
-{"name":"c01","toff":0,"len":9.63,"light":"day","shadow":2048,"aa":1},
-{"name":"c02","toff":9.63,"len":4.281,"light":"day","shadow":1024,"aa":0},
-{"name":"c03","toff":13.911,"len":7.922,"light":"day","shadow":2048,"aa":1},
-{"name":"c04","toff":21.833,"len":9.272,"light":"day","shadow":1024,"aa":0},
-{"name":"c05","toff":31.105,"len":3.604,"light":"day","shadow":1024,"aa":0},
-{"name":"c06","toff":34.709,"len":12.491,"light":"warm","shadow":2048,"aa":1}
-]}
+{"chunks": [{"name": "c01", "toff": 0, "len": 7.87, "light": "day", "shadow": 1024, "aa": 1}, {"name": "c02", "toff": 7.87, "len": 7.86, "light": "day", "shadow": 1024, "aa": 1}, {"name": "c03", "toff": 15.73, "len": 7.87, "light": "day", "shadow": 1024, "aa": 1}, {"name": "c04", "toff": 23.6, "len": 7.87, "light": "day", "shadow": 1024, "aa": 1}, {"name": "c05", "toff": 31.47, "len": 7.86, "light": "day", "shadow": 1024, "aa": 1}, {"name": "c06", "toff": 39.33, "len": 7.87, "light": "day", "shadow": 1024, "aa": 1}]}
