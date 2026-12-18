@@ -671,6 +671,42 @@ export function makeLongShadow() { const g=new THREE.Group();
   g.userData.setStretch=u=>{m.scale.set(1.2+2.6*u,1,1); m.position.x=.65*u;
     head.position.x=.65+1.3*u;};
   g.userData.setStretch(.5); return g; }
+// Kue ulang tahun lilin (taruhan umur, Seri Waktu #5 2026-12-18):
+// dua tingkat pink/putih, lilin menyala berkedip deterministik update(t).
+export function makeBirthdayCake() { const g=new THREE.Group();
+  cyl(g,.78,.84,.5,0,.25,0,PALETTE.sakuraDeep); cyl(g,.58,.62,.42,0,.71,0,'#ffffff');
+  tor(g,.78,.07,0,.5,0,PALETTE.pink).rotation.x=Math.PI/2;
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+    sph(g,.09,Math.cos(a)*.66,.52,Math.sin(a)*.66,i%2?PALETTE.pink:PALETTE.cyan,.3);}
+  const flames=[];
+  for(const x of [-.3,0,.3]){ cyl(g,.045,.045,.42,x,1.13,0,PALETTE.cyan);
+    const f=sph(g,.09,x,1.44,0,PALETTE.sun,.95); f.scale.y=1.5; flames.push(f); }
+  g.userData.update=t=>{flames.forEach((f,i)=>{f.scale.y=1.5+Math.sin(t*11+i*2)*.25;
+    f.position.x=[-.3,0,.3][i]+Math.sin(t*9+i)*.015;});};
+  return g; }
+// Heliks DNA raksasa (lab sel, Seri Waktu #5): dua untai bola magenta/ungu,
+// anak tangga cyan; update(t) berputar deterministik.
+export function makeDNAHelix() { const g=new THREE.Group(), inner=new THREE.Group(); g.add(inner);
+  for(let i=0;i<11;i++){const y=-1.05+i*.21, a=i*.62;
+    const x1=Math.cos(a)*.34, z1=Math.sin(a)*.34;
+    sph(inner,.13,x1,y,z1,PALETTE.pink,.35); sph(inner,.13,-x1,y,-z1,PALETTE.purple,.35);
+    const rung=cyl(inner,.035,.035,.68,0,y,0,PALETTE.cyan,.4);
+    rung.rotation.z=Math.PI/2; rung.rotation.y=-a; }
+  g.userData.update=t=>{inner.rotation.y=t*1.15;};
+  return g; }
+// Kromosom X + tutup telomer kuning di 4 ujung (Seri Waktu #5):
+// userData.setCap(0..1) mengecilkan tutup = telomer memendek.
+export function makeChromosome() { const g=new THREE.Group();
+  const a=cyl(g,.17,.17,2.1,0,0,0,PALETTE.purple); a.rotation.z=.62;
+  const b=cyl(g,.17,.17,2.1,0,0,0,'#7A4FD0'); b.rotation.z=-.62;
+  sph(g,.22,0,0,0,PALETTE.pink,.3);
+  const caps=[];
+  for(const [x,y] of [[-.61,.9],[.61,.9],[-.61,-.9],[.61,-.9]])
+    caps.push(sph(g,.21,x,y,0,PALETTE.yellow,.55));
+  g.userData.setCap=u=>{const s=.35+.65*u; caps.forEach(c=>c.scale.setScalar(s));};
+  g.userData.setCap(1);
+  g.userData.update=t=>{g.rotation.z=Math.sin(t*1.6)*.07;};
+  return g; }
 // Set general
 function setClinic() { const g=new THREE.Group();
   box(g,7.5,5,.15,0,2.5,-3.6,'#BFE9FF');

@@ -1,6 +1,8 @@
-// Seri Waktu #3 REMAKE GERAK VARIATIF — dunia eksterior hari panjang / matahari lambat.
-// Anti-template: nol set/properti sama dengan W2 remake, nol alarm/warung/
-// zebra/setir/kalender/faceplant kantor/sakura. Timing+audio+subs lama persis.
+// Seri Waktu #5 — Umur Berhenti di 25, Selmu Tetap Menua.
+// Workflow 3D standar: anime cel+outline, Teknisi Ungu GLB, kit anime,
+// ECU Pendekatan A, anti-template dunia lab sel mint-magenta
+// (beda W2 interior malam / W3 hari emas / W4 hujan beku cyan).
+// Gerak variatif: 19 pose beda + loop smash, blend 0,38 dtk di kit.
 import * as K from './kit.js';
 window.__record = new URLSearchParams(location.search).has('record');
 const style = document.createElement('style'); style.textContent = K.ANIME_CSS; document.head.appendChild(style);
@@ -12,49 +14,44 @@ const sweat = K.makeSweatDrops(); sweat.drops.forEach(d => stage.scene.add(d));
 const P = {};
 const put = (key, obj, x, y, z, s = 1) => { obj.position.set(x, y, z);
   obj.scale.setScalar(s); obj.visible = false; stage.scene.add(obj); P[key] = obj; return obj; };
-put('sun', K.makeSunDisc(.42), .38, 2.35, -1.8, 1);
-put('umbrella', K.makeUmbrella('#FF2E63'), .52, 1.55, -1.5, .72);
-put('stopwatch', K.makeStopwatch(), .36, 2.05, -1.2, .62);
-put('backpack', K.makeBackpack('#FF7A00'), .6, 1.28, -1.25, .5);
-put('globe', K.makeGlobe(), .38, 2.0, -1.2, .68);
-put('bag', K.makeShoppingBag(), .42, 1.7, -1.05, .66);
+put('cake', K.makeBirthdayCake(), .58, .72, -1.05, .92);
+put('chart', K.makeChart(), .4, 1.85, -1.2, .72);
+put('book', K.makeBook('#7A4FD0'), .45, 1.35, -1.25, .85);
+put('npc', K.makeNPC('#00B4D8'), .62, 0, -1.35, .92);
+put('backpack', K.makeBackpack('#FF2E63'), .08, .48, -1.0, .55);
+put('dna', K.makeDNAHelix(), .42, 1.55, -1.2, .85);
+put('chromo', K.makeChromosome(), .42, 1.6, -1.2, .8);
+put('trophy', K.makeTrophy(), .42, 1.35, -1.15, .8);
+put('question', K.makeQuestionMarks(), .4, 2.0, -1.1, .8);
 put('confetti', K.makeConfetti(), 0, 0, 0);
-put('planet', K.makePlanet('#A626FF'), .28, 2.18, -1.3, .54);
-put('rocket', K.makeRocket(), .56, 1.4, -1.2, .47);
-put('dumbbell', K.makeDumbbell(), .38, 1.95, -1.15, .78);
-put('arrow', K.makeArrowUp('#FF7A00'), .6, 2.4, -1.0, .54);
-put('bottle', K.makeBottle('#FFB703'), .38, 1.85, -1.05, .66);
-put('shadow', K.makeLongShadow(), -.55, .04, .55, 1);
-put('bus', K.makeBus('#00B4D8'), .62, 1.0, -1.55, .56);
-put('moon', K.makeMoon(), .42, 2.4, -1.6, .85);
-put('wind', K.makeWindLines(), 0, 0, 0);
 put('sparkles', K.makeSparkles(), 0, 0, 0);
-put('burst', K.makeImpactBurst('#FF7A00'), -.15, 1.35, -1.6, 1.45);
+put('burst', K.makeImpactBurst('#FF2E63'), -.1, 1.4, -1.6, 1.5);
+put('glow', K.makeGlowRing('#FF2E63'), .42, .35, -1.2, 1.1);
 const bigEl = document.getElementById('big');
 // [start,set,pose,shot,heroX,faceY,big,shadow,props,mood]
 const BEATS = [
- [0,'beach','jump','cu',-.3,.1,'STOP! SKIP\nVIDEO INI!','#FF2E63','sun,umbrella','beach'],
- [1.8,'beach','dance','cu',-.42,.08,'HARI\nDOBEL!','#FFB703','sun,umbrella','dusk'],
- [3.35,'city','walk','medium',-.15,.55,'SEHARI\n48 JAM','#FF7A00','stopwatch,backpack','city'],
- [5.25,'farm','point','cu',-.45,.1,'BADANMU\nTETAP 24','#2FA84F','globe,sun','farm'],
- [7.68,'mountain','climb','wide',-.15,.7,'TERBIT\nJAM 6','#FFB703','sun,shadow','mountain'],
- [11.18,'market','carry','medium',-.15,.2,'DUA SHIFT','#FF7A00','bag,confetti','market'],
- [14.03,'space','shake','ecu',-.34,.15,'SIRKADIAN\n24,2 JAM','#7A4FD0','planet,rocket','space'],
- [16.95,'city','wobble','medium',-.15,.35,'JAM KE-30\nLANGIT TERANG','#FF7A00','sun,shadow','dusk'],
- [18.85,'beach','nod','cu',-.34,.08,'MATA MAKSA\nMEREM!','#FFB703','umbrella,sun','beach'],
- [21.04,'gym','push','medium',-.5,.12,'ADENOSIN\nMENUMPUK','#FF2E63','dumbbell,arrow','gym'],
- [23.95,'market','drink','ecu',-.34,.12,'KOPI MENUTUPI\nSINYAL','#FFB703','bottle,wind','market'],
- [26.85,'farm','lie','wide',-1.1,.15,'TIDUR\nDEWASA','#2FA84F','backpack,sun','farm'],
- [29.55,'mountain','stretch','cu',-.42,.08,'7-9 JAM','#FF8FB5','sun','mountain'],
- [31.08,'gym','impact','medium',-.5,.12,'MELEK\n40 JAM!','#14102a','dumbbell,lines,burst','gym'],
- [33.75,'gym','fall','wide',-1.0,.2,'REFLEKS\nHANCUR','#FF2E63','dumbbell','gym'],
- [35.35,'city','run','medium',-.15,.65,'TIDUR 2x\nTERPOTONG','#00B4D8','backpack,bus','city'],
- [38.55,'space','surprised','wide',-.45,.1,'MALAM 24 JAM\nGELAP','#3D5AFE','moon','space'],
- [41.95,'mountain','tired','cu',-.15,.15,'CAPEKNYA\nDOBEL!','#FF7A00','sun','dusk'],
- [45.4,'beach','think','cu',-.2,.05,'PILIH YANG\nMANA?','#00B4D8','umbrella,sparkles','beach'],
- [48.65,'beach','jump','cu',-.3,.1,'WAKTU BERHENTI\n10 MENIT?','#FF2E63','sun,umbrella','beach'],
+ [0,'clinic','smash','ecu',-.38,.1,'STOP! SKIP\nVIDEO INI!','#FF2E63','cake,confetti','clinic'],
+ [2.2,'clinic','pump','cu',-.42,.08,'MUDA\nTERUS!','#00B4D8','cake,sparkles','clinic'],
+ [3.4,'classroom','point','medium',-.45,.1,'UMUR\n25!','#FF2E63','chart','classroom'],
+ [5.55,'library','walk','wide',-.15,.55,'SELAMANYA','#7A4FD0','book','dream'],
+ [6.45,'station','carry','medium',-.15,.2,'WAJAH TETAP\nMUDA','#FF7A00','npc,backpack','station'],
+ [8.3,'station','wave','cu',-.45,.1,'TEMAN TERUS\nBERJALAN','#00B4D8','npc','station'],
+ [9.95,'clinic','crouch','ecu',-.4,.1,'TELOMER','#FF2E63','dna','clinic'],
+ [12.05,'workshop','climb','medium',-.5,.15,'UJUNG\nKROMOSOM','#7A4FD0','chromo','workshop'],
+ [14.3,'clinic','nod','cu',-.42,.08,'TELOMER\nMEMENDEK','#FF2E63','chromo','clinic'],
+ [16.55,'workshop','lift','medium',-.45,.1,'BERHENTI\nMEMBELAH','#00B4D8','chromo','workshop'],
+ [18.3,'classroom','shake','ecu',-.38,.15,'40-60x\nPEMBELAHAN','#FF7A00','chart','classroom'],
+ [20.9,'library','kneel','cu',-.45,.1,'BATAS\nHAYFLICK','#7A4FD0','book','dream'],
+ [22.3,'livingRoom','stretch','wide',-.45,.08,'TERTUA\n122 TAHUN','#FFB703','trophy','living'],
+ [24.35,'livingRoom','tired','cu',-.15,.15,'122\nTAHUN','#FF7A00','trophy','living'],
+ [26.45,'clinic','push','medium',-.52,.12,'TANPA\nREM!','#FF2E63','dna,glow','clinic'],
+ [29.8,'clinic','surprised','ecu',-.42,.1,'85-90%\nKANKER','#FF2E63','dna,glow','clinic'],
+ [32.3,'clinic','impact','medium',-.5,.12,'TELOMERASE\nMENYALA!','#14102a','dna,lines,burst','clinic'],
+ [33.85,'clinic','fall','wide',-1.0,.2,'REM\nDILEPAS','#FF2E63','chromo','clinic'],
+ [37.05,'sakuraPark','think','cu',-.42,.05,'PILIH UMUR\nBERAPA?','#00B4D8','question,sparkles','park'],
+ [39.95,'clinic','smash','ecu',-.38,.1,'INGATAN\nBERHENTI?','#FF2E63','cake,confetti','clinic'],
 ];
-const TOTAL = 52.3;
+const TOTAL = 44.0;
 window.__ready = false; hero.onReady = () => { window.__ready = true; };
 function update(t) {
   let bi = 0; BEATS.forEach((b, i) => { if (t >= b[0]) bi = i; });
@@ -63,41 +60,41 @@ function update(t) {
   const def = sets.show(stage, setId);
   stage.setMood(mood);
   stage.updateAmbient(t, { clouds: !!def.clouds, sakura: false });
-  let label = big, labelBt = bt;
-  if (bi === 4 && bt > 1.7) { label = 'TERBENAM\nBESOKNYA'; labelBt = bt - 1.6; }
-  if (bi === 5 && bt > 1.4) { label = 'MAIN LEBIH\nLAMA'; labelBt = bt - 1.3; }
-  K.setBigText(bigEl, label, shadow, labelBt);
+  K.setBigText(bigEl, big, shadow, bt);
   const on = new Set((prop || '').split(',').filter(Boolean));
   for (const [k, o] of Object.entries(P)) { o.visible = on.has(k);
     if (o.visible && o.userData.update) o.userData.update(t); }
   lines.visible = on.has('lines'); if (lines.visible) lines.userData.update(t);
-  if (P.sun.visible) {
-    // matahari nyaris tidak bergerak: geser sangat lambat antar-beat
-    const u = bi === 4 ? K.ss(0, 3.4, bt) * .18 : bi === 7 ? .55 : bi === 17 ? .8 : .3;
-    P.sun.position.set(K.lerp(.05, .55, u), 2.25 + Math.sin(u * Math.PI) * .35, -1.8);
+  // telomer menyusut saat beat 9-10, pulih sebagian beat 18 (rem dilepas)
+  if (P.chromo.visible) {
+    const cap = bi === 8 ? 1 - K.ss(0, 2.1, bt) * .65
+      : bi === 9 ? .35 : bi === 17 ? .35 + K.ss(0, 2.5, bt) * .65 : 1;
+    P.chromo.userData.setCap(cap);
+    P.chromo.position.y = bi === 9 ? 1.6 + K.ss(.1, .55, bt) * .35 : 1.6;
   }
-  if (P.stopwatch.visible) P.stopwatch.userData.hand.rotation.z = -bt * 3.2;
-  if (P.shadow.visible) P.shadow.userData.setStretch(bi === 7 ? .95 : .45 + bt * .12);
-  if (P.dumbbell.visible) {
-    if (bi === 13) { const drop = K.ss(.15, .6, bt);
-      P.dumbbell.position.set(.38, K.lerp(2.15, .45, drop * drop), -1.0);
-      P.dumbbell.rotation.z = drop * 1.2; }
-    else if (bi === 14) { P.dumbbell.position.set(.55, .42, -1.0);
-      P.dumbbell.rotation.z = 1.2 + Math.sin(t * 3) * .06; }
-    else { P.dumbbell.position.set(.38, 1.95 + Math.sin(t * 2.4) * .07, -1.15);
-      P.dumbbell.rotation.z = Math.sin(t * 2.4) * .1; }
+  // DNA membesar saat dipaksa tanpa rem + impact
+  if (P.dna.visible) {
+    const s = bi === 14 ? .85 + K.ss(0, 3, bt) * .25
+      : bi === 16 ? 1.15 - K.ss(0, .8, bt) * .2 : .85;
+    P.dna.scale.setScalar(s);
+    P.dna.position.x = bi === 14 ? .42 + Math.sin(bt * 5.2) * .03 : .42;
   }
-  if (P.bus.visible) P.bus.position.x = .62 + Math.sin(t * 1.6) * .14;
-  if (P.backpack.visible) { if (bi === 11) P.backpack.position.set(.62, .42, -1.0);
-    else P.backpack.position.set(.6, 1.28, -1.25); }
-  sweat.update(t, heroX, pose === 'wobble' || pose === 'impact' || pose === 'tired');
+  // NPC teman menjauh saat wave (kalender terus berjalan)
+  if (P.npc.visible) {
+    P.npc.position.x = bi === 5 ? .62 + K.ss(0, 1.5, bt) * .3 : .62;
+    P.npc.position.y = Math.abs(Math.sin(t * 3.4)) * .04;
+  }
+  if (P.cake.visible) P.cake.rotation.z = Math.sin(t * 2.2) * .03;
+  if (P.trophy.visible) P.trophy.position.y = 1.35 + Math.sin(t * 2.4) * .06;
+  sweat.update(t, heroX, pose === 'shake' || pose === 'impact' || pose === 'push');
   const off = hero.pose(pose, t, bt, bi > 0 ? BEATS[bi-1][2] : null);
   const s = K.SHOTS[shot];
   hero.place(heroX, pose === 'fall' ? -.12 : 0, faceY, s.heroScale, off);
-  K.applyShot(stage.camera, shot, t, bt, heroX, { camX: pose === 'lie' ? .05 : pose === 'fall' ? -.45 : undefined,
-    camY: pose === 'fall' ? 1.05 : pose === 'lie' ? 1.25 : undefined,
-    lookY: pose === 'fall' ? .65 : pose === 'lie' ? .9 : undefined,
-    shake: on.has('lines'), dutch: pose === 'wobble' ? .06 : 0 });
+  K.applyShot(stage.camera, shot, t, bt, heroX, {
+    camX: pose === 'fall' ? -.45 : undefined,
+    camY: pose === 'fall' ? 1.05 : undefined,
+    lookY: pose === 'fall' ? .65 : undefined,
+    shake: on.has('lines'), dutch: pose === 'shake' ? .05 : 0 });
 }
 const TOFF = parseFloat(new URLSearchParams(location.search).get('toff') || '0');
 window.__recordFrame = t => { update(t + TOFF); stage.renderer.render(stage.scene, stage.camera); };
