@@ -60,6 +60,7 @@ import { PeopleModelsBVideo, PEOPLE_MODELS_B_TOTAL } from "./library/PeopleModel
 import { KopiVideo, KOPI_TOTAL } from "./videos/kopi/Kopi";
 import { SabunVideo, SABUN_TOTAL } from "./videos/sabun/Sabun";
 import { Syukur2Video, SYUKUR2_TOTAL } from "./videos/syukur2/Syukur2";
+import { KasusVideo, KASUS_TOTAL } from "./videos/kasus/Kasus";
 
 const KappaSilent: React.FC = () => <KappaKonon silent />;
 const CicakSilent: React.FC = () => <CicakKonon silent />;
@@ -448,6 +449,7 @@ const Root: React.FC = () => (
       width={720}
       height={1280}
     />
+    <Composition id="Kasus720" component={KasusVideo} durationInFrames={KASUS_TOTAL} fps={30} width={720} height={1280} />
   </>
 );
 registerRoot(Root);

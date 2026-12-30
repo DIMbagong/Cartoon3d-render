@@ -352,15 +352,26 @@ const Shot2: React.FC<{ f: number }> = ({ f }) => {
   // close-up tangan di bawah keran mulai f157 (interrupt tengah baris)
   const closeUp = f >= 157;
   const rub = Math.sin(f / 5);
+  // PERBAIKAN QA2 (2026-12-06): saat close-up, sudut lengan JANGAN membeku
+  // jadi konstanta — versi lama membuat boneka diam total f170-249 (Life
+  // Gate f200 = 0,80). Tangan menggosok KUAT di bawah keran (sia-sia, sesuai
+  // naskah) + kepala bergoyang + napas seluruh tubuh + geser berat badan,
+  // supaya pasangan 0,4 dtk menunjukkan gerak diferensial yang jelas.
+  // Naskah/timing/audio tidak berubah. (Ukur ulang stillgate: edit pertama
+  // ±5°/±10° hanya naik ke 1,01-1,26 — terlalu kecil karena gerbang diukur
+  // satu frame penuh dengan kamera statis; amplitudo dinaikkan di sini.)
+  const rubC = Math.sin(f / 5 + 1.2);
   const anak: FigState = {
     pose: basePose({
       head: blinkAt(f, 7) ? "blink" : "sad", breath,
+      squash: 1 + 0.018 * Math.sin(breath),
       // kedua tangan terangkat ke keran, menggosok sia-sia
-      upperL: closeUp ? 14 : 30 + rub * 6, foreL: closeUp ? 60 : 70 + rub * 10,
-      upperR: closeUp ? -14 : -30 - rub * 6, foreR: closeUp ? -60 : -70 - rub * 10,
-      headDy: closeUp ? 6 : 2, headRot: closeUp ? 4 : 0,
-      hipBob: Math.sin(f / 20) * 1.2,
-    }), x: 360, y: floorY(60), z: 60,
+      upperL: closeUp ? 14 + rubC * 8 : 30 + rub * 6, foreL: closeUp ? 60 + rubC * 14 : 70 + rub * 10,
+      upperR: closeUp ? -14 - rubC * 8 : -30 - rub * 6, foreR: closeUp ? -60 - rubC * 14 : -70 - rub * 10,
+      headDy: closeUp ? 6 + Math.sin(f / 34) * 2.5 : 2, headRot: closeUp ? 4 + Math.sin(f / 28) * 3 : 0,
+      headDx: closeUp ? Math.sin(f / 24) * 5 : 0,
+      hipBob: Math.sin(f / 20) * 2.5,
+    }), x: 360 + (closeUp ? Math.sin(f / 40) * 6 : 0), y: floorY(60), z: 60,
   };
   const ibu: FigState = {
     pose: basePose({
